@@ -6,14 +6,14 @@ const smallProject = calculateProjectShares(45_000_000, sampleExchangeRate);
 const largeProject = calculateProjectShares(500_000_000, sampleExchangeRate);
 const number = new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 1 });
 
-const roleCopy: Record<string, { title?: string; description: string }> = {
-  "کاوشگر (دیسکاوری)": { description: "کاوشگر قبل از ساختن می‌ره سراغ مخاطب و مسئله‌ش. پیدا می‌کنه چی براش مهمه و چه سوژه‌ای ارزش ساختن داره." },
-  "نویسنده و آنالیزور": { title: "اوستابنویس", description: "اوستابنویس میرزانویسی نمی‌کنه. اون نقاش محتواهای روماواست. ایده رو به قصه و سناریو تبدیل می‌کنه و بعد از انتشار می‌بینه چی جواب داده و دفعهٔ بعد چی بهتر می‌شه." },
-  "کارگردان": { description: "کارگردان سناریو رو از روی کاغذ میاره جلوی دوربین. قاب و اجرای ضبط رو می‌چینه و هماهنگی و انتشار رو جلو می‌بره." },
-  "تصویرگر (ادیتور)": { title: "قابچین", description: "قابچین از بین راش‌ها لحظه‌های درست رو پیدا می‌کنه و با تصویر، صدا و ریتم، ویدئو رو برای انتشار می‌چینه." },
-  "آچار فرانسه": { description: "آچار فرانسه هر جا دست کم داریم وارد می‌شه. سر آفیش کمک می‌کنه و برای پیج رشته‌استوری می‌سازه." },
-  "مدیریت پروژه": { title: "حواس‌جمع پروژه", description: "اگه یه کار بین ادیت و انتشار گیر کنه، حواس‌جمع پروژه پیداش می‌کنه. می‌دونه توپ تو زمین کیه و کمک می‌کنه کار بره مرحلهٔ بعد." },
-  "جذب": { description: "جذب مشتری مناسب رو پیدا می‌کنه و گفت‌وگو رو تا شروع همکاری جلو می‌بره." },
+const roleCopy: Record<string, { slug: string; title?: string; description: string }> = {
+  "کاوشگر (دیسکاوری)": { slug: "discovery", description: "کاوشگر قبل از ساختن می‌ره سراغ مخاطب و مسئله‌ش. پیدا می‌کنه چی براش مهمه و چه سوژه‌ای ارزش ساختن داره." },
+  "نویسنده و آنالیزور": { slug: "writing", title: "اوستابنویس", description: "اوستابنویس میرزانویسی نمی‌کنه. اون نقاش محتواهای روماواست. ایده رو به قصه و سناریو تبدیل می‌کنه و بعد از انتشار می‌بینه چی جواب داده و دفعهٔ بعد چی بهتر می‌شه." },
+  "کارگردان": { slug: "direction", description: "کارگردان سناریو رو از روی کاغذ میاره جلوی دوربین. قاب و اجرای ضبط رو می‌چینه و هماهنگی و انتشار رو جلو می‌بره." },
+  "تصویرگر (ادیتور)": { slug: "editing", title: "قابچین", description: "قابچین از بین راش‌ها لحظه‌های درست رو پیدا می‌کنه و با تصویر، صدا و ریتم، ویدئو رو برای انتشار می‌چینه." },
+  "آچار فرانسه": { slug: "production-support", description: "آچار فرانسه هر جا دست کم داریم وارد می‌شه. سر آفیش کمک می‌کنه و برای پیج رشته‌استوری می‌سازه." },
+  "مدیریت پروژه": { slug: "project-management", title: "حواس‌جمع پروژه", description: "اگه یه کار بین ادیت و انتشار گیر کنه، حواس‌جمع پروژه پیداش می‌کنه. می‌دونه توپ تو زمین کیه و کمک می‌کنه کار بره مرحلهٔ بعد." },
+  "جذب": { slug: "acquisition", description: "جذب مشتری مناسب رو پیدا می‌کنه و گفت‌وگو رو تا شروع همکاری جلو می‌بره." },
 };
 
 function roleExamples() {
@@ -40,7 +40,9 @@ function roleExamples() {
       <div class="collaboration-pay">
       <p class="collaboration-amount"><strong>${number.format(lowAmount / 1_000_000)} تا ${number.format(role.amount / 1_000_000)} میلیون تومان</strong></p>
       <p class="collaboration-note">به‌ازای هر پروژه</p>
-      <p class="collaboration-rate">${number.format(rates[0] * 100)} تا ${number.format(rates[1] * 100)}٪ از مبلغ پروژه</p></div></div></div></li>`;
+      <p class="collaboration-rate">${number.format(rates[0] * 100)} تا ${number.format(rates[1] * 100)}٪ از مبلغ پروژه</p></div>
+        ${copy ? `<a class="collaboration-role-link" href="/blackhorse?view=collaboration&amp;role=${copy.slug}">صفحهٔ نقش ↖</a>` : ""}
+        </div></div></li>`;
   }).join("");
 }
 
@@ -60,9 +62,9 @@ export function teamCollaboration(plans: Parameters<typeof projectCalculator>[0]
   .collaboration-section > p{max-width:70ch}
   .collaboration-roles{list-style:none;padding:0;margin:24px 0 16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,2vw,16px)}
   .collaboration-role-card{position:relative;min-width:0;perspective:1100px}
-  .collaboration-role-toggle{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:18px;background:transparent!important;box-shadow:none;z-index:2;cursor:pointer}
+  .collaboration-role-toggle{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:18px;background:transparent!important;box-shadow:none;z-index:1;cursor:pointer}
   .collaboration-role-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-  .collaboration-role-faces{display:grid;height:100%;transform-style:preserve-3d;transition:transform .42s ease}
+  .collaboration-role-faces{position:relative;z-index:2;pointer-events:none;display:grid;height:100%;transform-style:preserve-3d;transition:transform .42s ease}
   .collaboration-role-card[data-flipped] .collaboration-role-faces{transform:rotateY(180deg)}
   .collaboration-role-front,.collaboration-role-body{grid-area:1/1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding:clamp(10px,3vw,24px);border:1px solid var(--line);border-radius:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow-wrap:anywhere}
   .collaboration-role-front{background:var(--paper);color:var(--ink);justify-content:center;align-items:center;text-align:center}
@@ -72,6 +74,8 @@ export function teamCollaboration(plans: Parameters<typeof projectCalculator>[0]
   .collaboration-role-body{background:#fff;transform:rotateY(180deg);visibility:hidden;transition:visibility 0s .21s}
   .collaboration-role-card[data-flipped] .collaboration-role-front{visibility:hidden;transition:visibility 0s .21s}
   .collaboration-role-card[data-flipped] .collaboration-role-body{visibility:visible}
+  .collaboration-role-link{pointer-events:auto;align-self:start;color:var(--accent);font-size:.84rem;font-weight:700;text-underline-offset:3px}
+  .collaboration-role-link:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
   .collaboration-role-body .collaboration-role-description{font-size:clamp(.76rem,2.3vw,.94rem);color:#41383d;line-height:1.8}
   .collaboration-pay{padding:clamp(8px,2vw,15px);background:var(--paper);border-radius:10px}
   .collaboration-roles p.collaboration-amount{color:var(--accent);font-size:clamp(.9rem,2.5vw,1.4rem);line-height:1.55}
@@ -108,4 +112,15 @@ export function teamCollaboration(plans: Parameters<typeof projectCalculator>[0]
       ${projectCalculator(plans, true)}
     </section>
   </div><script src="/collaboration-roles.js" defer></script>`;
+}
+
+export function teamCollaborationRole(slug: string) {
+  const entry = Object.entries(roleCopy).find(([, role]) => role.slug === slug);
+  if (!entry) return null;
+  const [name, role] = entry;
+  return `<main class="card" aria-labelledby="team-role-title">
+    <a href="/blackhorse?view=collaboration#collaboration-share">برگشت به نقش‌ها →</a>
+    <h1 id="team-role-title">${role.title ?? name}</h1>
+    <p>${role.description}</p>
+  </main>`;
 }

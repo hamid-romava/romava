@@ -1,4 +1,4 @@
-import { teamCollaboration } from "../../lib/team-collaboration";
+import { teamCollaboration, teamCollaborationRole } from "../../lib/team-collaboration";
 import { teamBrandbook, teamBrandbookArchive, teamBrandbookAsset } from "../../lib/team-brandbook";
 import { projectCalculator } from "../../lib/project-calculator";
 import { dashboardOnboarding, requireOnboarding } from "../../lib/onboarding";
@@ -273,6 +273,11 @@ export async function GET(request: Request) {
   }
   if (view === "collaboration") {
     const navigation = (await teamNavigation(request, view)).replace("</header>", "<p>مدل همکاری و درآمد</p></header>");
+    const roleSlug = url.searchParams.get("role");
+    if (roleSlug !== null) {
+      const detail = teamCollaborationRole(roleSlug);
+      return new Response(page(navigation + (detail ?? '<p>این نقش پیدا نشد.</p><a href="/blackhorse?view=collaboration#collaboration-share">برگشت به نقش‌ها</a>'), view), { headers, status: detail ? 200 : 404 });
+    }
     try {
       const plans = pricedPlans(await getPricing());
       return new Response(page(navigation + teamCollaboration(plans), view), { headers });
