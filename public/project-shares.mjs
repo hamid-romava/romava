@@ -22,6 +22,7 @@ function weightedTasks({ weight, tasks, taskWeights }) {
   ]);
 }
 
+const baseThresholdDollars = 160;
 const exchangeUnit = 1_000;
 
 export function parseProjectAmount(input, unit = 1) {
@@ -38,7 +39,7 @@ export function calculateProjectShares(projectAmount, exchangeRate = 1) {
   if (!Number.isFinite(projectAmount) || projectAmount < 0) {
     throw new Error("مبلغ پروژه باید یه عدد معتبر و نامنفی باشه.");
   }
-  const threshold = 200 * exchangeRate;
+  const threshold = baseThresholdDollars * exchangeRate;
   if (!Number.isFinite(threshold) || threshold <= 0) {
     throw new Error("قیمت دلار باید یه عدد معتبر و بزرگ‌تر از صفر باشه.");
   }
@@ -177,7 +178,7 @@ if (calculator) {
     customError.hidden = !invalidCustom;
     custom.setAttribute("aria-invalid", String(invalidCustom));
     const exchangeRate = parseProjectAmount(exchange.value, exchangeUnit);
-    const validExchange = exchangeRate > 0 && Number.isFinite(200 * exchangeRate);
+    const validExchange = exchangeRate > 0 && Number.isFinite(baseThresholdDollars * exchangeRate);
     const invalidExchange = exchangeRate !== null && !validExchange;
     exchangeError.hidden = !invalidExchange;
     exchange.setAttribute("aria-invalid", String(invalidExchange));
