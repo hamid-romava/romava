@@ -31,6 +31,10 @@ const recordingItems = [
 
 type Checklist = { checked: string[]; revision: number };
 type GeneralChecklist = Checklist & { arrivalTime?: string; departureTime?: string; departureNote?: string; lostMinutes?: number | null; lostTimeDetails?: string };
+const beforePreparationItems = [
+  ["before-presenter-appearance", "گریم و لباس مجری"],
+  ["before-presenter-warmup", "باز کردن یخ مجری"],
+] as const;
 const beforeItems = [
   ["before-photo", "عکس قبل"],
   ["before-act", "ویدئو اکت قبل"],
@@ -58,7 +62,12 @@ const arrivalComplete = (shoot: Shoot) => Boolean(shoot.general.arrivalTime) && 
 const microphoneCharge = "microphone-tx-charge";
 const previousRecordingItems = recordingItems.filter(([id]) => id !== microphoneCharge);
 const applicableRecordingItems = (shoot: Shoot, row: Recording) => {
-  if (row.type === "before-after") return [...beforeItems, ...afterItems];
+  if (row.type === "before-after") {
+    const captureItems = [...beforeItems, ...afterItems];
+    const wasCompleted = allChecked(captureItems, row.checked)
+      && !beforePreparationItems.some(([id]) => row.checked.includes(id));
+    return wasCompleted ? captureItems : [...beforePreparationItems, ...captureItems];
+  }
   const needsCharge = row.checked.includes(microphoneCharge)
     || (!shoot.closedAt && !allChecked(previousRecordingItems, row.checked));
   return recordingItems.filter(([id]) =>
@@ -135,7 +144,7 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId }: R
     const renderItems = (group: ReadonlyArray<readonly [string, string]>) =>
       group.map(([id, label]) => `<label><input type="checkbox" name="checked"${shoot.closedAt ? " disabled" : " required"} value="${id}"${checked.has(id) ? " checked" : ""}> ${label}</label>`).join("");
     const checklistItems = selected?.type === "before-after"
-      ? `<fieldset><legend>قبل</legend><div class="shoot-items">${renderItems(beforeItems)}</div></fieldset>
+      ? `<fieldset><legend>قبل</legend><div class="shoot-items">${renderItems(items.filter(([id]) => id.startsWith("before-")))}</div></fieldset>
          <fieldset><legend>بعد</legend><div class="shoot-items">${renderItems(afterItems)}</div></fieldset>`
       : `<div class="shoot-items">${renderItems(items)}</div>`;
     const timeField = departure ? "departureTime" : "arrivalTime";
