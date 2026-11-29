@@ -1,5 +1,5 @@
 import { teamCollaboration } from "../../lib/team-collaboration";
-import { teamBrandbook, teamBrandbookArchive } from "../../lib/team-brandbook";
+import { teamBrandbook, teamBrandbookArchive, teamBrandbookAsset } from "../../lib/team-brandbook";
 import { projectCalculator } from "../../lib/project-calculator";
 import { dashboardOnboarding, requireOnboarding } from "../../lib/onboarding";
 import { feedbackKinds, isFeedbackKind } from "../../lib/feedback-types";
@@ -260,7 +260,15 @@ export async function GET(request: Request) {
     }
   }
   if (view === "brandbook" || view === "brandbook-archive") {
-    const book = view === "brandbook" ? teamBrandbook : teamBrandbookArchive;
+    const assetName = url.searchParams.get("asset");
+    if (view === "brandbook" && assetName !== null) {
+      const asset = await teamBrandbookAsset(assetName);
+      return asset
+        ? new Response(new Uint8Array(asset.bytes), { headers: { ...headers, "Content-Type": asset.contentType } })
+        : new Response("Not found", { status: 404, headers });
+    }
+    const book = view === "brandbook" ? teamBrandbook(url.searchParams.get("chapter") ?? "brandbook-review") : teamBrandbookArchive;
+    if (!book) return new Response("Not found", { status: 404, headers });
     return new Response(book, { headers: { ...headers, "Content-Security-Policy": headers["Content-Security-Policy"].replace("style-src 'unsafe-inline'", "style-src 'self' 'unsafe-inline'") } });
   }
   if (view === "collaboration") {

@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  outputFileTracingIncludes: { "/blackhorse": ["./lib/team-brandbook-assets/**/*"] },
   async rewrites() {
     return {
       beforeFiles: [

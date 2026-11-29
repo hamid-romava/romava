@@ -27,28 +27,28 @@ function roleExamples() {
 
 export function teamCollaboration(plans: Parameters<typeof projectCalculator>[0]) {
   return `<style>
-  .team-collaboration{--paper:#f3f2ee;--ink:#15161b;--blue:#2254f6;--line:#d6d5d0;color:var(--ink);line-height:1.95}
+  .team-collaboration{--paper:#f6f0e6;--ink:#201d22;--accent:#762f39;--line:#d9cdc1;color:var(--ink);line-height:1.95}
   .team-collaboration h1,.team-collaboration h2,.team-collaboration h3{color:inherit;line-height:1.35;margin:0}
   .team-collaboration p{color:inherit;margin:0}
   .collaboration-hero{background:var(--paper);padding:clamp(24px,6vw,70px);display:grid;grid-template-columns:minmax(0,2.5fr) minmax(80px,1fr);gap:24px;align-items:center;overflow:hidden}
-  .collaboration-hero img{width:100%;max-width:220px;justify-self:center}
+  .collaboration-hero img{width:100%;height:auto;max-width:280px;justify-self:center}
   .collaboration-hero h1{font-size:clamp(2rem,6vw,4.5rem);letter-spacing:-.055em;margin:8px 0 16px}
-  .collaboration-hero h1 span,.collaboration-rate{color:var(--blue)}
+  .collaboration-hero h1 span,.collaboration-rate{color:var(--accent)}
   .collaboration-hero p{max-width:42ch}
-  .collaboration-cta{display:inline-block;color:var(--blue);font-weight:700;margin-top:18px;text-underline-offset:4px}
+  .collaboration-cta{display:inline-block;color:var(--accent);font-weight:700;margin-top:18px;text-underline-offset:4px}
   .collaboration-section{padding:clamp(24px,5vw,56px) clamp(12px,3vw,32px);border-bottom:1px solid var(--line)}
   .collaboration-section h2{font-size:clamp(1.55rem,3.8vw,2.6rem);margin-bottom:12px}
   .collaboration-section > p{max-width:70ch}
   .collaboration-roles{list-style:none;padding:0;margin:24px 0 12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
   .collaboration-roles li{padding:18px;background:var(--paper)}
   .collaboration-roles h3{font-size:1rem}
-  .collaboration-roles p.collaboration-rate{color:var(--blue);font-weight:700;font-size:1.8rem;margin-top:6px}
+  .collaboration-roles p.collaboration-rate{color:var(--accent);font-weight:700;font-size:1.8rem;margin-top:6px}
   .team-collaboration .collaboration-note{font-size:.84rem;color:#48536a}
-  .collaboration-bonus{margin-top:28px;background:var(--ink);color:var(--paper);border:0}
-  .collaboration-bonus strong{color:#c4ceff}
+  .collaboration-bonus{margin-top:28px;background:#232a38;color:var(--paper);border:0}
+  .collaboration-bonus strong{color:#ebcbb5}
   .collaboration-calculator{padding-top:32px}
   .collaboration-calculator > p{margin-bottom:16px}
-  @media(max-width:530px){.collaboration-hero{grid-template-columns:minmax(0,1fr)}.collaboration-hero img{width:76px;justify-self:start;grid-row:1}}
+  @media(max-width:530px){.collaboration-hero{grid-template-columns:minmax(0,1fr)}.collaboration-hero img{width:100%;max-width:210px;justify-self:start}}
   </style>
   <div class="team-collaboration">
     <section class="collaboration-hero">
@@ -56,7 +56,7 @@ export function teamCollaboration(plans: Parameters<typeof projectCalculator>[0]
       <h1>توی کاری که می‌سازی،<br><span>سهم داری.</span></h1>
       <p>هر پروژه یه سهم اجرایی داره. هر کاری رو که به عهده می‌گیری و تحویل می‌دی، سهم همون کار رو می‌گیری.</p>
       <a class="collaboration-cta" href="#project-calculator">سهمم رو حساب کنم ↓</a></div>
-      <img src="/team-brandbook/assets/romava-focus-color.svg" alt="" width="220" height="220">
+      <img src="/blackhorse?view=brandbook&amp;asset=romava-rider-seated-v2.png" alt="" width="280" height="280">
     </section>
     <section class="collaboration-section" aria-labelledby="collaboration-share">
       <h2 id="collaboration-share">سهم هر نقش چقدره؟</h2>
