@@ -1,25 +1,24 @@
 const dashboardRole = ["گزارش سیستمی", 0.5];
-const management = { name: "مدیر پروژه", weight: 2.5, extraWeight: 0, tasks: ["مدیریت پروژه"], locked: true };
+const management = { name: "مدیر پروژه", weight: 2.5, tasks: ["مدیریت پروژه"], locked: true };
 const acquisition = { name: "جذب", weight: 2, tasks: ["جذب"], locked: true };
 const roles = [
   { name: "کاوشگر (دیسکاوری)", weight: 10, tasks: ["دیسکاوری"] },
   { name: "نویسنده و آنالیزور", weight: 15, tasks: ["اسکریپت", "آنالیز"], taskWeights: [14, 1] },
   { name: "کارگردان", weight: 10, tasks: ["دکوپاژ", "آفیش کارگردانی", "هماهنگی و انتشار"], taskWeights: [3.5, 4.5, 2] },
-  { name: "تصویرگر (ادیتور)", weight: 15, extraWeight: 12.5, tasks: ["ادیت"] },
+  { name: "تصویرگر (ادیتور)", weight: 15, tasks: ["ادیت"] },
   { name: "آچار فرانسه", weight: 5, tasks: ["آفیش کمک", "استوریست"], taskWeights: [2.5, 2.5], automated: dashboardRole },
   management,
   acquisition,
 ];
-const roleWeight = roles.reduce((total, role) => total + (role.extraWeight ?? role.weight), dashboardRole[1]);
+const roleWeight = roles.reduce((total, role) => total + role.weight, dashboardRole[1]);
 
 function taskWeight(weight, weights, index, count) {
   return weights ? weight * (weights[index] / weights.reduce((sum, part) => sum + part, 0)) : weight / count;
 }
 
-function weightedTasks({ weight, tasks, taskWeights, extraWeight = weight, extraTaskWeights = taskWeights }) {
+function weightedTasks({ weight, tasks, taskWeights }) {
   return tasks.map((name, index) => [
     name, taskWeight(weight, taskWeights, index, tasks.length),
-    taskWeight(extraWeight, extraTaskWeights, index, tasks.length),
   ]);
 }
 
@@ -50,18 +49,17 @@ export function calculateProjectShares(projectAmount, exchangeRate = 1) {
     const amount = baseShare + extraShare;
     return { name, baseShare, extraShare, amount, percentage: projectAmount ? (amount / projectAmount) * 100 : 0 };
   };
-  const roleShare = ([name, weight, extraWeight = weight]) => share(name, baseAmount * (weight / 100), extraTeamBudget * (extraWeight / roleWeight));
+  const roleShare = ([name, weight]) => share(name, baseAmount * (weight / 100), extraTeamBudget * (weight / roleWeight));
   const teamShares = roles.filter(role => role.weight > 0 && !role.locked).map(role => ({
     ...roleShare([
       role.name,
       role.weight + (role.automated?.[1] ?? 0),
-      (role.extraWeight ?? role.weight) + (role.automated?.[1] ?? 0),
     ]),
     tasks: weightedTasks(role).map(roleShare),
   }));
   const dashboard = roleShare(dashboardRole);
   const acquisitionShare = roleShare([acquisition.name, acquisition.weight]);
-  const projectManagement = roleShare([management.tasks[0], management.weight, management.extraWeight]);
+  const projectManagement = roleShare([management.tasks[0], management.weight]);
   const teamAmount = teamShares.reduce((sum, role) => sum + role.amount, projectManagement.amount + acquisitionShare.amount);
   const teamTotal = { name: "جمع تیم اجرایی", amount: teamAmount, percentage: projectAmount ? (teamAmount / projectAmount) * 100 : 0 };
   const projectSupport = share("تجهیزات و ایاب‌وذهاب", baseAmount * 0.10);

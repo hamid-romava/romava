@@ -32,7 +32,7 @@ assert.equal(parse("۱۲٫۵", 1_000_000), 12_500_000);
 assert.equal(parse("۱۰۲٫۵", 1_000), 102_500);
 close(calculate(100).taskShares.find(task => task.name === "هماهنگی و انتشار").amount, 2);
 close(calculate(100).dashboard.amount, 0.5);
-close(calculate(500).dashboard.amount, 1+45/55);
+close(calculate(500).dashboard.amount, 1+45/60);
 close(calculate(500).taskShares.find(task => task.name === "هماهنگی و انتشار").amount, 4*calculate(500).dashboard.amount);
 close(calculate(100).romavaCore.percentage, 30);
 close(calculate(100).romava.percentage, 30);
@@ -52,17 +52,19 @@ const expectedTasks = [
 assert.deepEqual(base.taskShares.map(task => task.name), expectedTasks.map(([name]) => name));
 expectedTasks.forEach(([, amount], index) => close(base.taskShares[index].amount, amount));
 const extra = calculate(500);
-close(extra.taskShares.find(task => task.name === "آفیش کمک").extraShare, 90 * 2.5 / 55);
-close(extra.taskShares.find(task => task.name === "ادیت").extraShare, 90 * 12.5 / 55);
+close(extra.taskShares.find(task => task.name === "آفیش کمک").extraShare, 90 * 2.5 / 60);
+close(extra.taskShares.find(task => task.name === "ادیت").extraShare, 90 * 15 / 60);
 for (const amount of [100, 500]) {
   for (const role of calculate(amount).teamShares) {
     close(role.tasks.reduce((sum, task) => sum + task.amount, 0), role.amount - (role.name === "آچار فرانسه" ? calculate(amount).dashboard.amount : 0));
   }
 }
 close(base.projectManagement.amount, 2.5);
-close(calculate(500).projectManagement.extraShare, 0);
+close(extra.projectManagement.extraShare, 90 * 2.5 / 60);
+close(extra.teamShares.find(role => role.name === "تصویرگر (ادیتور)").amount,
+  extra.teamShares.find(role => role.name === "نویسنده و آنالیزور").amount);
 close(base.acquisitionShare.amount, 2);
-close(extra.acquisitionShare.extraShare, 90 * 2 / 55);
+close(extra.acquisitionShare.extraShare, 90 * 2 / 60);
 assert.ok(!base.taskShares.some(task => task.name === "جذب"));
 close(base.teamTotal.amount, base.teamShares.reduce((total, role) => total + role.amount, base.projectManagement.amount + base.acquisitionShare.amount));
 const personalBase = calculate(45_000_000, 270_000);
