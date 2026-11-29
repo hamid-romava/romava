@@ -1,6 +1,6 @@
 import type { MongoClient } from "mongodb";
 
-const clients = { abdi: "عبدی", reza: "رضا خوانی" } as const;
+const clients = { abdi: "عبدی", reza: "رضاخانی" } as const;
 const clientPrefixes = { abdi: "drAbdi", reza: "drRezaKhani" } as const;
 const arrivalItems = [
   ["lighting", "شات پلن"],
