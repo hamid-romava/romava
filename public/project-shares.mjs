@@ -166,7 +166,7 @@ if (calculator) {
   const extra = results.querySelector("#project-extra");
   const money = amount => format.format(amount) + " تومان";
   const millions = amount => format.format(amount / 1_000_000);
-  const upwardRate = new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 0, roundingMode: "ceil" });
+  const upwardRate = new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 1, roundingMode: "ceil" });
   const rate = (percentage, aboveThreshold) =>
     (aboveThreshold ? upwardRate : format).format(Number(percentage.toPrecision(14))) + "٪";
 
