@@ -31,10 +31,11 @@ function roleExamples() {
     const rates = [lowAmount / smallProject.projectAmount, role.amount / largeProject.projectAmount].sort((a, b) => a - b);
     const copy = roleCopy[role.name];
     return `<li><details><summary>${copy?.title ?? role.name}</summary>
-      <div class="collaboration-role-body"><p>${copy?.description ?? ""}</p>
+      <div class="collaboration-role-body"><p class="collaboration-role-description">${copy?.description ?? ""}</p>
+      <div class="collaboration-pay">
       <p class="collaboration-amount"><strong>${number.format(lowAmount / 1_000_000)} تا ${number.format(role.amount / 1_000_000)} میلیون تومان</strong></p>
       <p class="collaboration-note">به‌ازای هر پروژه</p>
-      <p class="collaboration-rate">${number.format(rates[0] * 100)} تا ${number.format(rates[1] * 100)}٪ از مبلغ پروژه</p></div></details></li>`;
+      <p class="collaboration-rate">${number.format(rates[0] * 100)} تا ${number.format(rates[1] * 100)}٪ از مبلغ پروژه</p></div></div></details></li>`;
   }).join("");
 }
 
@@ -52,13 +53,21 @@ export function teamCollaboration(plans: Parameters<typeof projectCalculator>[0]
   .collaboration-section{padding:clamp(24px,5vw,56px) clamp(12px,3vw,32px);border-bottom:1px solid var(--line)}
   .collaboration-section h2{font-size:clamp(1.55rem,3.8vw,2.6rem);margin-bottom:12px}
   .collaboration-section > p{max-width:70ch}
-  .collaboration-roles{list-style:none;padding:0;margin:24px 0 12px;display:grid;gap:1px;background:var(--line);border:1px solid var(--line)}
-  .collaboration-roles li{background:var(--paper)}
-  .collaboration-roles summary{cursor:pointer;padding:14px 18px;font-weight:700}
-  .collaboration-role-body{padding:0 18px 18px}
-  .collaboration-role-body > p:first-child{max-width:65ch}
-  .collaboration-roles p.collaboration-amount{color:var(--accent);font-size:clamp(1.15rem,2.2vw,1.45rem);line-height:1.55;margin-top:8px}
-  .collaboration-roles p.collaboration-rate{font-size:.9rem;margin-top:8px}
+  .collaboration-roles{list-style:none;padding:0;margin:24px 0 16px;display:grid;gap:8px}
+  .collaboration-roles details{background:#fff;border:1px solid var(--line);border-radius:14px}
+  .collaboration-roles details[open]{border-color:#b9a69a}
+  .collaboration-roles summary{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:52px;padding:10px 18px;cursor:pointer;font-weight:700;list-style:none;border-radius:13px}
+  .collaboration-roles summary::-webkit-details-marker{display:none}
+  .collaboration-roles summary::after{content:"";width:8px;height:8px;margin-inline-end:3px;border:solid var(--accent);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);flex:none}
+  .collaboration-roles details[open] summary::after{transform:rotate(225deg)}
+  .collaboration-roles summary:hover,.collaboration-roles details[open] summary{background:#faf6f1;color:var(--accent)}
+  .collaboration-roles summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .collaboration-role-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:20px;align-items:start;padding:18px;border-top:1px solid var(--line)}
+  .collaboration-role-body .collaboration-role-description{font-size:.94rem;color:#41383d}
+  .collaboration-pay{padding:14px 16px;background:var(--paper);border-radius:10px}
+  .collaboration-roles p.collaboration-amount{color:var(--accent);font-size:clamp(1.08rem,2.4vw,1.4rem);line-height:1.6}
+  .collaboration-roles p.collaboration-rate{font-size:.84rem;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+  @media(max-width:580px){.collaboration-role-body{grid-template-columns:minmax(0,1fr);gap:12px}}
   .team-collaboration .collaboration-note{font-size:.84rem;color:#48536a}
   .collaboration-bonus{margin-top:28px;background:#232a38;color:var(--paper);border:0}
   .collaboration-bonus strong{color:#ebcbb5}
