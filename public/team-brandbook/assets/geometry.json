@@ -1,0 +1,17 @@
+{
+  "proposal": "Focus / directional aperture",
+  "status": "design proposal, not approved final identity",
+  "center": [
+    100,
+    100
+  ],
+  "outer_radius": 88,
+  "inner_radius": 52,
+  "ring_thickness": 36,
+  "aperture_degrees": 32,
+  "axis_degrees": -45,
+  "focal_dot_radius": 15,
+  "safe_space_units": 36,
+  "minimum_digital_height_px": 24,
+  "note": "A proposed modular construction; no golden ratio claim."
+}

@@ -120,7 +120,7 @@ export function teamNavigationLayout(html: string, view: string, backToShoots: b
     : [[team+'?view=requests','درخواست‌ها','inbox'],[team+'?view=analytics','آمار سایت','chart'],[team+'?view=shoots','چک‌لیست آفیش','shoot']];
   html=html.replace(/(<nav class="team-nav team-menu-links"[^>]*>)([\s\S]*?)<\/nav>/,(_all,open,links: string)=>{
     const extraLinks = links.replace(/<a href="([^"]+)"[^>]*>[^<]*<\/a>/g, (link, href) =>
-      bottomTabs.some(([url]) => url === href) || (creator && href !== team+"?view=culture-addendum" && href !== team+"?view=password") ? "" : link);
+      bottomTabs.some(([url]) => url === href) || (creator && !["culture-addendum","collaboration","brandbook","password"].some(view => href === team+"?view="+view)) ? "" : link);
     return open + extraLinks + (creator ? "" : `<a href="/blackhorse?view=feedback"${active === "feedback" ? ' aria-current="page"' : ""}>بازخورد مشتری‌ها</a>`) + "</nav>";
   });
   html=html.replace(/<header[^>]*>/,'<header class="app-header">')

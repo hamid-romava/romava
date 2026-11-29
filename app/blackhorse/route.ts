@@ -1,3 +1,5 @@
+import { teamCollaboration } from "../../lib/team-collaboration";
+import { teamBrandbook, teamBrandbookArchive } from "../../lib/team-brandbook";
 import { projectCalculator } from "../../lib/project-calculator";
 import { dashboardOnboarding, requireOnboarding } from "../../lib/onboarding";
 import { feedbackKinds, isFeedbackKind } from "../../lib/feedback-types";
@@ -31,9 +33,10 @@ function login(request: Request, error = "") {
   const nonce = loginNonce();
   return new Response(page(`<header><img src="${dashboardLogo}" alt="روماوا"><span>ورود تیم</span></header><form class="login" method="post"><h1>ورود به داشبورد تیم</h1>${error ? `<p role="alert">${escape(error)}</p>` : ""}<input type="hidden" name="csrf" value="${nonce}"><label>نام کاربری<input name="username" autocomplete="username" required></label><label>رمز عبور<input name="password" type="password" autocomplete="current-password" required></label><button>ورود به پنل تیم</button></form>`), { headers: { ...headers, "Set-Cookie": `romava_team_csrf=${nonce}; Path=/blackhorse; HttpOnly; SameSite=Strict; Max-Age=600${new URL(request.url).protocol === "https:" ? "; Secure" : ""}` } });
 }
+const collaborationPath = "/blackhorse?view=collaboration";
 const analyticsTestCookie = "romava_ga_test";
 
-async function teamNavigation(request: Request, active: "meetings" | "requests" | "analytics" | "qc" | "shoots" | "pricing" | "feedback" | "culture-addendum" | "project-shares") {
+async function teamNavigation(request: Request, active: "meetings" | "requests" | "analytics" | "qc" | "shoots" | "pricing" | "feedback" | "culture-addendum" | "project-shares" | "collaboration") {
   return `<header>
     <div class="team-brand"${(await teamRole(request)) === "creator" ? ' data-team-role="creator"' : ""}>
       <button type="button" class="team-menu-toggle" popovertarget="team-menu" aria-label="منوی پنل تیم">
@@ -57,6 +60,8 @@ async function teamNavigation(request: Request, active: "meetings" | "requests" 
     <a href="/blackhorse?view=analytics"${active === "analytics" ? ' aria-current="page"' : ""}>آمار سایت</a>
     <a href="/blackhorse?view=pricing"${active === "pricing" ? ' aria-current="page"' : ""}>قیمت طرح‌ها</a>
     <a href="/blackhorse?view=qc"${active === "qc" ? ' aria-current="page"' : ""}>QC سایت</a>
+    <a href="/blackhorse?view=collaboration"${active === "collaboration" ? ' aria-current="page"' : ""}>مدل همکاری و درآمد</a>
+    <a href="/blackhorse?view=brandbook">برندبوک روماوا</a>
     <a href="/blackhorse?view=project-shares"${active === "project-shares" ? ' aria-current="page"' : ""}>ماشین‌حساب تقسیم درآمد</a>
     <a href="/blackhorse?view=culture-addendum"${active === "culture-addendum" ? ' aria-current="page"' : ""}>متمم فرهنگ‌نامه</a>
     <a href="/blackhorse?view=shoots"${active === "shoots" ? ' aria-current="page"' : ""}>چک‌لیست آفیش</a>
@@ -233,7 +238,7 @@ export async function GET(request: Request) {
   if (role === undefined) return new Response("Team access unavailable", { status: 503, headers });
   if (role) {
     const destination = role === "creator" ? "/blackhorse?view=shoots" : "/blackhorse";
-    if (view === "onboarding" || view === "password") return dashboardOnboarding(request, "team", "team:" + role, readCookie(request, "romava_team_session"), destination, teamPasswordHash(role)!, key => teamCookie(request, false, role, key));
+    if (view === "onboarding" || view === "password") return dashboardOnboarding(request, "team", "team:" + role, readCookie(request, "romava_team_session"), view === "onboarding" ? collaborationPath : destination, teamPasswordHash(role)!, key => teamCookie(request, false, role, key));
     const setup = await requireOnboarding("team", "team:" + role);
     if (setup) return view === "notification-feed" && setup.status === 303 ? Response.json({ error: "onboarding_required" }, { status: 403, headers: { ...headers, "Content-Type": "application/json" } }) : setup;
   }
@@ -250,8 +255,21 @@ export async function GET(request: Request) {
   if (!role) return login(request);
   if (role === "creator") {
     if (!view) return new Response(null, { status: 303, headers: { ...headers, Location: "/blackhorse?view=shoots" } });
-    if (view !== "shoots" && view !== "qc" && view !== "culture-addendum") {
+    if (view !== "shoots" && view !== "qc" && view !== "culture-addendum" && view !== "collaboration" && view !== "brandbook" && view !== "brandbook-archive") {
       return new Response("Forbidden", { status: 403, headers });
+    }
+  }
+  if (view === "brandbook" || view === "brandbook-archive") {
+    const book = view === "brandbook" ? teamBrandbook : teamBrandbookArchive;
+    return new Response(book, { headers: { ...headers, "Content-Security-Policy": headers["Content-Security-Policy"].replace("style-src 'unsafe-inline'", "style-src 'self' 'unsafe-inline'") } });
+  }
+  if (view === "collaboration") {
+    const navigation = (await teamNavigation(request, view)).replace("</header>", "<p>مدل همکاری و درآمد</p></header>");
+    try {
+      const plans = pricedPlans(await getPricing());
+      return new Response(page(navigation + teamCollaboration(plans), view), { headers });
+    } catch {
+      return new Response(page(navigation + teamCollaboration([]), view), { headers });
     }
   }
   if (view === "project-shares") {
@@ -297,7 +315,7 @@ export async function POST(request: Request) {
   const view = new URL(request.url).searchParams.get("view");
   if (view === "onboarding" || view === "password") {
     if (!roleForSetup) return login(request);
-    return dashboardOnboarding(request, "team", "team:" + roleForSetup, readCookie(request, "romava_team_session"), roleForSetup === "creator" ? "/blackhorse?view=shoots" : "/blackhorse", teamPasswordHash(roleForSetup)!, key => teamCookie(request, false, roleForSetup, key));
+    return dashboardOnboarding(request, "team", "team:" + roleForSetup, readCookie(request, "romava_team_session"), view === "onboarding" ? collaborationPath : roleForSetup === "creator" ? "/blackhorse?view=shoots" : "/blackhorse", teamPasswordHash(roleForSetup)!, key => teamCookie(request, false, roleForSetup, key));
   }
   if (!request.headers.get("content-type")?.startsWith("application/x-www-form-urlencoded")) return new Response("Unsupported form", { status: 415, headers });
   const form = await request.formData();

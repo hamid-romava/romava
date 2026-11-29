@@ -13,7 +13,7 @@ const dashboardStorage = { default: Promise.resolve({db:()=>({collection:()=>({
     return {matchedCount:row ? 1 : 0,upsertedCount:row ? 0 : 1};
   },
 })})}) };
-function load(path,imports={}){const exports={};vm.runInNewContext(ts.transpile(fs.readFileSync(path,'utf8'),{module:ts.ModuleKind.CommonJS}),{exports,require:name=>imports[name]||(name==="@/lib/mongodb"?dashboardStorage:null)||(name.endsWith("/onboarding")?{requireOnboarding:async()=>null}:null)||(name.startsWith(".")?load(require("node:path").resolve(require("node:path").dirname(path),name)+".ts"):require(name)),process:{env},Buffer,Response,Request,Date,URL,Intl});return exports;}
+function load(path,imports={}){const exports={};vm.runInNewContext(ts.transpile(fs.readFileSync(path,'utf8'),{module:ts.ModuleKind.CommonJS}),{exports,require:name=>imports[name]||(name==="@/lib/mongodb"?dashboardStorage:null)||(name.endsWith("/onboarding")?{requireOnboarding:async()=>null}:null)||(name.startsWith(".")?load(require("node:path").resolve(require("node:path").dirname(path),name)+(name.endsWith(".mjs")?"":".ts")):require(name)),process:{env},Buffer,Response,Request,Date,URL,Intl});return exports;}
 const booking=load('lib/meeting-booking.ts');
 const auth=load('lib/report-auth.ts'),report={token:'b'.repeat(48),passwordHash:'c'.repeat(64),data:{name:'تست'}};env.ROMAVA_REPORTS_CONFIG=JSON.stringify({[auth.hash(report.token)]:report});
 const records=new Map(),realStore=load('lib/meeting-store.ts',{'@/lib/report-auth':auth,'@/lib/meeting-booking':booking,mongoose:{}});
@@ -169,7 +169,7 @@ const nextTeamPassword = 'newTeam2';
 const managerRotation = await managerRoute.POST(new Request(managerSetup,{method:'POST',headers:{cookie:authorizedCookie},body:new URLSearchParams({
  csrf:managerCsrf,step:'0','current-password':'team-test-password','new-password':nextTeamPassword,'confirm-password':nextTeamPassword,
 })}));
-assert.equal(managerRotation.headers.get('location'),'/blackhorse');
+assert.equal(managerRotation.headers.get('location'),'/blackhorse?view=collaboration');
 assert.equal(await onboarding.requireOnboarding('team','team:manager'),null);
 assert.equal(await team.teamRole(new Request(managerSetup,{headers:{cookie:authorizedCookie}})),null);
 assert.equal(await team.teamRole(new Request(managerSetup,{headers:{cookie:managerRotation.headers.get('set-cookie').split(';')[0]}})),'manager');
