@@ -93,6 +93,7 @@ if (calculator) {
   const romavaError = calculator.querySelector("#project-romava-error");
   const personalRomavaOutput = personal.querySelector("#project-personal-romava");
   const format = new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 2 });
+  const percentageBadges = new Map();
   let taskIndex = 0;
   for (const role of roles) {
     const direct = role.tasks.length === 1 && !role.automated;
@@ -106,6 +107,7 @@ if (calculator) {
       heading.append(title);
       const badge = document.createElement("span");
       badge.textContent = format.format(role.weight + (role.automated?.[1] ?? 0)) + "٪";
+      percentageBadges.set(role.name, badge);
       heading.append(badge);
       group.append(heading);
       taskList.className = "project-role-tasks";
@@ -128,6 +130,7 @@ if (calculator) {
         const badge = document.createElement("span");
         badge.className = "project-task-weight";
         badge.textContent = format.format(weight) + "٪";
+        percentageBadges.set(labelText, badge);
         label.append(badge);
       }
       if (direct) {
@@ -144,7 +147,9 @@ if (calculator) {
   const extra = results.querySelector("#project-extra");
   const money = amount => format.format(amount) + " تومان";
   const millions = amount => format.format(amount / 1_000_000);
-  const rate = percentage => format.format(percentage) + "٪";
+  const upwardRate = new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 2, roundingMode: "ceil" });
+  const rate = (percentage, aboveThreshold) =>
+    (aboveThreshold ? upwardRate : format).format(Number(percentage.toPrecision(14))) + "٪";
 
   function update() {
     const usesCustom = plan.value === "custom";
@@ -166,21 +171,26 @@ if (calculator) {
     if (results.hidden) return;
 
     const data = calculateProjectShares(amount, exchangeRate);
+    const displayRate = percentage => rate(percentage, data.extraAmount > 0);
+    for (const row of [...data.teamShares, ...data.taskShares, data.projectManagement, data.acquisitionShare, data.dashboard]) {
+      const badge = percentageBadges.get(row.name);
+      if (badge) badge.textContent = displayRate(row.percentage);
+    }
     const selected = Array.from(choices.querySelectorAll("input:checked:not(:disabled)"));
     personal.hidden = invalidRomava || (selected.length === 0 && romavaPercent === 0);
     if (!personal.hidden) {
       const personalShare = personalProjectShare(data, selected.map(checkbox => Number(checkbox.value)), romavaPercent);
       personalAmountOutput.textContent = money(personalShare.amount);
-      personalRateOutput.textContent = rate((personalShare.amount / amount) * 100) + " از کل پروژه";
+      personalRateOutput.textContent = displayRate((personalShare.amount / amount) * 100) + " از کل پروژه";
       personalRomavaOutput.hidden = romavaPercent === 0;
       personalRomavaOutput.textContent = money(personalShare.romavaAmount) + " از سهم روماوا";
     }
     cards.innerHTML = [data.teamTotal, data.projectSupport, data.romava].map(row =>
-      `<article><span>${row.name}</span><strong>${money(row.amount)}</strong><span>${rate(row.percentage)} از کل پروژه</span></article>`).join("");
+      `<article><span>${row.name}</span><strong>${money(row.amount)}</strong><span>${displayRate(row.percentage)} از کل پروژه</span></article>`).join("");
     table.innerHTML = [...data.teamShares, data.projectManagement, data.acquisitionShare, data.teamTotal, data.projectSupport, data.romavaCore].map(row =>
-      `<tr${row === data.teamTotal ? ' class="team-total"' : ""}><th scope="row">${row.name}</th><td>${millions(row.amount)}</td><td>${rate(row.percentage)}</td></tr>`).join("");
+      `<tr${row === data.teamTotal ? ' class="team-total"' : ""}><th scope="row">${row.name}</th><td>${millions(row.amount)}</td><td>${displayRate(row.percentage)}</td></tr>`).join("");
     results.querySelector("tfoot td").textContent = millions(data.allocatedTotal);
-    results.querySelector("tfoot tr td:last-child").textContent = rate(amount ? 100 : 0);
+    results.querySelector("tfoot tr td:last-child").textContent = displayRate(100);
     extra.hidden = data.extraAmount === 0;
     extra.textContent = extra.hidden ? "" : `از ${money(data.extraAmount)} اضافه بر مرز ${money(data.baseAmount)}، ${money(data.extraTeamBudget)} به تیم اجرایی و ${money(data.romava.extraShare)} به روماوا می‌رسه.`;
   }
