@@ -11,9 +11,13 @@ export function projectCalculator(plans: ReturnType<typeof pricedPlans>) {
 .project-role-instructions{margin:4px 0 16px;color:#626d80}
 .project-role-grid{display:grid;gap:8px}
 .project-role-grid details,.project-role-grid > .project-direct-role{border:1px solid #e3e6ec;border-radius:10px;background:#fff}
-.project-role-grid summary{padding:9px 12px;cursor:pointer;background:#f6f7f9;border-radius:9px}
+.project-role-grid summary{padding:9px 12px;cursor:pointer;background:#fff;border-radius:9px}
 .project-role-grid details[open] summary{border-radius:9px 9px 0 0;border-bottom:1px solid #e9ebef}
 .project-role-grid summary::marker{color:#647088}
+.project-role-group{position:relative}
+.project-role-group summary{padding-inline-start:39px}
+.project-role-group .project-role-select{position:absolute;inset-block-start:14px;inset-inline-start:12px;z-index:1}
+.project-role-group:has(> input:checked) summary{background:#f3f6ff}
 .project-role-grid summary span{float:left}
 .project-role-grid summary span,.project-task-weight{font-size:.82em;font-weight:400;color:#68758a;font-variant-numeric:tabular-nums;text-align:left}
 .project-role-tasks{display:grid}

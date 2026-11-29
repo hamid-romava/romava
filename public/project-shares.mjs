@@ -97,12 +97,27 @@ if (calculator) {
     const direct = role.tasks.length === 1 && !role.automated;
     const group = document.createElement("details");
     const taskList = document.createElement("div");
+    const groupTasks = [];
     if (!direct) {
       group.open = true;
       const heading = document.createElement("summary");
       const title = document.createElement("strong");
       title.textContent = role.name;
+      const selectRole = document.createElement("input");
+      selectRole.type = "checkbox";
+      selectRole.setAttribute("aria-label", "انتخاب همهٔ کارهای " + role.name);
       heading.append(title);
+      const roleRow = document.createElement("div");
+      roleRow.className = "project-role-group";
+      selectRole.className = "project-role-select";
+      selectRole.addEventListener("change", () => {
+        for (const checkbox of groupTasks) checkbox.checked = selectRole.checked;
+      });
+      taskList.addEventListener("change", () => {
+        const selectedCount = groupTasks.filter(checkbox => checkbox.checked).length;
+        selectRole.checked = selectedCount === groupTasks.length;
+        selectRole.indeterminate = selectedCount > 0 && !selectRole.checked;
+      });
       const badge = document.createElement("span");
       badge.textContent = format.format(role.weight + (role.automated?.[1] ?? 0)) + "٪";
       percentageBadges.set(role.name, badge);
@@ -110,7 +125,8 @@ if (calculator) {
       group.append(heading);
       taskList.className = "project-role-tasks";
       group.append(taskList);
-      choices.append(group);
+      roleRow.append(selectRole, group);
+      choices.append(roleRow);
     }
 
     const tasks = weightedTasks(role);
@@ -120,7 +136,11 @@ if (calculator) {
       const checkbox = document.createElement("input");
       checkbox.type = "checkbox";
       checkbox.disabled = role.locked || role.weight === 0 || task === role.automated?.[0];
-      if (!checkbox.disabled) checkbox.value = taskIndex++;
+      if (!checkbox.disabled) {
+        checkbox.value = taskIndex++;
+        checkbox.dataset.projectTask = "";
+        groupTasks.push(checkbox);
+      }
       const labelText = direct ? role.name : task;
       checkbox.setAttribute("aria-label", labelText);
       label.append(checkbox, labelText);
@@ -145,7 +165,7 @@ if (calculator) {
   const extra = results.querySelector("#project-extra");
   const money = amount => format.format(amount) + " تومان";
   const millions = amount => format.format(amount / 1_000_000);
-  const upwardRate = new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 2, roundingMode: "ceil" });
+  const upwardRate = new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 0, roundingMode: "ceil" });
   const rate = (percentage, aboveThreshold) =>
     (aboveThreshold ? upwardRate : format).format(Number(percentage.toPrecision(14))) + "٪";
 
@@ -174,7 +194,7 @@ if (calculator) {
       const badge = percentageBadges.get(row.name);
       if (badge) badge.textContent = displayRate(row.percentage);
     }
-    const selected = Array.from(choices.querySelectorAll("input:checked:not(:disabled)"));
+    const selected = Array.from(choices.querySelectorAll("input[data-project-task]:checked:not(:disabled)"));
     personal.hidden = invalidRomava || (selected.length === 0 && romavaPercent === 0);
     if (!personal.hidden) {
       const personalShare = personalProjectShare(data, selected.map(checkbox => Number(checkbox.value)), romavaPercent);
