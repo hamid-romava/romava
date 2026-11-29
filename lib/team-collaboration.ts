@@ -30,12 +30,17 @@ function roleExamples() {
     const lowAmount = small[index].amount;
     const rates = [lowAmount / smallProject.projectAmount, role.amount / largeProject.projectAmount].sort((a, b) => a - b);
     const copy = roleCopy[role.name];
-    return `<li><details><summary>${copy?.title ?? role.name}</summary>
-      <div class="collaboration-role-body"><p class="collaboration-role-description">${copy?.description ?? ""}</p>
+    const title = copy?.title ?? role.name;
+    const bodyId = `collaboration-role-${index}`;
+    return `<li class="collaboration-role-card">
+      <button class="collaboration-role-toggle" type="button" aria-label="${title}" aria-controls="${bodyId}" aria-expanded="false"></button>
+      <div class="collaboration-role-faces">
+        <div class="collaboration-role-front" aria-hidden="true"><strong>${title}</strong><span>دیدن نقش و سهم <i>↶</i></span></div>
+        <div class="collaboration-role-body" id="${bodyId}"><p class="collaboration-role-description">${copy?.description ?? ""}</p>
       <div class="collaboration-pay">
       <p class="collaboration-amount"><strong>${number.format(lowAmount / 1_000_000)} تا ${number.format(role.amount / 1_000_000)} میلیون تومان</strong></p>
       <p class="collaboration-note">به‌ازای هر پروژه</p>
-      <p class="collaboration-rate">${number.format(rates[0] * 100)} تا ${number.format(rates[1] * 100)}٪ از مبلغ پروژه</p></div></div></details></li>`;
+      <p class="collaboration-rate">${number.format(rates[0] * 100)} تا ${number.format(rates[1] * 100)}٪ از مبلغ پروژه</p></div></div></div></li>`;
   }).join("");
 }
 
@@ -53,21 +58,25 @@ export function teamCollaboration(plans: Parameters<typeof projectCalculator>[0]
   .collaboration-section{padding:clamp(24px,5vw,56px) clamp(12px,3vw,32px);border-bottom:1px solid var(--line)}
   .collaboration-section h2{font-size:clamp(1.55rem,3.8vw,2.6rem);margin-bottom:12px}
   .collaboration-section > p{max-width:70ch}
-  .collaboration-roles{list-style:none;padding:0;margin:24px 0 16px;display:grid;gap:8px}
-  .collaboration-roles details{background:#fff;border:1px solid var(--line);border-radius:14px}
-  .collaboration-roles details[open]{border-color:#b9a69a}
-  .collaboration-roles summary{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:52px;padding:10px 18px;cursor:pointer;font-weight:700;list-style:none;border-radius:13px}
-  .collaboration-roles summary::-webkit-details-marker{display:none}
-  .collaboration-roles summary::after{content:"";width:8px;height:8px;margin-inline-end:3px;border:solid var(--accent);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);flex:none}
-  .collaboration-roles details[open] summary::after{transform:rotate(225deg)}
-  .collaboration-roles summary:hover,.collaboration-roles details[open] summary{background:#faf6f1;color:var(--accent)}
-  .collaboration-roles summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-  .collaboration-role-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:20px;align-items:start;padding:18px;border-top:1px solid var(--line)}
-  .collaboration-role-body .collaboration-role-description{font-size:.94rem;color:#41383d}
-  .collaboration-pay{padding:14px 16px;background:var(--paper);border-radius:10px}
-  .collaboration-roles p.collaboration-amount{color:var(--accent);font-size:clamp(1.08rem,2.4vw,1.4rem);line-height:1.6}
-  .collaboration-roles p.collaboration-rate{font-size:.84rem;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
-  @media(max-width:580px){.collaboration-role-body{grid-template-columns:minmax(0,1fr);gap:12px}}
+  .collaboration-roles{list-style:none;padding:0;margin:24px 0 16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,2vw,16px)}
+  .collaboration-role-card{position:relative;min-width:0;perspective:1100px}
+  .collaboration-role-toggle{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:18px;background:transparent!important;box-shadow:none;z-index:2;cursor:pointer}
+  .collaboration-role-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  .collaboration-role-faces{display:grid;height:100%;transform-style:preserve-3d;transition:transform .42s ease}
+  .collaboration-role-card[data-flipped] .collaboration-role-faces{transform:rotateY(180deg)}
+  .collaboration-role-front,.collaboration-role-body{grid-area:1/1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding:clamp(10px,3vw,24px);border:1px solid var(--line);border-radius:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow-wrap:anywhere}
+  .collaboration-role-front{background:var(--paper);color:var(--ink);justify-content:center;align-items:center;text-align:center}
+  .collaboration-role-front strong{font-size:clamp(1rem,3vw,1.75rem);line-height:1.45}
+  .collaboration-role-front span{font-size:.75rem;color:var(--accent)}
+  .collaboration-role-front i{font-style:normal;margin-inline-start:4px}
+  .collaboration-role-body{background:#fff;transform:rotateY(180deg);visibility:hidden;transition:visibility 0s .21s}
+  .collaboration-role-card[data-flipped] .collaboration-role-front{visibility:hidden;transition:visibility 0s .21s}
+  .collaboration-role-card[data-flipped] .collaboration-role-body{visibility:visible}
+  .collaboration-role-body .collaboration-role-description{font-size:clamp(.76rem,2.3vw,.94rem);color:#41383d;line-height:1.8}
+  .collaboration-pay{padding:clamp(8px,2vw,15px);background:var(--paper);border-radius:10px}
+  .collaboration-roles p.collaboration-amount{color:var(--accent);font-size:clamp(.9rem,2.5vw,1.4rem);line-height:1.55}
+  .collaboration-roles p.collaboration-rate{font-size:clamp(.72rem,2vw,.84rem);margin-top:7px;padding-top:6px;border-top:1px solid var(--line)}
+  @media(prefers-reduced-motion:reduce){.collaboration-role-faces,.collaboration-role-front,.collaboration-role-body{transition:none!important}}
   .team-collaboration .collaboration-note{font-size:.84rem;color:#48536a}
   .collaboration-bonus{margin-top:28px;background:#232a38;color:var(--paper);border:0}
   .collaboration-bonus strong{color:#ebcbb5}
@@ -84,7 +93,7 @@ export function teamCollaboration(plans: Parameters<typeof projectCalculator>[0]
       <img src="/blackhorse?view=brandbook&amp;asset=romava-rider-seated-v2.png" alt="" width="280" height="280">
     </section>
     <section class="collaboration-section" aria-labelledby="collaboration-share">
-      <h2 id="collaboration-share">سهم هر نقش چقدره؟</h2>
+      <h2 id="collaboration-share">اندر حکایت نقش‌ها در روماوا</h2>
       <p>اگه همهٔ کارهای یه نقش رو انجام بدی، سهم کامل کارهای اون نقش رو می‌گیری. اگه چندتا کار رو برداری، ماشین‌حساب سهمشون رو با هم جمع می‌کنه. بسته به سطح و مسئولیتی که می‌گیری، کارهایی که به عهده‌ته می‌تونه فرق کنه.</p>
       <ul class="collaboration-roles">${roleExamples()}</ul>
       <p class="collaboration-note">این‌ها نمونه‌ان، با دلار ۳۰۰ هزار تومنی. مبلغ واقعی به پروژه، نرخ دلار و کارهایی که انجام می‌دی بستگی داره. گزارش سیستمی توی سهم قابل‌انتخاب آچار فرانسه حساب نشده. حواس‌جمع پروژه و جذب طبق مسئولیتی که بهت سپرده می‌شه حساب می‌شن.</p>
@@ -98,5 +107,5 @@ export function teamCollaboration(plans: Parameters<typeof projectCalculator>[0]
       <p>طرحت یا مبلغ دلخواه رو وارد کن، نرخ دلار رو بزن و کارهایی که انجام می‌دی تیک بزن.</p>
       ${projectCalculator(plans, true)}
     </section>
-  </div>`;
+  </div><script src="/collaboration-roles.js" defer></script>`;
 }
