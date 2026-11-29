@@ -71,7 +71,7 @@ export function teamCollaboration(plans: Parameters<typeof projectCalculator>[0]
     <section class="collaboration-section collaboration-calculator" aria-labelledby="collaboration-calculation">
       <h2 id="collaboration-calculation">حالا سهم خودت رو حساب کن.</h2>
       <p>طرحت یا مبلغ دلخواه رو وارد کن، نرخ دلار رو بزن و کارهایی که انجام می‌دی تیک بزن.</p>
-      ${projectCalculator(plans)}
+      ${projectCalculator(plans, true)}
     </section>
   </div>`;
 }

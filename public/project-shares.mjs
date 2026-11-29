@@ -182,10 +182,10 @@ if (calculator) {
     const invalidExchange = exchangeRate !== null && !validExchange;
     exchangeError.hidden = !invalidExchange;
     exchange.setAttribute("aria-invalid", String(invalidExchange));
-    const romavaPercent = parseProjectAmount(romavaRate.value) ?? 0;
+    const romavaPercent = parseProjectAmount(romavaRate?.value ?? "") ?? 0;
     const invalidRomava = !Number.isFinite(romavaPercent) || romavaPercent > 100;
-    romavaError.hidden = !invalidRomava;
-    romavaRate.setAttribute("aria-invalid", String(invalidRomava));
+    if (romavaError) romavaError.hidden = !invalidRomava;
+    romavaRate?.setAttribute("aria-invalid", String(invalidRomava));
     results.hidden = !Number.isFinite(amount) || amount <= 0 || !validExchange;
     if (results.hidden) return;
 
@@ -201,9 +201,12 @@ if (calculator) {
       const personalShare = personalProjectShare(data, selected.map(checkbox => Number(checkbox.value)), romavaPercent);
       personalAmountOutput.textContent = money(personalShare.amount);
       personalRateOutput.textContent = displayRate((personalShare.amount / amount) * 100) + " از کل پروژه";
-      personalRomavaOutput.hidden = romavaPercent === 0;
-      personalRomavaOutput.textContent = money(personalShare.romavaAmount) + " از سهم روماوا";
+      if (personalRomavaOutput) {
+        personalRomavaOutput.hidden = romavaPercent === 0;
+        personalRomavaOutput.textContent = money(personalShare.romavaAmount) + " از سهم روماوا";
+      }
     }
+    if (!cards) return;
     cards.innerHTML = [data.teamTotal, data.projectSupport, data.romava].map(row =>
       `<article><span>${row.name}</span><strong>${money(row.amount)}</strong><span>${displayRate(row.percentage)} از کل پروژه</span></article>`).join("");
     table.innerHTML = [...data.teamShares, data.projectManagement, data.acquisitionShare, data.teamTotal, data.projectSupport, data.romavaCore].map(row =>
@@ -218,6 +221,6 @@ if (calculator) {
   custom.addEventListener("input", update);
   exchange.addEventListener("input", update);
   choices.addEventListener("change", update);
-  romavaRate.addEventListener("input", update);
+  romavaRate?.addEventListener("input", update);
   update();
 }

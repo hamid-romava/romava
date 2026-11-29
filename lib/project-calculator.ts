@@ -1,6 +1,6 @@
 import type { pricedPlans } from "./pricing-plans";
 
-export function projectCalculator(plans: ReturnType<typeof pricedPlans>) {
+export function projectCalculator(plans: ReturnType<typeof pricedPlans>, personalOnly = false) {
   const format = new Intl.NumberFormat("fa-IR");
   return `<style>
 .project-calculator label{display:block;margin-bottom:6px;font-weight:700}
@@ -59,12 +59,12 @@ export function projectCalculator(plans: ReturnType<typeof pricedPlans>) {
         <input id="project-custom" type="text" inputmode="decimal" autocomplete="off" placeholder="مثلاً ۵۰" aria-describedby="project-custom-error">
         <p id="project-custom-error" role="alert" hidden>مبلغ پروژه باید یه عدد معتبر و بزرگ‌تر از صفر باشه.</p>
       </div>
-      <div class="project-personal-romava">
+      ${personalOnly ? "" : `<div class="project-personal-romava">
         <label for="project-romava-rate">درصد از سهم روماوا (اختیاری)</label>
         <input id="project-romava-rate" type="text" inputmode="decimal" autocomplete="off" value="۰" aria-describedby="project-romava-help project-romava-error">
         <small id="project-romava-help">مثلاً ۱۰ یعنی ۱۰٪ از مبلغ کارت «سهم روماوا».</small>
         <p id="project-romava-error" role="alert" hidden>یه درصد بین صفر تا ۱۰۰ وارد کن.</p>
-      </div>
+      </div>`}
     </div>
   </section>
   <section id="project-results" hidden>
@@ -76,15 +76,15 @@ export function projectCalculator(plans: ReturnType<typeof pricedPlans>) {
         <span>سهم شما از پروژه</span>
         <strong id="project-personal-amount"></strong>
         <span id="project-personal-rate"></span>
-        <small id="project-personal-romava" hidden></small>
+        ${personalOnly ? "" : '<small id="project-personal-romava" hidden></small>'}
       </output>
     </section>
-    <div id="project-totals"></div>
+    ${personalOnly ? "" : `<div id="project-totals"></div>
     <p class="notice" id="project-extra" hidden></p>
     <section class="card"><h2>جزئیات تقسیم درآمد</h2>
       <table><thead><tr><th scope="col">نقش یا بخش</th><th scope="col">مبلغ (میلیون تومان)</th><th scope="col">درصد از کل</th></tr></thead>
       <tbody></tbody><tfoot><tr><th scope="row">جمع کل</th><td></td><td></td></tr></tfoot></table>
-    </section>
+    </section>`}
   </section>
 </main><script type="module" src="/project-shares.mjs"></script>`;
 }
