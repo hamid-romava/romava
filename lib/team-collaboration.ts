@@ -6,6 +6,16 @@ const smallProject = calculateProjectShares(45_000_000, sampleExchangeRate);
 const largeProject = calculateProjectShares(500_000_000, sampleExchangeRate);
 const number = new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 1 });
 
+const roleCopy: Record<string, { title?: string; description: string }> = {
+  "کاوشگر (دیسکاوری)": { description: "کاوشگر قبل از ساختن می‌ره سراغ مخاطب و مسئله‌ش. پیدا می‌کنه چی براش مهمه و چه سوژه‌ای ارزش ساختن داره." },
+  "نویسنده و آنالیزور": { title: "اوستابنویس", description: "اوستابنویس میرزانویسی نمی‌کنه. اون نقاش محتواهای روماواست. ایده رو به قصه و سناریو تبدیل می‌کنه و بعد از انتشار می‌بینه چی جواب داده و دفعهٔ بعد چی بهتر می‌شه." },
+  "کارگردان": { description: "کارگردان سناریو رو از روی کاغذ میاره جلوی دوربین. قاب و اجرای ضبط رو می‌چینه و هماهنگی و انتشار رو جلو می‌بره." },
+  "تصویرگر (ادیتور)": { title: "قابچین", description: "قابچین از بین راش‌ها لحظه‌های درست رو پیدا می‌کنه و با تصویر، صدا و ریتم، ویدئو رو برای انتشار می‌چینه." },
+  "آچار فرانسه": { description: "آچار فرانسه هر جا دست کم داریم وارد می‌شه. سر آفیش کمک می‌کنه و برای پیج رشته‌استوری می‌سازه." },
+  "مدیریت پروژه": { title: "راهبر پروژه", description: "راهبر پروژه حواسش به مسیر کلیه. معلوم می‌کنه هر کار دست کیه، کجا گیر کرده و برای جلو رفتن چه تصمیمی لازمه." },
+  "جذب": { description: "جذب مشتری مناسب رو پیدا می‌کنه و گفت‌وگو رو تا شروع همکاری جلو می‌بره." },
+};
+
 function roleExamples() {
   const rows = (project: typeof smallProject) => [
     ...project.teamShares.map(role => ({
@@ -19,10 +29,12 @@ function roleExamples() {
   return rows(largeProject).map((role, index) => {
     const lowAmount = small[index].amount;
     const rates = [lowAmount / smallProject.projectAmount, role.amount / largeProject.projectAmount].sort((a, b) => a - b);
-    return `<li><h3>${role.name}</h3>
+    const copy = roleCopy[role.name];
+    return `<li><details><summary>${copy?.title ?? role.name}</summary>
+      <div class="collaboration-role-body"><p>${copy?.description ?? ""}</p>
       <p class="collaboration-amount"><strong>${number.format(lowAmount / 1_000_000)} تا ${number.format(role.amount / 1_000_000)} میلیون تومان</strong></p>
       <p class="collaboration-note">به‌ازای هر پروژه</p>
-      <p class="collaboration-rate">${number.format(rates[0] * 100)} تا ${number.format(rates[1] * 100)}٪ از مبلغ پروژه</p></li>`;
+      <p class="collaboration-rate">${number.format(rates[0] * 100)} تا ${number.format(rates[1] * 100)}٪ از مبلغ پروژه</p></div></details></li>`;
   }).join("");
 }
 
@@ -40,9 +52,11 @@ export function teamCollaboration(plans: Parameters<typeof projectCalculator>[0]
   .collaboration-section{padding:clamp(24px,5vw,56px) clamp(12px,3vw,32px);border-bottom:1px solid var(--line)}
   .collaboration-section h2{font-size:clamp(1.55rem,3.8vw,2.6rem);margin-bottom:12px}
   .collaboration-section > p{max-width:70ch}
-  .collaboration-roles{list-style:none;padding:0;margin:24px 0 12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
-  .collaboration-roles li{padding:18px;background:var(--paper)}
-  .collaboration-roles h3{font-size:1rem}
+  .collaboration-roles{list-style:none;padding:0;margin:24px 0 12px;display:grid;gap:1px;background:var(--line);border:1px solid var(--line)}
+  .collaboration-roles li{background:var(--paper)}
+  .collaboration-roles summary{cursor:pointer;padding:14px 18px;font-weight:700}
+  .collaboration-role-body{padding:0 18px 18px}
+  .collaboration-role-body > p:first-child{max-width:65ch}
   .collaboration-roles p.collaboration-amount{color:var(--accent);font-size:clamp(1.15rem,2.2vw,1.45rem);line-height:1.55;margin-top:8px}
   .collaboration-roles p.collaboration-rate{font-size:.9rem;margin-top:8px}
   .team-collaboration .collaboration-note{font-size:.84rem;color:#48536a}
@@ -64,7 +78,7 @@ export function teamCollaboration(plans: Parameters<typeof projectCalculator>[0]
       <h2 id="collaboration-share">سهم هر نقش چقدره؟</h2>
       <p>اگه همهٔ کارهای یه نقش رو انجام بدی، سهم کامل کارهای اون نقش رو می‌گیری. اگه چندتا کار رو برداری، ماشین‌حساب سهمشون رو با هم جمع می‌کنه. بسته به سطح و مسئولیتی که می‌گیری، کارهایی که به عهده‌ته می‌تونه فرق کنه.</p>
       <ul class="collaboration-roles">${roleExamples()}</ul>
-      <p class="collaboration-note">این‌ها نمونه‌ان، با دلار ۳۰۰ هزار تومنی. مبلغ واقعی به پروژه، نرخ دلار و کارهایی که انجام می‌دی بستگی داره. گزارش سیستمی توی سهم قابل‌انتخاب آچار فرانسه حساب نشده. مدیریت پروژه و جذب طبق مسئولیتی که بهت سپرده می‌شه حساب می‌شن.</p>
+      <p class="collaboration-note">این‌ها نمونه‌ان، با دلار ۳۰۰ هزار تومنی. مبلغ واقعی به پروژه، نرخ دلار و کارهایی که انجام می‌دی بستگی داره. گزارش سیستمی توی سهم قابل‌انتخاب آچار فرانسه حساب نشده. راهبر پروژه و جذب طبق مسئولیتی که بهت سپرده می‌شه حساب می‌شن.</p>
     </section>
     <section class="collaboration-section collaboration-bonus" aria-labelledby="collaboration-bonus">
       <h2 id="collaboration-bonus">از هدف جلو بزنی، پاداش هم داری.</h2>
