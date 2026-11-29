@@ -12,7 +12,7 @@ const arrivalItems = [
   ["water", "قرار دادن آب ولرم کنار مجری"],
   ["clickup", "چک کردن کلیک‌اپ"],
   ["no-hard-feelings", "توضیح عدم دلخوری"],
-  ["doctor-honesty-letter", "گرفتن صداقت‌نامه از دکتر"],
+  ["doctor-honesty-letter", "گرفتن صداقت‌نامه"],
 ] as const;
 const departureItems = [["packing", "چک کردن چک‌لیست وسایل"]] as const;
 const recordingItems = [
@@ -31,7 +31,19 @@ const recordingItems = [
 
 type Checklist = { checked: string[]; revision: number };
 type GeneralChecklist = Checklist & { arrivalTime?: string; departureTime?: string; departureNote?: string; lostMinutes?: number | null; lostTimeDetails?: string };
-type Recording = Checklist & { id: string; name: string };
+const beforeItems = [
+  ["before-photo", "عکس قبل"],
+  ["before-act", "ویدئو اکت قبل"],
+  ["before-interview", "ویدئو مصاحبه قبل"],
+] as const;
+const afterItems = [
+  ["after-photo", "عکس بعد"],
+  ["after-act", "ویدئو اکت بعد"],
+  ["after-interview", "ویدئو مصاحبه بعد"],
+] as const;
+
+type RecordingType = "interview" | "before-after";
+type Recording = Checklist & { id: string; name: string; type?: RecordingType };
 type Shoot = {
   _id: string; name: string; client: keyof typeof clients; contract: string; number: string;
   createdAt: Date; closedAt?: Date; general: GeneralChecklist; recordings: Recording[];
@@ -46,6 +58,7 @@ const arrivalComplete = (shoot: Shoot) => Boolean(shoot.general.arrivalTime) && 
 const microphoneCharge = "microphone-tx-charge";
 const previousRecordingItems = recordingItems.filter(([id]) => id !== microphoneCharge);
 const applicableRecordingItems = (shoot: Shoot, row: Recording) => {
+  if (row.type === "before-after") return [...beforeItems, ...afterItems];
   const needsCharge = row.checked.includes(microphoneCharge)
     || (!shoot.closedAt && !allChecked(previousRecordingItems, row.checked));
   return recordingItems.filter(([id]) =>
@@ -121,6 +134,10 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId }: R
     const status = url.searchParams.get("status");
     const renderItems = (group: ReadonlyArray<readonly [string, string]>) =>
       group.map(([id, label]) => `<label><input type="checkbox" name="checked"${shoot.closedAt ? " disabled" : " required"} value="${id}"${checked.has(id) ? " checked" : ""}> ${label}</label>`).join("");
+    const checklistItems = selected?.type === "before-after"
+      ? `<fieldset><legend>قبل</legend><div class="shoot-items">${renderItems(beforeItems)}</div></fieldset>
+         <fieldset><legend>بعد</legend><div class="shoot-items">${renderItems(afterItems)}</div></fieldset>`
+      : `<div class="shoot-items">${renderItems(items)}</div>`;
     const timeField = departure ? "departureTime" : "arrivalTime";
     const timeInput = selected ? "" : `<label>${departure ? "ساعت خروج" : "ساعت ورود"}<input type="time" name="${timeField}"${shoot.closedAt ? " disabled" : " required"} value="${escape(shoot.general[timeField])}"></label>`;
     const noteInput = departure ? `<label>یادداشت (اختیاری)<textarea name="departureNote" rows="4" maxlength="2000"${shoot.closedAt ? " readonly" : ""}>${escape(shoot.general.departureNote)}</textarea></label>` : "";
@@ -142,7 +159,7 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId }: R
         ? '<p class="notice" role="alert">این چک‌لیست هم‌زمان تغییر کرده. آخرین تیک‌ها رو چک کن و دوباره ذخیره کن.</p>'
         : "";
     const checklistForm = form("shoot-save", `${hidden("shoot", shoot._id)}${hidden("recording", selected?.id ?? "")}${hidden("revision", checklist.revision)}
-      ${sectionFields}${timeInput}<div class="shoot-items">${renderItems(items)}</div>${lostTimeInput}${noteInput}
+      ${sectionFields}${timeInput}${checklistItems}${lostTimeInput}${noteInput}
       ${shoot.closedAt ? "" : "<button>ذخیرهٔ چک‌لیست</button>"}`);
     const checklistCard = `<section class="card">
       <h2>${selected ? escape(selected.name || `ضبط ${format.format(shoot.recordings.indexOf(selected) + 1)}`) : title}</h2>
@@ -186,7 +203,8 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId }: R
       ${status === "closed" && shoot.closedAt ? '<p role="status">آفیش بسته شد.</p>' : ""}
       ${status === "arrival-saved" ? '<p role="status">چک‌لیست ورود ذخیره شد.</p>' : ""}
       ${newRecording ? `<section class="card"><h2>ضبط جدید</h2>${form("shoot-recording", `${hidden("shoot", shoot._id)}${hidden("recording", newId)}
-        <label>اسم ضبط (اختیاری)<input name="name" maxlength="100" placeholder="مثلاً معرفی خدمات"></label><button>اضافه کردن ضبط</button>`)}</section>` : checklistCard}`;
+        <label>اسم ضبط (اختیاری)<input name="name" maxlength="100" placeholder="مثلاً معرفی خدمات"></label>
+        <label>نوع ضبط<select name="recordingType" required><option value="interview">مصاحبه</option><option value="before-after">قبل و بعد</option></select></label><button>اضافه کردن ضبط</button>`)}</section>` : checklistCard}`;
   }
   const rows = await collection.find({}, { projection: { general: 0 } }).sort({ createdAt: -1, _id: -1 }).toArray();
   return `<h1>چک‌لیست آفیش</h1>
@@ -212,6 +230,8 @@ export async function changeShootChecklist(action: string, form: FormData) {
     return link(shoot);
   }
   if (action === "shoot-recording" && validId(recording)) {
+    const type = field(form, "recordingType") || "interview";
+    if (type !== "interview" && type !== "before-after") return null;
     const collection = await shoots();
     const current = await collection.findOne({ _id: shoot });
     if (!current) return null;
@@ -222,7 +242,7 @@ export async function changeShootChecklist(action: string, form: FormData) {
     const result = await collection.updateOne({
       _id: shoot, closedAt: { $exists: false }, "general.revision": current.general.revision,
       recordings: { $size: current.recordings.length }, "recordings.id": { $ne: recording },
-    }, { $push: { recordings: { id: recording, name, ...blank() } } });
+    }, { $push: { recordings: { id: recording, name, type, ...blank() } } });
     return result.matchedCount ? link(shoot, recording) : link(shoot, "new") + "&status=conflict";
   }
   if (action !== "shoot-save" || !/^\d{1,10}$/.test(field(form, "revision"))) return null;
@@ -236,7 +256,7 @@ export async function changeShootChecklist(action: string, form: FormData) {
     const index = current.recordings.findIndex(row => row.id === recording);
     if (index < 0) return null;
     const items = applicableRecordingItems(current, current.recordings[index]);
-    const checked = recordingItems.map(([id]) => id).filter(id => requested.has(id));
+    const checked = items.map(([id]) => id).filter(id => requested.has(id));
     if (!allChecked(items, checked)) return link(shoot, recording) + "&status=incomplete";
     if (!arrivalComplete(current) || current.recordings.slice(0, index).some(row => !allChecked(applicableRecordingItems(current, row), row.checked))) {
       return link(shoot, recording) + "&status=locked";
