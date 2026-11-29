@@ -20,8 +20,9 @@ function roleExamples() {
     const lowAmount = small[index].amount;
     const rates = [lowAmount / smallProject.projectAmount, role.amount / largeProject.projectAmount].sort((a, b) => a - b);
     return `<li><h3>${role.name}</h3>
-      <p class="collaboration-rate">${number.format(rates[0] * 100)} تا ${number.format(rates[1] * 100)}٪</p>
-      <p>${number.format(lowAmount / 1_000_000)} تا ${number.format(role.amount / 1_000_000)} میلیون تومان</p></li>`;
+      <p class="collaboration-amount"><strong>${number.format(lowAmount / 1_000_000)} تا ${number.format(role.amount / 1_000_000)} میلیون تومان</strong></p>
+      <p class="collaboration-note">به‌ازای هر پروژه</p>
+      <p class="collaboration-rate">${number.format(rates[0] * 100)} تا ${number.format(rates[1] * 100)}٪ از مبلغ پروژه</p></li>`;
   }).join("");
 }
 
@@ -33,7 +34,7 @@ export function teamCollaboration(plans: Parameters<typeof projectCalculator>[0]
   .collaboration-hero{background:var(--paper);padding:clamp(24px,6vw,70px);display:grid;grid-template-columns:minmax(0,2.5fr) minmax(80px,1fr);gap:24px;align-items:center;overflow:hidden}
   .collaboration-hero img{width:100%;height:auto;max-width:280px;justify-self:center}
   .collaboration-hero h1{font-size:clamp(2rem,6vw,4.5rem);letter-spacing:-.055em;margin:8px 0 16px}
-  .collaboration-hero h1 span,.collaboration-rate{color:var(--accent)}
+  .collaboration-hero h1 span,.collaboration-amount{color:var(--accent)}
   .collaboration-hero p{max-width:42ch}
   .collaboration-cta{display:inline-block;color:var(--accent);font-weight:700;margin-top:18px;text-underline-offset:4px}
   .collaboration-section{padding:clamp(24px,5vw,56px) clamp(12px,3vw,32px);border-bottom:1px solid var(--line)}
@@ -42,7 +43,8 @@ export function teamCollaboration(plans: Parameters<typeof projectCalculator>[0]
   .collaboration-roles{list-style:none;padding:0;margin:24px 0 12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
   .collaboration-roles li{padding:18px;background:var(--paper)}
   .collaboration-roles h3{font-size:1rem}
-  .collaboration-roles p.collaboration-rate{color:var(--accent);font-weight:700;font-size:1.8rem;margin-top:6px}
+  .collaboration-roles p.collaboration-amount{color:var(--accent);font-size:clamp(1.15rem,2.2vw,1.45rem);line-height:1.55;margin-top:8px}
+  .collaboration-roles p.collaboration-rate{font-size:.9rem;margin-top:8px}
   .team-collaboration .collaboration-note{font-size:.84rem;color:#48536a}
   .collaboration-bonus{margin-top:28px;background:#232a38;color:var(--paper);border:0}
   .collaboration-bonus strong{color:#ebcbb5}
