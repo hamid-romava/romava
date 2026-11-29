@@ -51,7 +51,7 @@ export function projectCalculator(plans: ReturnType<typeof pricedPlans>, persona
         </select>
       </div>
       <div><label for="project-exchange">قیمت یک دلار (هزار تومان)</label>
-        <input id="project-exchange" type="text" inputmode="decimal" autocomplete="off" placeholder="مثلاً ۱۰۰" aria-describedby="project-exchange-error">
+        <input id="project-exchange" type="text" inputmode="decimal" autocomplete="off" value="۳۰۰" aria-describedby="project-exchange-error">
         <p id="project-exchange-error" role="alert" hidden>قیمت دلار باید یه عدد معتبر و بزرگ‌تر از صفر باشه.</p>
       </div>
       <div id="project-custom-fields" hidden>
