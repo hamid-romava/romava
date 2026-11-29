@@ -145,7 +145,6 @@ if (calculator) {
   const money = amount => format.format(amount) + " تومان";
   const millions = amount => format.format(amount / 1_000_000);
   const rate = percentage => format.format(percentage) + "٪";
-  const romavaDescription = "شامل هزینه‌های ماهانه، اجاره و سایت";
 
   function update() {
     const usesCustom = plan.value === "custom";
@@ -177,7 +176,7 @@ if (calculator) {
       personalRomavaOutput.textContent = money(personalShare.romavaAmount) + " از سهم روماوا";
     }
     cards.innerHTML = [data.teamTotal, data.projectSupport, data.romava].map(row =>
-      `<article><span>${row.name}</span><strong>${money(row.amount)}</strong><span>${rate(row.percentage)} از کل پروژه</span>${row === data.romava ? `<small>${romavaDescription}</small>` : ""}</article>`).join("");
+      `<article><span>${row.name}</span><strong>${money(row.amount)}</strong><span>${rate(row.percentage)} از کل پروژه</span></article>`).join("");
     table.innerHTML = [...data.teamShares, data.projectManagement, data.acquisitionShare, data.teamTotal, data.projectSupport, data.romavaCore].map(row =>
       `<tr${row === data.teamTotal ? ' class="team-total"' : ""}><th scope="row">${row.name}</th><td>${millions(row.amount)}</td><td>${rate(row.percentage)}</td></tr>`).join("");
     results.querySelector("tfoot td").textContent = millions(data.allocatedTotal);
