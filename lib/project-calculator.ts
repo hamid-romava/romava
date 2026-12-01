@@ -49,33 +49,39 @@ export function projectCalculator(plans: ReturnType<typeof pricedPlans>, persona
 .project-month-entry-header h2{margin:0;font-size:1.15rem}
 .project-month-entry-footer{display:flex;justify-content:flex-end;margin-top:12px}
 .project-month-entry-footer button{font-size:.85rem;color:#9a302a;background:#fff;border:1px solid #e5c6c1}
-[data-project-month-totals][hidden],.project-month-entry[hidden],.project-month-entry-footer button[hidden]{display:none}
+.project-month-view{display:flex;justify-content:flex-end;margin-bottom:12px}
+.project-month-view button{border:1px solid #dce2ef;background:#fff;color:#26324a}
+.project-month-view button:disabled{opacity:.5}
+#project-month-editor[hidden],[data-project-month-totals][hidden],.project-month-entry[hidden],.project-month-entry-footer button[hidden]{display:none}
 .project-month-totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:12px;margin:16px 0 0}
 .project-month-totals div{padding:12px;background:#f5f6f8;border-radius:10px}
 .project-month-totals div:last-child{background:#e9efe9}
 .project-month-totals dd{margin:0;font-weight:700;font-size:1.1rem}
 </style><main class="project-calculator" id="project-calculator">
-  <section class="card" aria-label="تنظیمات ماه"><div class="project-fields">
-      <div><label for="project-exchange">قیمت یک دلار (هزار تومان)</label>
-        <input id="project-exchange" type="text" inputmode="decimal" autocomplete="off" value="۳۰۰" aria-describedby="project-exchange-error">
-        <p id="project-exchange-error" role="alert" hidden>قیمت دلار باید یه عدد معتبر و بزرگ‌تر از صفر باشه.</p>
+  <div class="project-month-view"><button type="button" data-project-view aria-controls="project-month-editor" aria-expanded="true" disabled>فقط نتیجه</button></div>
+  <div id="project-month-editor">
+    <section class="card" aria-label="تنظیمات ماه"><div class="project-fields">
+        <div><label for="project-exchange">قیمت یک دلار (هزار تومان)</label>
+          <input id="project-exchange" type="text" inputmode="decimal" autocomplete="off" value="۳۰۰" aria-describedby="project-exchange-error">
+          <p id="project-exchange-error" role="alert" hidden>قیمت دلار باید یه عدد معتبر و بزرگ‌تر از صفر باشه.</p>
+        </div>
+      <div>
+      <label for="project-month-expense">هزینهٔ ماهانه (میلیون تومان)</label>
+      <input id="project-month-expense" type="text" inputmode="decimal" autocomplete="off" value="۰" aria-describedby="${personalOnly ? "project-month-error" : "project-month-help project-month-error"}">
+      ${personalOnly ? "" : `<p id="project-month-help">سهمت از هزینه با همون نسبتی حساب می‌شه که از مجموع مبلغ پروژه‌های ماه سهم داری.</p>`}
+      <p id="project-month-error" role="alert" hidden>هزینهٔ ماهانه رو به‌صورت عدد نامنفی وارد کن.</p>
       </div>
-    <div>
-    <label for="project-month-expense">هزینهٔ ماهانه (میلیون تومان)</label>
-    <input id="project-month-expense" type="text" inputmode="decimal" autocomplete="off" value="۰" aria-describedby="project-month-help project-month-error">
-    <p id="project-month-help">سهمت از هزینه با همون نسبتی حساب می‌شه که از مجموع مبلغ پروژه‌های ماه سهم داری.</p>
-    <p id="project-month-error" role="alert" hidden>هزینهٔ ماهانه رو به‌صورت عدد نامنفی وارد کن.</p>
-    </div>
-  </div></section>
-  <nav class="project-month-tabs" aria-label="پروژه‌ها" data-project-tabs>
-    <button type="button" data-project-add>افزودن پروژه +</button>
-  </nav>
-  <div data-project-list></div>
+    </div></section>
+    <nav class="project-month-tabs" aria-label="پروژه‌ها" data-project-tabs>
+      <button type="button" data-project-add>افزودن پروژه +</button>
+    </nav>
+    <div data-project-list></div>
+  </div>
   <section class="card" aria-labelledby="project-month-title">
     <h2 id="project-month-title">جمع ماه و خالص دریافتی</h2>
     <p data-project-month-status role="status"></p>
     <dl class="project-month-totals" data-project-month-totals aria-live="polite" hidden>
-      <div><dt>مجموع مبلغ پروژه‌ها</dt><dd data-month-value="projectTotal"></dd></div>
+      ${personalOnly ? "" : `<div><dt>مجموع مبلغ پروژه‌ها</dt><dd data-month-value="projectTotal"></dd></div>`}
       <div><dt>سهمت از پروژه‌ها</dt><dd data-month-value="gross"></dd></div>
       <div data-project-net><dt>خالص دریافتی</dt><dd data-month-value="net"></dd></div>
     </dl>

@@ -243,6 +243,13 @@ if (monthlyCalculator) {
   const expenseError = monthlyCalculator.querySelector("#project-month-error");
   const totals = monthlyCalculator.querySelector("[data-project-month-totals]");
   const status = monthlyCalculator.querySelector("[data-project-month-status]");
+  const editor = monthlyCalculator.querySelector("#project-month-editor");
+  const view = monthlyCalculator.querySelector("[data-project-view]");
+  view.addEventListener("click", () => {
+    editor.hidden = !editor.hidden;
+    view.setAttribute("aria-expanded", String(!editor.hidden));
+    view.textContent = editor.hidden ? "ویرایش پروژه‌ها" : "فقط نتیجه";
+  });
   const grossCard = totals.querySelector('[data-month-value="gross"]').parentElement;
   const projects = new Map();
   let nextId = 0;
@@ -256,6 +263,7 @@ if (monthlyCalculator) {
     const complete = shares.length > 0 && shares.every(Boolean);
     totals.hidden = !complete || !validExpense;
     status.textContent = complete ? "" : "مبلغ و نرخ دلار همهٔ پروژه‌ها رو وارد کن تا جمع ماه حساب بشه.";
+    view.disabled = totals.hidden;
     if (totals.hidden) return;
     const summary = calculateMonthlyProjectShare(shares, monthlyExpense);
     for (const row of totals.querySelectorAll("[data-project-breakdown]")) row.remove();
