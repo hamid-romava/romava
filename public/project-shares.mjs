@@ -243,7 +243,7 @@ if (monthlyCalculator) {
   const expenseError = monthlyCalculator.querySelector("#project-month-error");
   const totals = monthlyCalculator.querySelector("[data-project-month-totals]");
   const status = monthlyCalculator.querySelector("[data-project-month-status]");
-  const netCard = totals.querySelector("[data-project-net]");
+  const grossCard = totals.querySelector('[data-month-value="gross"]').parentElement;
   const projects = new Map();
   let nextId = 0;
 
@@ -259,7 +259,7 @@ if (monthlyCalculator) {
     if (totals.hidden) return;
     const summary = calculateMonthlyProjectShare(shares, monthlyExpense);
     for (const row of totals.querySelectorAll("[data-project-breakdown]")) row.remove();
-    netCard.before(...shares.map((share, index) => {
+    grossCard.before(...shares.map((share, index) => {
       const row = document.createElement("div");
       row.dataset.projectBreakdown = "";
       const label = document.createElement("dt");

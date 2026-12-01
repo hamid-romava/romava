@@ -76,6 +76,7 @@ export function projectCalculator(plans: ReturnType<typeof pricedPlans>, persona
     <p data-project-month-status role="status"></p>
     <dl class="project-month-totals" data-project-month-totals aria-live="polite" hidden>
       <div><dt>مجموع مبلغ پروژه‌ها</dt><dd data-month-value="projectTotal"></dd></div>
+      <div><dt>سهمت از پروژه‌ها</dt><dd data-month-value="gross"></dd></div>
       <div data-project-net><dt>خالص دریافتی</dt><dd data-month-value="net"></dd></div>
     </dl>
   </section>
