@@ -14,7 +14,7 @@ const arrivalItems = [
   ["no-hard-feelings", "توضیح عدم دلخوری"],
   ["doctor-honesty-letter", "گرفتن صداقت‌نامه"],
 ] as const;
-const departureItems = [["packing", "چک کردن چک‌لیست وسایل"]] as const;
+const departureItems = [["packing", "چک کردن چک‌لیست وسایل"], ["file-transfer", "انتقال فایل‌ها"]] as const;
 const recordingItems = [
   ["framing", "کادربندی · تنفس یک‌پنجم بالایی"],
   ["safe-area", "کادربندی · رعایت Safe Zone اینستاگرام"],
@@ -36,18 +36,25 @@ const beforePreparationItems = [
   ["before-presenter-warmup", "باز کردن یخ مجری"],
 ] as const;
 const beforeItems = [
-  ["before-photo", "عکس قبل"],
+  ["before-photo", "عکس قبل با اکت Model Face"],
   ["before-act", "ویدئو اکت قبل"],
   ["before-interview", "ویدئو مصاحبه قبل"],
 ] as const;
 const afterItems = [
-  ["after-photo", "عکس بعد"],
+  ["after-photo", "عکس بعد با رضایت"],
   ["after-act", "ویدئو اکت بعد"],
   ["after-interview", "ویدئو مصاحبه بعد"],
 ] as const;
 
+const setupItems = [
+  ...recordingItems.filter(([id]) => id !== "cover" && id !== "doctor-frame"),
+  ["mark-camera-chair", "علامت زدن جای پایهٔ دوربین و صندلی"],
+] as const;
+const beforeDraftItems = [...setupItems, ...beforePreparationItems, ...beforeItems];
+const captureItems = [...beforeItems, ...afterItems];
+
 type RecordingType = "interview" | "before-after";
-type Recording = Checklist & { id: string; name: string; type?: RecordingType };
+type Recording = Checklist & { id: string; name: string; type?: RecordingType; setupRequired?: boolean };
 type Shoot = {
   _id: string; name: string; client: keyof typeof clients; contract: string; number: string;
   createdAt: Date; closedAt?: Date; general: GeneralChecklist; recordings: Recording[];
@@ -63,10 +70,10 @@ const microphoneCharge = "microphone-tx-charge";
 const previousRecordingItems = recordingItems.filter(([id]) => id !== microphoneCharge);
 const applicableRecordingItems = (shoot: Shoot, row: Recording) => {
   if (row.type === "before-after") {
-    const captureItems = [...beforeItems, ...afterItems];
-    const wasCompleted = allChecked(captureItems, row.checked)
-      && !beforePreparationItems.some(([id]) => row.checked.includes(id));
-    return wasCompleted ? captureItems : [...beforePreparationItems, ...captureItems];
+    if (!row.setupRequired && allChecked(captureItems, row.checked)) {
+      return [...beforePreparationItems.filter(([id]) => row.checked.includes(id)), ...captureItems];
+    }
+    return [...beforeDraftItems, ...afterItems];
   }
   const needsCharge = row.checked.includes(microphoneCharge)
     || (!shoot.closedAt && !allChecked(previousRecordingItems, row.checked));
@@ -75,8 +82,13 @@ const applicableRecordingItems = (shoot: Shoot, row: Recording) => {
     && (id !== microphoneCharge || needsCharge),
   );
 };
-const firstIncompleteRecording = (shoot: Shoot) => shoot.recordings.find(row => !allChecked(applicableRecordingItems(shoot, row), row.checked));
-const canLeave = (shoot: Shoot) => arrivalComplete(shoot) && shoot.recordings.length > 0 && !firstIncompleteRecording(shoot);
+const recordingComplete = (shoot: Shoot, row: Recording) => allChecked(applicableRecordingItems(shoot, row), row.checked);
+const recordingDraft = (row: Recording) => row.type === "before-after" && allChecked(beforeDraftItems, row.checked);
+const firstBlockingRecording = (shoot: Shoot) => shoot.recordings.find(row => !recordingComplete(shoot, row) && !recordingDraft(row));
+const applicableDepartureItems = (shoot: Shoot) => departureItems.filter(([id]) =>
+  id !== "file-transfer" || !shoot.closedAt || shoot.general.checked.includes(id),
+);
+const canLeave = (shoot: Shoot) => arrivalComplete(shoot) && shoot.recordings.length > 0 && shoot.recordings.every(row => recordingComplete(shoot, row));
 
 const path = "/blackhorse?view=shoots";
 const validId = (id: unknown): id is string => typeof id === "string" && /^[a-f0-9]{24}$/.test(id);
@@ -123,7 +135,7 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId }: R
     const shoot = await collection.findOne({ _id: shootId });
     if (!shoot) return `<h1>آفیش پیدا نشد</h1><a href="${path}">برگشت به آفیش‌ها</a>`;
     const arrivalDone = arrivalComplete(shoot);
-    const pendingRecording = firstIncompleteRecording(shoot);
+    const pendingRecording = firstBlockingRecording(shoot);
     const pendingIndex = pendingRecording ? shoot.recordings.indexOf(pendingRecording) : shoot.recordings.length;
     const requestedRecording = url.searchParams.get("recording");
     const requestedIndex = shoot.recordings.findIndex(row => row.id === requestedRecording);
@@ -137,14 +149,14 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId }: R
     const newRecording = !locked && wantsNew;
     const departure = !locked && !selected && wantsDeparture;
     const section = departure ? "departure" : "arrival";
-    const items = selected ? applicableRecordingItems(shoot, selected) : departure ? departureItems : applicableArrivalItems(shoot);
+    const items = selected ? applicableRecordingItems(shoot, selected) : departure ? applicableDepartureItems(shoot) : applicableArrivalItems(shoot);
     const title = departure ? "چک‌لیست خروج" : "چک‌لیست ورود";
     const checked = new Set(checklist.checked);
     const status = url.searchParams.get("status");
     const renderItems = (group: ReadonlyArray<readonly [string, string]>) =>
-      group.map(([id, label]) => `<label><input type="checkbox" name="checked"${shoot.closedAt ? " disabled" : " required"} value="${id}"${checked.has(id) ? " checked" : ""}> ${label}</label>`).join("");
+      group.map(([id, label]) => `<label><input type="checkbox" name="checked"${shoot.closedAt ? " disabled" : selected?.type === "before-after" ? "" : " required"} value="${id}"${checked.has(id) ? " checked" : ""}> ${label}</label>`).join("");
     const checklistItems = selected?.type === "before-after"
-      ? `<fieldset><legend>قبل</legend><div class="shoot-items">${renderItems(items.filter(([id]) => id.startsWith("before-")))}</div></fieldset>
+      ? `${items.some(([id]) => id === "mark-camera-chair") ? `<fieldset><legend>ستاپ اولیه</legend><div class="shoot-items">${renderItems(setupItems)}</div></fieldset>` : ""}<fieldset><legend>قبل</legend><div class="shoot-items">${renderItems(items.filter(([id]) => id.startsWith("before-")))}</div></fieldset>
          <fieldset><legend>بعد</legend><div class="shoot-items">${renderItems(afterItems)}</div></fieldset>`
       : `<div class="shoot-items">${renderItems(items)}</div>`;
     const timeField = departure ? "departureTime" : "arrivalTime";
@@ -167,21 +179,30 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId }: R
       : status === "conflict"
         ? '<p class="notice" role="alert">این چک‌لیست هم‌زمان تغییر کرده. آخرین تیک‌ها رو چک کن و دوباره ذخیره کن.</p>'
         : "";
+    const beforeAfter = selected?.type === "before-after";
+    const showDraft = beforeAfter && items.some(([id]) => id === "mark-camera-chair");
     const checklistForm = form("shoot-save", `${hidden("shoot", shoot._id)}${hidden("recording", selected?.id ?? "")}${hidden("revision", checklist.revision)}
-      ${sectionFields}${timeInput}${checklistItems}${lostTimeInput}${noteInput}
-      ${shoot.closedAt ? "" : "<button>ذخیرهٔ چک‌لیست</button>"}`);
+      ${sectionFields}${timeInput}
+      ${showDraft && !selected?.name ? '<label>عنوان ضبط<input name="name" required maxlength="100"></label>' : ""}
+      ${checklistItems}${lostTimeInput}${noteInput}
+      ${shoot.closedAt ? "" : `<button>ذخیرهٔ چک‌لیست</button>
+        ${showDraft && selected && !recordingComplete(shoot, selected) ? '<button name="saveMode" value="draft">ذخیرهٔ پیش‌نویس</button>' : ""}`}`);
     const checklistCard = `<section class="card">
       <h2>${selected ? escape(selected.name || `ضبط ${format.format(shoot.recordings.indexOf(selected) + 1)}`) : title}</h2>
       <p>${progress}</p>
       ${feedback}${checklistForm}
+      ${selected && !shoot.closedAt ? `<details><summary>حذف ضبط</summary>${form("shoot-delete", `
+        ${hidden("shoot", shoot._id)}${hidden("recording", selected.id)}${hidden("revision", selected.revision)}
+        <label><input type="checkbox" name="confirmed" value="yes" required> حذف این ضبط رو تأیید می‌کنم.</label>
+        <button>حذف ضبط</button>`)}</details>` : ""}
     </section>`;
 
-    const departureDone = Boolean(shoot.general.departureTime) && departureItems.every(([id]) => shoot.general.checked.includes(id));
+    const departureDone = Boolean(shoot.general.departureTime) && allChecked(applicableDepartureItems(shoot), shoot.general.checked);
     const recordings = shoot.recordings.map((row, index) => ({
       url: link(shoot._id, row.id),
-      label: row.name || `ضبط ${format.format(index + 1)}`,
+      label: (row.name || `ضبط ${format.format(index + 1)}`) + (recordingDraft(row) && !recordingComplete(shoot, row) ? " · پیش‌نویس" : ""),
       active: selected?.id === row.id,
-      done: allChecked(applicableRecordingItems(shoot, row), row.checked),
+      done: recordingComplete(shoot, row),
       locked: !arrivalDone || index > pendingIndex,
     }));
     const arrival = { url: link(shoot._id), label: "چک‌لیست ورود", active: !selected && !departure && !newRecording, done: arrivalDone, locked: false };
@@ -208,12 +229,15 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId }: R
           ${stageLink(exit)}
         </nav>
       </section>
+      ${status === "draft-saved" ? '<p role="status">پیش‌نویس ذخیره شد. از نوار بالا می‌تونی ضبط تازه بسازی یا بعداً برگردی و بخش «بعد» رو کامل کنی.</p>' : ""}
+      ${status === "recording-deleted" ? '<p role="status">ضبط حذف شد.</p>' : ""}
+      ${status === "name-required" ? '<p role="alert">برای ضبط «قبل و بعد» عنوان وارد کن.</p>' : ""}
       ${status === "recording-saved" ? '<p role="status">ضبط ذخیره شد. می‌تونی ضبط جدید بسازی یا بری سراغ چک‌لیست خروج.</p>' : ""}
       ${status === "closed" && shoot.closedAt ? '<p role="status">آفیش بسته شد.</p>' : ""}
       ${status === "arrival-saved" ? '<p role="status">چک‌لیست ورود ذخیره شد.</p>' : ""}
       ${newRecording ? `<section class="card"><h2>ضبط جدید</h2>${form("shoot-recording", `${hidden("shoot", shoot._id)}${hidden("recording", newId)}
-        <label>اسم ضبط (اختیاری)<input name="name" maxlength="100" placeholder="مثلاً معرفی خدمات"></label>
-        <label>نوع ضبط<select name="recordingType" required><option value="interview">مصاحبه</option><option value="before-after">قبل و بعد</option></select></label><button>اضافه کردن ضبط</button>`)}</section>` : checklistCard}`;
+        <label>عنوان ضبط (برای «قبل و بعد» لازمه)<input name="name" maxlength="100" placeholder="مثلاً معرفی خدمات"></label>
+        <label>نوع ضبط<select name="recordingType" required><option value="interview">مصاحبه</option><option value="before-after">قبل و بعد</option></select></label><button>اضافه کردن ضبط</button>`)}<script src="/shoot-recording-form.js" defer></script></section>` : checklistCard}`;
   }
   const rows = await collection.find({}, { projection: { general: 0 } }).sort({ createdAt: -1, _id: -1 }).toArray();
   return `<h1>چک‌لیست آفیش</h1>
@@ -241,21 +265,29 @@ export async function changeShootChecklist(action: string, form: FormData) {
   if (action === "shoot-recording" && validId(recording)) {
     const type = field(form, "recordingType") || "interview";
     if (type !== "interview" && type !== "before-after") return null;
+    if (type === "before-after" && !name) return link(shoot, "new") + "&status=name-required";
     const collection = await shoots();
     const current = await collection.findOne({ _id: shoot });
     if (!current) return null;
     if (current.recordings.some(row => row.id === recording)) return link(shoot, recording);
     if (current.closedAt) return link(shoot) + "&status=closed";
-    const pending = firstIncompleteRecording(current);
+    const pending = firstBlockingRecording(current);
     if (!arrivalComplete(current) || pending) return `${link(shoot, pending?.id)}&status=locked`;
     const result = await collection.updateOne({
       _id: shoot, closedAt: { $exists: false }, "general.revision": current.general.revision,
       recordings: { $size: current.recordings.length }, "recordings.id": { $ne: recording },
-    }, { $push: { recordings: { id: recording, name, type, ...blank() } } });
+    }, { $push: { recordings: { id: recording, name, type, ...(type === "before-after" ? { setupRequired: true } : {}), ...blank() } } });
     return result.matchedCount ? link(shoot, recording) : link(shoot, "new") + "&status=conflict";
   }
-  if (action !== "shoot-save" || !/^\d{1,10}$/.test(field(form, "revision"))) return null;
+  if ((action !== "shoot-save" && action !== "shoot-delete") || !/^\d{1,10}$/.test(field(form, "revision"))) return null;
   const revision = Number(field(form, "revision"));
+  if (action === "shoot-delete") {
+    if (!recording || field(form, "confirmed") !== "yes") return null;
+    const result = await (await shoots()).updateOne({
+      _id: shoot, closedAt: { $exists: false }, recordings: { $elemMatch: { id: recording, revision } },
+    }, { $pull: { recordings: { id: recording, revision } } });
+    return link(shoot) + (result.matchedCount ? "&status=recording-deleted" : "&status=conflict");
+  }
   const requested = new Set(form.getAll("checked"));
   if (recording) {
     const collection = await shoots();
@@ -264,17 +296,23 @@ export async function changeShootChecklist(action: string, form: FormData) {
     if (current.closedAt) return link(shoot, recording) + "&status=closed";
     const index = current.recordings.findIndex(row => row.id === recording);
     if (index < 0) return null;
-    const items = applicableRecordingItems(current, current.recordings[index]);
+    const row = current.recordings[index];
+    const items = applicableRecordingItems(current, row);
+    const setupRequired = row.type === "before-after" && items.some(([id]) => id === "mark-camera-chair");
+    const draft = field(form, "saveMode") === "draft";
+    if (draft && (!setupRequired || recordingComplete(current, row))) return null;
+    if (setupRequired && !(row.name || name)) return link(shoot, recording) + "&status=name-required";
     const checked = items.map(([id]) => id).filter(id => requested.has(id));
-    if (!allChecked(items, checked)) return link(shoot, recording) + "&status=incomplete";
-    if (!arrivalComplete(current) || current.recordings.slice(0, index).some(row => !allChecked(applicableRecordingItems(current, row), row.checked))) {
+    if (!allChecked(draft ? beforeDraftItems : items, checked)) return link(shoot, recording) + "&status=incomplete";
+    if (!arrivalComplete(current) || current.recordings.slice(0, index).some(row => !recordingComplete(current, row) && !recordingDraft(row))) {
       return link(shoot, recording) + "&status=locked";
     }
     const result = await collection.updateOne({ _id: shoot, closedAt: { $exists: false }, "general.revision": current.general.revision, recordings: { $elemMatch: { id: recording, revision } } }, {
-      $set: { "recordings.$.checked": checked }, $inc: { "recordings.$.revision": 1 },
+      $set: { "recordings.$.checked": checked, ...(setupRequired ? { "recordings.$.setupRequired": true, "recordings.$.name": row.name || name } : {}) }, $inc: { "recordings.$.revision": 1 },
     });
     if (!result.matchedCount) return link(shoot, recording) + "&status=conflict";
-    const next = current.recordings.slice(index + 1).find(row => !allChecked(applicableRecordingItems(current, row), row.checked));
+    if (draft) return link(shoot, recording) + "&status=draft-saved";
+    const next = current.recordings.slice(index + 1).find(row => !recordingComplete(current, row));
     return link(shoot, next?.id ?? "new") + "&status=recording-saved";
   }
   const section = field(form, "section");
@@ -299,14 +337,14 @@ export async function changeShootChecklist(action: string, form: FormData) {
   checked.push(...[...own].filter(id => requested.has(id)));
   const result = await collection.updateOne({
     _id: shoot, closedAt: { $exists: false }, "general.revision": revision,
-    ...(departure ? { recordings: { $size: current.recordings.length } } : {}),
+    ...(departure ? { recordings: current.recordings } : {}),
   }, {
     $set: { "general.checked": checked, [`general.${timeField}`]: time, ...(departure ? { closedAt: new Date(), "general.departureNote": departureNote, "general.lostMinutes": lostMinutes === "" ? null : Number(lostMinutes), "general.lostTimeDetails": lostTimeDetails } : {}) },
     $inc: { "general.revision": 1 },
   });
   if (result.matchedCount && departure) return path + "&status=closed";
   if (result.matchedCount && !departure) {
-    const next = firstIncompleteRecording(current);
+    const next = firstBlockingRecording(current);
     return `${link(shoot, next?.id ?? "new")}&status=arrival-saved`;
   }
   return `${sectionUrl}&status=${result.matchedCount ? "saved" : "conflict"}`;
