@@ -39,6 +39,7 @@ const beforePreparationItems = [
 const beforeItems = [
   ["before-photo", "عکس قبل با اکت Model Face"],
   ["before-act", "ویدئو اکت قبل"],
+  notionScriptItem,
   ["before-interview", "ویدئو مصاحبه قبل"],
 ] as const;
 const afterItems = [
@@ -51,8 +52,8 @@ const setupItems = [
   ...recordingItems.filter(([id]) => id !== "cover" && id !== "doctor-frame"),
   ["mark-camera-chair", "علامت زدن جای پایهٔ دوربین و صندلی"],
 ] as const;
-const beforeDraftItems = [...setupItems, ...beforePreparationItems, notionScriptItem, ...beforeItems];
-const captureItems = [...beforeItems, ...afterItems];
+const beforeDraftItems = [...setupItems, ...beforePreparationItems, ...beforeItems];
+const captureItems = [...beforeItems.filter(item => item !== notionScriptItem), ...afterItems];
 
 type RecordingType = "interview" | "before-after";
 type Recording = Checklist & { id: string; name: string; type?: RecordingType; setupRequired?: boolean };
@@ -73,7 +74,8 @@ const applicableRecordingItems = (shoot: Shoot, row: Recording) => {
   const includeNotionScript = row.checked.includes(notionScriptItem[0]) || (!shoot.closedAt && !row.revision);
   if (row.type === "before-after") {
     if (!row.setupRequired && allChecked(captureItems, row.checked)) {
-      return [...beforePreparationItems.filter(([id]) => row.checked.includes(id)), ...captureItems];
+      return [...beforePreparationItems.filter(([id]) => row.checked.includes(id)),
+        ...beforeItems.filter(item => item !== notionScriptItem || includeNotionScript), ...afterItems];
     }
     return [...beforeDraftItems, ...afterItems].filter(item => item !== notionScriptItem || includeNotionScript);
   }
