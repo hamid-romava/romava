@@ -44,9 +44,6 @@ export function projectCalculator(plans: ReturnType<typeof pricedPlans>, persona
 .project-month-tabs button{flex:none;white-space:nowrap}
 .project-month-tabs button{border:1px solid #dce2ef;background:#fff;color:#26324a}
 .project-month-tabs button[aria-pressed="true"]{background:#e9efff;border-color:#aebfff;color:#234fea}
-[data-project-breakdown]{margin:16px 0 0}
-[data-project-breakdown] div{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid #e4e9f2}
-[data-project-breakdown] dd{margin:0;font-weight:700}
 .project-month-entry{border:1px solid #dce2ef;border-radius:16px;padding:clamp(10px,2.5vw,20px);min-width:0}
 .project-month-entry-header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
 .project-month-entry-header h2{margin:0;font-size:1.15rem}
@@ -77,15 +74,10 @@ export function projectCalculator(plans: ReturnType<typeof pricedPlans>, persona
   <section class="card" aria-labelledby="project-month-title">
     <h2 id="project-month-title">جمع ماه و خالص دریافتی</h2>
     <p data-project-month-status role="status"></p>
-    <div data-project-month-totals aria-live="polite" hidden>
-    <dl data-project-breakdown></dl>
-    <dl class="project-month-totals">
+    <dl class="project-month-totals" data-project-month-totals aria-live="polite" hidden>
       <div><dt>مجموع مبلغ پروژه‌ها</dt><dd data-month-value="projectTotal"></dd></div>
-      <div><dt>سهمت قبل از کسر هزینه</dt><dd data-month-value="gross"></dd></div>
-      <div><dt>سهمت از هزینهٔ ماه</dt><dd data-month-value="expenseShare"></dd></div>
-      <div><dt>خالص دریافتی</dt><dd data-month-value="net"></dd></div>
+      <div data-project-net><dt>خالص دریافتی</dt><dd data-month-value="net"></dd></div>
     </dl>
-    </div>
   </section>
   <template data-project-template>
     <article class="project-month-entry">

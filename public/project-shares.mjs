@@ -243,7 +243,7 @@ if (monthlyCalculator) {
   const expenseError = monthlyCalculator.querySelector("#project-month-error");
   const totals = monthlyCalculator.querySelector("[data-project-month-totals]");
   const status = monthlyCalculator.querySelector("[data-project-month-status]");
-  const breakdown = totals.querySelector("[data-project-breakdown]");
+  const netCard = totals.querySelector("[data-project-net]");
   const projects = new Map();
   let nextId = 0;
 
@@ -258,8 +258,10 @@ if (monthlyCalculator) {
     status.textContent = complete ? "" : "مبلغ و نرخ دلار همهٔ پروژه‌ها رو وارد کن تا جمع ماه حساب بشه.";
     if (totals.hidden) return;
     const summary = calculateMonthlyProjectShare(shares, monthlyExpense);
-    breakdown.replaceChildren(...shares.map((share, index) => {
+    for (const row of totals.querySelectorAll("[data-project-breakdown]")) row.remove();
+    netCard.before(...shares.map((share, index) => {
       const row = document.createElement("div");
+      row.dataset.projectBreakdown = "";
       const label = document.createElement("dt");
       const value = document.createElement("dd");
       label.textContent = "سهم از پروژهٔ " + format.format(index + 1);
