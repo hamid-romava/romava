@@ -259,20 +259,24 @@ if (monthlyCalculator) {
     const validExpense = Number.isFinite(monthlyExpense) && monthlyExpense >= 0;
     expenseError.hidden = validExpense;
     expense.setAttribute("aria-invalid", String(!validExpense));
-    const shares = [...projects.values()].map(project => project.share);
-    const complete = shares.length > 0 && shares.every(Boolean);
-    totals.hidden = !complete || !validExpense;
-    status.textContent = complete ? "" : "مبلغ و نرخ دلار همهٔ پروژه‌ها رو وارد کن تا جمع ماه حساب بشه.";
+    const entries = [...projects.values()];
+    const completed = entries
+      .map(({ share }, index) => ({ share, number: index + 1 }))
+      .filter(({ share }) => share !== null);
+    totals.hidden = completed.length === 0 || !validExpense;
+    status.textContent = completed.length === 0
+      ? "مبلغ دست‌کم یک پروژه و نرخ دلار رو وارد کن تا جمع ماه حساب بشه."
+      : completed.length < entries.length ? "جمع فعلی فقط پروژه‌هایی رو حساب می‌کنه که اطلاعاتشون کامل شده." : "";
     view.disabled = totals.hidden;
     if (totals.hidden) return;
-    const summary = calculateMonthlyProjectShare(shares, monthlyExpense);
+    const summary = calculateMonthlyProjectShare(completed.map(({ share }) => share), monthlyExpense);
     for (const row of totals.querySelectorAll("[data-project-breakdown]")) row.remove();
-    grossCard.before(...shares.map((share, index) => {
+    grossCard.before(...completed.map(({ share, number }) => {
       const row = document.createElement("div");
       row.dataset.projectBreakdown = "";
       const label = document.createElement("dt");
       const value = document.createElement("dd");
-      label.textContent = "سهم از پروژهٔ " + format.format(index + 1);
+      label.textContent = "سهم از پروژهٔ " + format.format(number);
       value.textContent = money(share.personalAmount);
       row.append(label, value);
       return row;

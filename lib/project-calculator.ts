@@ -1,3 +1,4 @@
+import { dashboardVersion } from "./dashboard-navigation";
 import type { pricedPlans } from "./pricing-plans";
 
 export function projectCalculator(plans: ReturnType<typeof pricedPlans>, personalOnly = false) {
@@ -133,5 +134,5 @@ export function projectCalculator(plans: ReturnType<typeof pricedPlans>, persona
       <div class="project-month-entry-footer"><button type="button" data-project-remove>حذف پروژه</button></div>
     </article>
   </template>
-</main><script type="module" src="/project-shares.mjs"></script>`;
+</main><script type="module" src="/project-shares.mjs?v=${dashboardVersion}"></script>`;
 }
