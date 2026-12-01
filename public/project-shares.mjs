@@ -76,22 +76,28 @@ export function personalProjectShare(data, taskIndices, romavaPercent) {
   return { amount: taskAmount + romavaAmount, romavaAmount };
 }
 
-const calculator = typeof document !== "undefined" && document.querySelector("#project-calculator");
-if (calculator) {
-  const plan = calculator.querySelector("#project-plan");
-  const customFields = calculator.querySelector("#project-custom-fields");
-  const custom = calculator.querySelector("#project-custom");
-  const customError = calculator.querySelector("#project-custom-error");
-  const exchange = calculator.querySelector("#project-exchange");
-  const exchangeError = calculator.querySelector("#project-exchange-error");
-  const choices = calculator.querySelector("#project-roles");
-  const personal = calculator.querySelector("#project-personal");
-  const personalAmountOutput = personal.querySelector("#project-personal-amount");
-  const personalRateOutput = personal.querySelector("#project-personal-rate");
-  const romavaRate = calculator.querySelector("#project-romava-rate");
-  const romavaError = calculator.querySelector("#project-romava-error");
-  const personalRomavaOutput = personal.querySelector("#project-personal-romava");
-  const format = new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 2 });
+export function calculateMonthlyProjectShare(projects, monthlyExpense) {
+  const projectTotal = projects.reduce((sum, project) => sum + project.projectAmount, 0);
+  const gross = projects.reduce((sum, project) => sum + project.personalAmount, 0);
+  const expenseShare = projectTotal > 0 ? (gross / projectTotal) * monthlyExpense : 0;
+  return { projectTotal, gross, expenseShare, net: gross - expenseShare };
+}
+
+const format = new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 2 });
+const money = amount => format.format(amount) + " تومان";
+
+function initializeProject(calculator, readExchange, reportShare) {
+  const plan = calculator.querySelector('[data-field="project-plan"]');
+  const customFields = calculator.querySelector('[data-field="project-custom-fields"]');
+  const custom = calculator.querySelector('[data-field="project-custom"]');
+  const customError = calculator.querySelector('[data-field="project-custom-error"]');
+  const choices = calculator.querySelector('[data-field="project-roles"]');
+  const personal = calculator.querySelector('[data-field="project-personal"]');
+  const personalAmountOutput = personal.querySelector('[data-field="project-personal-amount"]');
+  const personalRateOutput = personal.querySelector('[data-field="project-personal-rate"]');
+  const romavaRate = calculator.querySelector('[data-field="project-romava-rate"]');
+  const romavaError = calculator.querySelector('[data-field="project-romava-error"]');
+  const personalRomavaOutput = personal.querySelector('[data-field="project-personal-romava"]');
   const percentageBadges = new Map();
   let taskIndex = 0;
   for (const role of roles) {
@@ -160,11 +166,10 @@ if (calculator) {
       }
     }
   }
-  const results = calculator.querySelector("#project-results");
+  const results = calculator.querySelector('[data-field="project-results"]');
   const table = results.querySelector("tbody");
-  const cards = results.querySelector("#project-totals");
-  const extra = results.querySelector("#project-extra");
-  const money = amount => format.format(amount) + " تومان";
+  const cards = results.querySelector('[data-field="project-totals"]');
+  const extra = results.querySelector('[data-field="project-extra"]');
   const millions = amount => format.format(amount / 1_000_000);
   const upwardRate = new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 1, roundingMode: "ceil" });
   const rate = (percentage, aboveThreshold) =>
@@ -177,17 +182,17 @@ if (calculator) {
     const invalidCustom = usesCustom && amount !== null && (!Number.isFinite(amount) || amount <= 0);
     customError.hidden = !invalidCustom;
     custom.setAttribute("aria-invalid", String(invalidCustom));
-    const exchangeRate = parseProjectAmount(exchange.value, exchangeUnit);
+    const exchangeRate = readExchange();
     const validExchange = exchangeRate > 0 && Number.isFinite(baseThresholdDollars * exchangeRate);
-    const invalidExchange = exchangeRate !== null && !validExchange;
-    exchangeError.hidden = !invalidExchange;
-    exchange.setAttribute("aria-invalid", String(invalidExchange));
     const romavaPercent = parseProjectAmount(romavaRate?.value ?? "") ?? 0;
     const invalidRomava = !Number.isFinite(romavaPercent) || romavaPercent > 100;
     if (romavaError) romavaError.hidden = !invalidRomava;
     romavaRate?.setAttribute("aria-invalid", String(invalidRomava));
     results.hidden = !Number.isFinite(amount) || amount <= 0 || !validExchange;
-    if (results.hidden) return;
+    if (results.hidden) {
+      reportShare(null);
+      return;
+    }
 
     const data = calculateProjectShares(amount, exchangeRate);
     const displayRate = percentage => rate(percentage, data.extraAmount > 0);
@@ -197,8 +202,9 @@ if (calculator) {
     }
     const selected = Array.from(choices.querySelectorAll("input[data-project-task]:checked:not(:disabled)"));
     personal.hidden = invalidRomava || (selected.length === 0 && romavaPercent === 0);
-    if (!personal.hidden) {
-      const personalShare = personalProjectShare(data, selected.map(checkbox => Number(checkbox.value)), romavaPercent);
+    const personalShare = invalidRomava ? null : personalProjectShare(data, selected.map(checkbox => Number(checkbox.value)), romavaPercent);
+    reportShare(personalShare ? { projectAmount: amount, personalAmount: personalShare.amount } : null);
+    if (!personal.hidden && personalShare) {
       personalAmountOutput.textContent = money(personalShare.amount);
       personalRateOutput.textContent = displayRate((personalShare.amount / amount) * 100) + " از کل پروژه";
       if (personalRomavaOutput) {
@@ -219,8 +225,119 @@ if (calculator) {
 
   plan.addEventListener("change", update);
   custom.addEventListener("input", update);
-  exchange.addEventListener("input", update);
   choices.addEventListener("change", update);
   romavaRate?.addEventListener("input", update);
-  update();
+  return update;
+}
+
+const monthlyCalculator = typeof document !== "undefined" && document.querySelector("#project-calculator");
+if (monthlyCalculator) {
+  const template = monthlyCalculator.querySelector("[data-project-template]");
+  const list = monthlyCalculator.querySelector("[data-project-list]");
+  const tabs = monthlyCalculator.querySelector("[data-project-tabs]");
+  const exchange = monthlyCalculator.querySelector("#project-exchange");
+  const exchangeError = monthlyCalculator.querySelector("#project-exchange-error");
+  const readExchange = () => parseProjectAmount(exchange.value, exchangeUnit);
+  const add = monthlyCalculator.querySelector("[data-project-add]");
+  const expense = monthlyCalculator.querySelector("#project-month-expense");
+  const expenseError = monthlyCalculator.querySelector("#project-month-error");
+  const totals = monthlyCalculator.querySelector("[data-project-month-totals]");
+  const status = monthlyCalculator.querySelector("[data-project-month-status]");
+  const breakdown = totals.querySelector("[data-project-breakdown]");
+  const projects = new Map();
+  let nextId = 0;
+
+  function renderMonth() {
+    const monthlyExpense = parseProjectAmount(expense.value, 1_000_000) ?? 0;
+    const validExpense = Number.isFinite(monthlyExpense) && monthlyExpense >= 0;
+    expenseError.hidden = validExpense;
+    expense.setAttribute("aria-invalid", String(!validExpense));
+    const shares = [...projects.values()].map(project => project.share);
+    const complete = shares.length > 0 && shares.every(Boolean);
+    totals.hidden = !complete || !validExpense;
+    status.textContent = complete ? "" : "مبلغ و نرخ دلار همهٔ پروژه‌ها رو وارد کن تا جمع ماه حساب بشه.";
+    if (totals.hidden) return;
+    const summary = calculateMonthlyProjectShare(shares, monthlyExpense);
+    breakdown.replaceChildren(...shares.map((share, index) => {
+      const row = document.createElement("div");
+      const label = document.createElement("dt");
+      const value = document.createElement("dd");
+      label.textContent = "سهم از پروژهٔ " + format.format(index + 1);
+      value.textContent = money(share.personalAmount);
+      row.append(label, value);
+      return row;
+    }));
+    for (const output of totals.querySelectorAll("[data-month-value]")) {
+      output.textContent = money(summary[output.dataset.monthValue]);
+    }
+  }
+
+  function selectProject(selected) {
+    for (const [entry, project] of projects) {
+      entry.hidden = entry !== selected;
+      project.tab.setAttribute("aria-pressed", String(entry === selected));
+    }
+  }
+
+  function updateProjectControls() {
+    [...projects.keys()].forEach((entry, index) => {
+      const label = "پروژهٔ " + format.format(index + 1);
+      entry.querySelector("[data-project-heading]").textContent = label;
+      projects.get(entry).tab.textContent = label;
+      const remove = entry.querySelector("[data-project-remove]");
+      remove.hidden = projects.size === 1;
+      remove.setAttribute("aria-label", "حذف پروژهٔ " + format.format(index + 1));
+    });
+  }
+
+  function addProject(focus = false) {
+    const entry = template.content.firstElementChild.cloneNode(true);
+    const suffix = "-" + ++nextId;
+    for (const element of entry.querySelectorAll("[id], [for], [aria-describedby], [aria-labelledby]")) {
+      for (const attribute of ["id", "for", "aria-describedby", "aria-labelledby"]) {
+        if (element.hasAttribute(attribute)) {
+          element.setAttribute(attribute, element.getAttribute(attribute).split(/\s+/).map(id => id + suffix).join(" "));
+        }
+      }
+    }
+    const tab = document.createElement("button");
+    tab.type = "button";
+    entry.id = "project-panel" + suffix;
+    tab.setAttribute("aria-controls", entry.id);
+    tab.addEventListener("click", () => selectProject(entry));
+    const project = { tab, share: null, update: null };
+    projects.set(entry, project);
+    project.update = initializeProject(entry, readExchange, share => {
+      project.share = share;
+      renderMonth();
+    });
+    entry.querySelector("[data-project-remove]").addEventListener("click", () => {
+      projects.delete(entry);
+      tab.remove();
+      entry.remove();
+      const remaining = [...projects.keys()];
+      const selected = remaining.at(-1);
+      selectProject(selected);
+      updateProjectControls();
+      renderMonth();
+      projects.get(selected).tab.focus();
+    });
+    tabs.append(tab);
+    list.append(entry);
+    selectProject(entry);
+    updateProjectControls();
+    project.update();
+    if (focus) entry.querySelector('[data-field="project-plan"]').focus();
+  }
+
+  add.addEventListener("click", () => addProject(true));
+  exchange.addEventListener("input", () => {
+    const rate = readExchange();
+    const invalid = rate !== null && (!(rate > 0) || !Number.isFinite(baseThresholdDollars * rate));
+    exchangeError.hidden = !invalid;
+    exchange.setAttribute("aria-invalid", String(invalid));
+    for (const project of projects.values()) project.update();
+  });
+  expense.addEventListener("input", renderMonth);
+  addProject();
 }

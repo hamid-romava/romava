@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { calculateProjectShares as calculate, parseProjectAmount as parse, personalProjectShare } from "../public/project-shares.mjs";
+import { calculateProjectShares as calculate, parseProjectAmount as parse, personalProjectShare, calculateMonthlyProjectShare } from "../public/project-shares.mjs";
 
 const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 0.000001);
 for (const [amount, team, support, romava] of [[0,0,0,0],[100,60,10,30],[160,96,16,48],[161,96.3,16,48.7],[400,168,16,216],[500,198,16,286]]) {
@@ -74,3 +74,12 @@ close(personalProjectShare(personalBase, [chosen], 10).amount, 2_925_000);
 close(personalProjectShare(personalBase, [chosen], 0).amount, 1_575_000);
 close(personalProjectShare(personalBase, [], 100).amount, personalBase.romava.amount);
 assert.ok(!base.taskShares.some(task => task.name === "گزارش سیستمی"));
+
+const month = calculateMonthlyProjectShare([
+  { projectAmount: 40_000_000, personalAmount: 18_000_000 },
+  { projectAmount: 60_000_000, personalAmount: 12_000_000 },
+], 10_000_000);
+assert.deepEqual(month, { projectTotal: 100_000_000, gross: 30_000_000, expenseShare: 3_000_000, net: 27_000_000 });
+assert.equal(calculateMonthlyProjectShare([{ projectAmount: 100, personalAmount: 0 }], 10).net, 0);
+assert.equal(calculateMonthlyProjectShare([{ projectAmount: 100, personalAmount: 30 }], 200).net, -30);
+console.log("PASS monthly totals and proportional expenses");
