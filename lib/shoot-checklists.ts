@@ -15,6 +15,7 @@ const arrivalItems = [
   ["doctor-honesty-letter", "گرفتن صداقت‌نامه"],
 ] as const;
 const departureItems = [["packing", "چک کردن چک‌لیست وسایل"], ["file-transfer", "انتقال فایل‌ها"]] as const;
+const notionScriptItem = ["notion-script-key-lines", "چک کردن سناریو نوشن و گرفتن جملات کلیدی"] as const;
 const recordingItems = [
   ["framing", "کادربندی · تنفس یک‌پنجم بالایی"],
   ["safe-area", "کادربندی · رعایت Safe Zone اینستاگرام"],
@@ -50,7 +51,7 @@ const setupItems = [
   ...recordingItems.filter(([id]) => id !== "cover" && id !== "doctor-frame"),
   ["mark-camera-chair", "علامت زدن جای پایهٔ دوربین و صندلی"],
 ] as const;
-const beforeDraftItems = [...setupItems, ...beforePreparationItems, ...beforeItems];
+const beforeDraftItems = [...setupItems, ...beforePreparationItems, notionScriptItem, ...beforeItems];
 const captureItems = [...beforeItems, ...afterItems];
 
 type RecordingType = "interview" | "before-after";
@@ -69,21 +70,23 @@ const arrivalComplete = (shoot: Shoot) => Boolean(shoot.general.arrivalTime) && 
 const microphoneCharge = "microphone-tx-charge";
 const previousRecordingItems = recordingItems.filter(([id]) => id !== microphoneCharge);
 const applicableRecordingItems = (shoot: Shoot, row: Recording) => {
+  const includeNotionScript = row.checked.includes(notionScriptItem[0]) || (!shoot.closedAt && !row.revision);
   if (row.type === "before-after") {
     if (!row.setupRequired && allChecked(captureItems, row.checked)) {
       return [...beforePreparationItems.filter(([id]) => row.checked.includes(id)), ...captureItems];
     }
-    return [...beforeDraftItems, ...afterItems];
+    return [...beforeDraftItems, ...afterItems].filter(item => item !== notionScriptItem || includeNotionScript);
   }
   const needsCharge = row.checked.includes(microphoneCharge)
     || (!shoot.closedAt && !allChecked(previousRecordingItems, row.checked));
-  return recordingItems.filter(([id]) =>
+  const interviewItems = includeNotionScript ? [notionScriptItem, ...recordingItems] : recordingItems;
+  return interviewItems.filter(([id]) =>
     (id !== "osta-level" || !shoot.closedAt || row.checked.includes(id))
     && (id !== microphoneCharge || needsCharge),
   );
 };
 const recordingComplete = (shoot: Shoot, row: Recording) => allChecked(applicableRecordingItems(shoot, row), row.checked);
-const recordingDraft = (row: Recording) => row.type === "before-after" && allChecked(beforeDraftItems, row.checked);
+const recordingDraft = (row: Recording) => row.type === "before-after" && allChecked(row.checked.includes(notionScriptItem[0]) ? beforeDraftItems : beforeDraftItems.filter(item => item !== notionScriptItem), row.checked);
 const firstBlockingRecording = (shoot: Shoot) => shoot.recordings.find(row => !recordingComplete(shoot, row) && !recordingDraft(row));
 const applicableDepartureItems = (shoot: Shoot) => departureItems.filter(([id]) =>
   id !== "file-transfer" || !shoot.closedAt || shoot.general.checked.includes(id),
@@ -98,7 +101,7 @@ const normalizeDigits = (value: string) => value.replace(/[۰-۹٠-٩]/g, digit 
   String("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩".indexOf(digit) % 10),
 );
 const shootName = (client: keyof typeof clients, contract: string, number: string) =>
-  `${clientPrefixes[client]}C${normalizeDigits(contract)}P${normalizeDigits(number)}`;
+  `${clientPrefixes[client]}C${normalizeDigits(contract)}O${normalizeDigits(number)}`;
 const blank = (): Checklist => ({ checked: [], revision: 0 });
 
 async function shoots() {
@@ -128,7 +131,7 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId }: R
     </select></label>
     <label>شماره قرارداد<input name="contract" required maxlength="40" dir="auto"></label>
     <label>شماره آفیش<input name="number" required maxlength="12" inputmode="numeric"></label>
-    <p>اسم آفیش از اسم انگلیسی کلاینت، شمارهٔ قرارداد و شمارهٔ آفیش ساخته می‌شه. مثلاً <bdi dir="ltr">drAbdiC1P2</bdi>.</p>
+    <p>اسم آفیش از اسم انگلیسی کلاینت، شمارهٔ قرارداد و شمارهٔ آفیش ساخته می‌شه. مثلاً <bdi dir="ltr">drAbdiC1O2</bdi>.</p>
     <button>ایجاد آفیش</button>`)}</section>`;
 
   if (validId(shootId)) {
@@ -156,7 +159,7 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId }: R
     const renderItems = (group: ReadonlyArray<readonly [string, string]>) =>
       group.map(([id, label]) => `<label><input type="checkbox" name="checked"${shoot.closedAt ? " disabled" : selected?.type === "before-after" ? "" : " required"} value="${id}"${checked.has(id) ? " checked" : ""}> ${label}</label>`).join("");
     const checklistItems = selected?.type === "before-after"
-      ? `${items.some(([id]) => id === "mark-camera-chair") ? `<fieldset><legend>ستاپ اولیه</legend><div class="shoot-items">${renderItems(setupItems)}</div></fieldset>` : ""}<fieldset><legend>قبل</legend><div class="shoot-items">${renderItems(items.filter(([id]) => id.startsWith("before-")))}</div></fieldset>
+      ? `${items.some(([id]) => id === "mark-camera-chair") ? `<fieldset><legend>ستاپ اولیه</legend><div class="shoot-items">${renderItems(setupItems)}</div></fieldset>` : ""}<fieldset><legend>قبل</legend><div class="shoot-items">${renderItems(items.filter(([id]) => id.startsWith("before-") || id === notionScriptItem[0]))}</div></fieldset>
          <fieldset><legend>بعد</legend><div class="shoot-items">${renderItems(afterItems)}</div></fieldset>`
       : `<div class="shoot-items">${renderItems(items)}</div>`;
     const timeField = departure ? "departureTime" : "arrivalTime";
@@ -303,7 +306,7 @@ export async function changeShootChecklist(action: string, form: FormData) {
     if (draft && (!setupRequired || recordingComplete(current, row))) return null;
     if (setupRequired && !(row.name || name)) return link(shoot, recording) + "&status=name-required";
     const checked = items.map(([id]) => id).filter(id => requested.has(id));
-    if (!allChecked(draft ? beforeDraftItems : items, checked)) return link(shoot, recording) + "&status=incomplete";
+    if (!allChecked(draft ? items.filter(([id]) => !id.startsWith("after-")) : items, checked)) return link(shoot, recording) + "&status=incomplete";
     if (!arrivalComplete(current) || current.recordings.slice(0, index).some(row => !recordingComplete(current, row) && !recordingDraft(row))) {
       return link(shoot, recording) + "&status=locked";
     }
