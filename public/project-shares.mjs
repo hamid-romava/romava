@@ -277,6 +277,7 @@ if (monthlyCalculator) {
       entry.hidden = entry !== selected;
       project.tab.setAttribute("aria-pressed", String(entry === selected));
     }
+    projects.get(selected).tab.after(add);
   }
 
   function updateProjectControls() {

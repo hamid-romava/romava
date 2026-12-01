@@ -40,8 +40,8 @@ export function projectCalculator(plans: ReturnType<typeof pricedPlans>, persona
 .project-calculator td{white-space:nowrap}
 .project-calculator .team-total,.project-calculator tfoot{background:#f5f6f8;font-weight:700}
 .project-calculator [role=alert]{color:#9a302a}
-.project-month-controls,.project-month-tabs{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.project-month-controls{justify-content:space-between;margin:14px 0}
+.project-calculator .project-month-tabs{display:flex;flex-wrap:nowrap;gap:8px;align-items:center;margin:14px 0;overflow-x:auto;padding:3px}
+.project-month-tabs button{flex:none;white-space:nowrap}
 .project-month-tabs button{border:1px solid #dce2ef;background:#fff;color:#26324a}
 .project-month-tabs button[aria-pressed="true"]{background:#e9efff;border-color:#aebfff;color:#234fea}
 [data-project-breakdown]{margin:16px 0 0}
@@ -50,8 +50,9 @@ export function projectCalculator(plans: ReturnType<typeof pricedPlans>, persona
 .project-month-entry{border:1px solid #dce2ef;border-radius:16px;padding:clamp(10px,2.5vw,20px);min-width:0}
 .project-month-entry-header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
 .project-month-entry-header h2{margin:0;font-size:1.15rem}
-.project-month-entry-header button{font-size:.85rem}
-[data-project-month-totals][hidden],.project-month-entry[hidden],.project-month-entry-header button[hidden]{display:none}
+.project-month-entry-footer{display:flex;justify-content:flex-end;margin-top:12px}
+.project-month-entry-footer button{font-size:.85rem;color:#9a302a;background:#fff;border:1px solid #e5c6c1}
+[data-project-month-totals][hidden],.project-month-entry[hidden],.project-month-entry-footer button[hidden]{display:none}
 .project-month-totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:12px;margin:16px 0 0}
 .project-month-totals div{padding:12px;background:#f5f6f8;border-radius:10px}
 .project-month-totals div:last-child{background:#e9efe9}
@@ -69,10 +70,9 @@ export function projectCalculator(plans: ReturnType<typeof pricedPlans>, persona
     <p id="project-month-error" role="alert" hidden>هزینهٔ ماهانه رو به‌صورت عدد نامنفی وارد کن.</p>
     </div>
   </div></section>
-  <div class="project-month-controls">
-    <nav class="project-month-tabs" aria-label="پروژه‌ها" data-project-tabs></nav>
+  <nav class="project-month-tabs" aria-label="پروژه‌ها" data-project-tabs>
     <button type="button" data-project-add>افزودن پروژه +</button>
-  </div>
+  </nav>
   <div data-project-list></div>
   <section class="card" aria-labelledby="project-month-title">
     <h2 id="project-month-title">جمع ماه و خالص دریافتی</h2>
@@ -89,7 +89,7 @@ export function projectCalculator(plans: ReturnType<typeof pricedPlans>, persona
   </section>
   <template data-project-template>
     <article class="project-month-entry">
-      <div class="project-month-entry-header"><h2 data-project-heading></h2><button type="button" data-project-remove>حذف پروژه</button></div>
+      <div class="project-month-entry-header"><h2 data-project-heading></h2></div>
   <section class="card">
     <div class="project-fields">
       <div><label for="project-plan">انتخاب طرح</label>
@@ -131,6 +131,7 @@ export function projectCalculator(plans: ReturnType<typeof pricedPlans>, persona
       <tbody></tbody><tfoot><tr><th scope="row">جمع کل</th><td></td><td></td></tr></tfoot></table>
     </section>`}
   </section>
+      <div class="project-month-entry-footer"><button type="button" data-project-remove>حذف پروژه</button></div>
     </article>
   </template>
 </main><script type="module" src="/project-shares.mjs"></script>`;
