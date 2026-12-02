@@ -15,7 +15,7 @@ const mac = (value: string, hash: string, role: TeamRole) =>
 
 export function teamConfigured() { return Boolean(teamPasswordHash("manager") || teamPasswordHash("creator")); }
 
-type TeamAccount = { role: TeamRole | TeamMemberRole; id: string };
+type TeamAccount = { role: TeamRole | TeamMemberRole; id: string; romavaPercent?: number };
 const accounts = new WeakMap<Request, Promise<TeamAccount | null>>();
 const memberId = (username: string) => "team-member:" + hash(username);
 const normalizeUsername = (username: string) => username.trim().replace(/\s+/g, " ").replace(/ي/g, "ی").replace(/ك/g, "ک").toLowerCase();
@@ -43,7 +43,7 @@ async function resolveTeamAccount(request: Request): Promise<TeamAccount | null>
     const key = "team-member:" + id;
     const row = await (await dashboardSetup()).findOne({ _id: key });
     if (!row?.member || !row.password || !equal(signaturePart, memberSignature(id, expires, row.password.sessionKey))) return null;
-    return { role: row.member.role, id: key };
+    return { role: row.member.role, id: key, romavaPercent: row.member.romavaPercent ?? 0 };
   }
   const [expiry, signature, ...extra] = readCookie(request, cookieName).split(".");
   const now = Math.floor(Date.now() / 1000);
@@ -92,13 +92,26 @@ export async function signInTeamMember(request: Request, username: string, passw
   return teamMemberCookie(request, id, row.password.sessionKey);
 }
 
-export async function createTeamMember(name: string, role: string, temporaryPassword: string) {
+export async function createTeamMember(name: string, role: string, temporaryPassword: string, romavaPercent = 0) {
   name = normalizeUsername(name);
   if (!name || name.length > 100 || ["romava", "creator"].includes(name) ||
-    !Object.hasOwn(teamMemberRoles, role) || temporaryPassword.length < 7 || temporaryPassword.length > 256) return false;
+    !validRomavaPercent(romavaPercent) || !Object.hasOwn(teamMemberRoles, role) || temporaryPassword.length < 7 || temporaryPassword.length > 256) return false;
   const password = await createDashboardPassword(temporaryPassword);
   const result = await (await dashboardSetup()).updateOne({ _id: memberId(name) }, {
-    $setOnInsert: { member: { name, role: role as TeamMemberRole }, password, step: 0, teamStep: 0, requirePasswordChange: true, updatedAt: new Date() },
+    $setOnInsert: { member: { name, role: role as TeamMemberRole, romavaPercent }, password, step: 0, teamStep: 0, requirePasswordChange: true, updatedAt: new Date() },
   }, { upsert: true });
   return result.upsertedCount === 1;
+}
+
+function validRomavaPercent(value: number) {
+  return Number.isFinite(value) && value >= 0 && value <= 100;
+}
+
+export async function setTeamMemberRomavaPercent(name: string, value: number) {
+  if (!validRomavaPercent(value)) return false;
+  const result = await (await dashboardSetup()).updateOne(
+    { _id: memberId(normalizeUsername(name)), member: { $exists: true } },
+    { $set: { "member.romavaPercent": value, updatedAt: new Date() } },
+  );
+  return result.matchedCount === 1;
 }

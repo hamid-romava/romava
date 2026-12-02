@@ -11,7 +11,7 @@ import type { MongoClient } from "mongodb";
 import { bookingLines } from "@/lib/meeting-booking";
 import { hash, htmlHeaders } from "@/lib/report-auth";
 import { listMeetings } from "@/lib/meeting-store";
-import { loginNonce, readCookie, teamConfigured, teamCookie, teamLoginKey, teamPasswordHash, teamRole, teamAccount, teamMemberCookie, signInTeamMember, createTeamMember, type TeamRole } from "@/lib/team-auth";
+import { loginNonce, readCookie, teamConfigured, teamCookie, teamLoginKey, teamPasswordHash, teamRole, teamAccount, teamMemberCookie, signInTeamMember, createTeamMember, setTeamMemberRomavaPercent, type TeamRole } from "@/lib/team-auth";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const escape = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]!));
@@ -274,13 +274,20 @@ export async function GET(request: Request) {
   }
   if (view === "team-members" && role === "manager") {
     const csrf = hash(readCookie(request, "romava_team_session") + ":team-member-create");
-    return new Response(page(`<main class="card"><a href="/blackhorse">برگشت به داشبورد</a><h1>ساخت حساب تیم</h1>
-      ${url.searchParams.has("saved") ? '<p role="status">حساب ساخته شد.</p>' : url.searchParams.has("invalid") ? '<p role="alert">اطلاعات رو چک کن. ممکنه این نام قبلاً ثبت شده باشه.</p>' : ""}
+    const percentField = '<label>درصد از سهم روماوا<input name="romava-percent" type="number" min="0" max="100" step="0.01" value="0" required></label>';
+    return new Response(page(`<main class="card"><a href="/blackhorse">برگشت به داشبورد</a><h1>حساب‌های تیم</h1>
+      ${url.searchParams.has("saved") ? '<p role="status">حساب ذخیره شد.</p>' : url.searchParams.has("invalid") ? '<p role="alert">اطلاعات رو چک کن. ممکنه این نام قبلاً ثبت شده باشه.</p>' : ""}
       <form method="post" action="/blackhorse"><input type="hidden" name="csrf" value="${csrf}">
       <label>اسم و فامیل<input name="member-name" maxlength="100" required></label>
       <label>نقش<select name="member-role">${Object.entries(teamMemberRoles).map(([id, name]) => `<option value="${id}">${name}</option>`).join("")}</select></label>
       <label>رمز موقت<input name="temporary-password" type="password" autocomplete="new-password" required minlength="7" maxlength="256"></label>
-      <button name="action" value="team-member-create">ساخت حساب</button></form></main>`), { headers });
+      ${percentField}
+      <button name="action" value="team-member-create">ساخت حساب</button></form>
+      <h2>تغییر سهم حساب موجود</h2>
+      <form method="post" action="/blackhorse"><input type="hidden" name="csrf" value="${csrf}">
+      <label>اسم و فامیل<input name="member-name" maxlength="100" required></label>
+      ${percentField}
+      <button name="action" value="team-member-share">ذخیرهٔ سهم</button></form></main>`), { headers });
   }
   if (view === "brandbook" || view === "brandbook-archive") {
     const assetName = url.searchParams.get("asset");
@@ -303,7 +310,7 @@ export async function GET(request: Request) {
     }
     try {
       const { pricing, calculator } = await getStudioPricing();
-      return new Response(page(navigation + teamCollaboration(pricedPlans(pricing), calculator), view), { headers });
+      return new Response(page(navigation + teamCollaboration(pricedPlans(pricing), calculator, false, account?.romavaPercent), view), { headers });
     } catch {
       return new Response(page(navigation + '<p role="alert">مدل همکاری فعلاً در دسترس نیست. دوباره تلاش کن.</p>', view), { status: 503, headers });
     }
@@ -383,10 +390,14 @@ export async function POST(request: Request) {
     const location = replay ? "/blackhorse?view=onboarding" : "/blackhorse?view=onboarding-options&saved=1";
     return new Response(null, { status: 303, headers: { ...headers, Location: location } });
   }
-  if (action === "team-member-create") {
+  if (action === "team-member-create" || action === "team-member-share") {
     const csrf = hash(readCookie(request, "romava_team_session") + ":team-member-create");
     if (roleForSetup !== "manager" || form.get("csrf") !== csrf) return new Response("Forbidden", { status: 403, headers });
-    const created = await createTeamMember(String(form.get("member-name") ?? ""), String(form.get("member-role") ?? ""), String(form.get("temporary-password") ?? ""));
+    const name = String(form.get("member-name") ?? "");
+    const percent = Number(form.get("romava-percent") ?? 0);
+    const created = action === "team-member-create"
+      ? await createTeamMember(name, String(form.get("member-role") ?? ""), String(form.get("temporary-password") ?? ""), percent)
+      : await setTeamMemberRomavaPercent(name, percent);
     return new Response(null, { status: 303, headers: { ...headers, Location: "/blackhorse?view=team-members&" + (created ? "saved=1" : "invalid=1") } });
   }
   if (action === "save-pricing") {

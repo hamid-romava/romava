@@ -86,7 +86,7 @@ export function calculateMonthlyProjectShare(projects, monthlyExpense) {
 const format = new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 2 });
 const money = amount => format.format(amount) + " تومان";
 
-function initializeProject(calculator, readExchange, reportShare) {
+function initializeProject(calculator, readExchange, reportShare, assignedRomavaPercent) {
   const plan = calculator.querySelector('[data-field="project-plan"]');
   const customFields = calculator.querySelector('[data-field="project-custom-fields"]');
   const custom = calculator.querySelector('[data-field="project-custom"]');
@@ -184,7 +184,7 @@ function initializeProject(calculator, readExchange, reportShare) {
     custom.setAttribute("aria-invalid", String(invalidCustom));
     const exchangeRate = readExchange();
     const validExchange = exchangeRate > 0 && Number.isFinite(baseThresholdDollars * exchangeRate);
-    const romavaPercent = parseProjectAmount(romavaRate?.value ?? "") ?? 0;
+    const romavaPercent = romavaRate ? parseProjectAmount(romavaRate.value) ?? 0 : assignedRomavaPercent;
     const invalidRomava = !Number.isFinite(romavaPercent) || romavaPercent > 100;
     if (romavaError) romavaError.hidden = !invalidRomava;
     romavaRate?.setAttribute("aria-invalid", String(invalidRomava));
@@ -354,7 +354,7 @@ if (monthlyCalculator) {
     project.update = initializeProject(entry, readExchange, share => {
       project.share = share;
       renderMonth();
-    });
+    }, Number(monthlyCalculator.dataset.romavaPercent ?? 0));
     entry.querySelector("[data-project-remove]").addEventListener("click", () => {
       projects.delete(entry);
       tab.remove();

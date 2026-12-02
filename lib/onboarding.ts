@@ -115,7 +115,7 @@ export async function dashboardOnboarding(
       let collaboration = "";
       if (current.collaboration) {
         const { pricing, calculator } = await getStudioPricing();
-        collaboration = teamCollaboration(pricedPlans(pricing), calculator, true);
+        collaboration = teamCollaboration(pricedPlans(pricing), calculator, true, setup?.member?.romavaPercent);
       }
       return screen(current, index, flow.length + 1, path, csrf, passwordForm, error, changing ? destination : undefined, audience, collaboration);
     };

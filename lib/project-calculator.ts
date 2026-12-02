@@ -2,7 +2,7 @@ import { defaultCalculatorSettings, type CalculatorSettings } from "./pricing-st
 import { dashboardVersion } from "./dashboard-navigation";
 import type { pricedPlans } from "./pricing-plans";
 
-export function projectCalculator(plans: ReturnType<typeof pricedPlans>, personalOnly = false, settings: CalculatorSettings = defaultCalculatorSettings) {
+export function projectCalculator(plans: ReturnType<typeof pricedPlans>, personalOnly = false, settings: CalculatorSettings = defaultCalculatorSettings, romavaPercent = 0) {
   const format = new Intl.NumberFormat("fa-IR");
   return `<style>
 .project-calculator label{display:block;margin-bottom:6px;font-weight:700}
@@ -83,7 +83,7 @@ export function projectCalculator(plans: ReturnType<typeof pricedPlans>, persona
 [data-calculator-stage] .project-role-instructions{margin-bottom:6px}
 [data-calculator-stage] .project-month-totals{gap:6px;margin-top:8px}
 [data-calculator-stage] .project-month-totals div{padding:6px 10px}
-</style><main class="project-calculator" id="project-calculator"${personalOnly ? ' data-calculator-stage="settings"' : ""}>
+</style><main class="project-calculator" id="project-calculator"${personalOnly ? ' data-calculator-stage="settings"' : ""} data-romava-percent="${romavaPercent}">
   <div class="project-month-view"${personalOnly ? " hidden" : ""}><button type="button" data-project-view aria-controls="project-month-editor" aria-expanded="true" disabled>فقط نتیجه</button></div>
   ${personalOnly ? '<p data-project-start>یه پروژه اضافه کن و کارهایی رو که انجام دادی انتخاب کن.</p>' : ""}
   <div id="project-month-editor">

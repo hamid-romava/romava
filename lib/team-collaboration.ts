@@ -44,7 +44,7 @@ function roleExamples(onboarding: boolean) {
   }).join("");
 }
 
-export function teamCollaboration(plans: Parameters<typeof projectCalculator>[0], settings?: CalculatorSettings, onboarding = false) {
+export function teamCollaboration(plans: Parameters<typeof projectCalculator>[0], settings?: CalculatorSettings, onboarding = false, romavaPercent = 0) {
   return `<style>
   .team-collaboration{--paper:#f6f0e6;--ink:#201d22;--accent:#762f39;--line:#d9cdc1;color:var(--ink);line-height:1.95}
   .team-collaboration h1,.team-collaboration h2,.team-collaboration h3{color:inherit;line-height:1.35;margin:0}
@@ -139,7 +139,7 @@ export function teamCollaboration(plans: Parameters<typeof projectCalculator>[0]
     </section>
     <section class="collaboration-section collaboration-calculator" data-collaboration-step hidden aria-labelledby="collaboration-calculation">
       <h2 id="collaboration-calculation" tabindex="-1">حالا سهم خودت رو حساب کن.</h2>
-      ${projectCalculator(plans, true, settings)}
+      ${projectCalculator(plans, true, settings, romavaPercent)}
     </section>
     </div>
     <footer class="collaboration-step-actions">
