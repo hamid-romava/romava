@@ -115,3 +115,11 @@ export async function setTeamMemberRomavaPercent(name: string, value: number) {
   );
   return result.matchedCount === 1;
 }
+
+export async function deleteTeamMember(name: string) {
+  const result = await (await dashboardSetup()).deleteOne({
+    _id: memberId(normalizeUsername(name)),
+    member: { $exists: true },
+  });
+  return result.deletedCount === 1;
+}

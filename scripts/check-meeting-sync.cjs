@@ -3,6 +3,7 @@ const env={ROMAVA_TEAM_PASSWORD_HASH:'a'.repeat(64)};
 const setupProgress = new Map();
 const dashboardStorage = { default: Promise.resolve({db:()=>({collection:()=>({
   findOne:async ({_id})=>setupProgress.get(_id) ?? null,
+  deleteOne:async ({_id})=>({deletedCount:setupProgress.get(_id)?.member && setupProgress.delete(_id) ? 1 : 0}),
   updateOne:async ({_id,step,teamStep,password,"password.sessionKey":sessionKey}, {$set,$setOnInsert}, options)=>{
     const row=setupProgress.get(_id);
     if (password && row?.password) throw Object.assign(new Error('duplicate'),{code:11000});
@@ -232,6 +233,16 @@ assert.equal((await onboarding.requireOnboarding('team',member.id)).status, 303)
 setupProgress.get(member.id).teamStep = 4;
 assert.equal((await restart('team-onboarding-replay')).headers.get('location'),'/blackhorse?view=onboarding');
 assert.equal((await onboarding.requireOnboarding('team',member.id)).status,303);
+const adminCookie = changed.headers.get('set-cookie').split(';')[0];
+const adminPage = await managerRoute.GET(new Request('https://example.com/blackhorse?view=team-members',{headers:{cookie:adminCookie}}));
+const deletionCsrf = (await adminPage.text()).match(/name="csrf" value="([a-f0-9]+)"/)[1];
+const remove = (cookie, confirmation) => managerRoute.POST(new Request('https://example.com/blackhorse',{
+  method:'POST',headers:{cookie},body:new URLSearchParams({action:'team-member-delete',csrf:deletionCsrf,'member-name':'کاربر نمونه','confirm-delete':confirmation}),
+}));
+assert.equal((await remove(adminCookie,'0')).status,403);
+assert.equal((await remove(adminCookie,'1')).headers.get('location'),'/blackhorse?view=team-members&deleted=1');
+assert.equal(await team.teamRole(memberRequest('qc')),null);
+assert.equal(await team.signInTeamMember(memberRequest('qc'),'کاربر نمونه',memberPassword),null);
 const forged=await teamRoute.POST(new Request('https://example.com/blackhorse',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({username:'romava',password:'team-test-password',csrf:nonce})}));
 assert(!forged.headers.get('set-cookie').startsWith('romava_team_session='));
 console.log('PASS meeting sync: authenticated account, origin/validation, persistent readback, conflict protection, separate team session, tampering');})().catch(e=>{console.error(e);process.exitCode=1;});
