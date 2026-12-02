@@ -57,7 +57,10 @@ export function projectCalculator(plans: ReturnType<typeof pricedPlans>, persona
 #project-month-editor[hidden],[data-project-month-totals][hidden],.project-month-entry[hidden],.project-month-entry-footer button[hidden]{display:none}
 .project-month-totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:12px;margin:16px 0 0}
 .project-month-totals div{padding:12px;background:#f5f6f8;border-radius:10px}
+.project-month-totals [data-project-expense]{background:#f9eeee}
 .project-month-totals div:last-child{background:#e9efe9}
+.project-calculator .project-bonus-note{margin-top:12px}
+.project-bonus-note strong{color:var(--accent, inherit)}
 .project-month-totals dd{margin:0;font-weight:700;font-size:1.1rem}
 [data-calculator-stage]:not([data-calculator-stage="settings"]) [data-project-settings],
 [data-calculator-stage="settings"] [data-project-tabs],
@@ -105,14 +108,15 @@ export function projectCalculator(plans: ReturnType<typeof pricedPlans>, persona
     <div data-project-list></div>
   </div>
   <section class="card" aria-labelledby="project-month-title" data-project-summary>
-    <h2 id="project-month-title">جمع ماه و خالص دریافتی</h2>
+    <h2 id="project-month-title">${personalOnly ? "سهم اجرایی از پروژه‌ها" : "جمع ماه و خالص دریافتی"}</h2>
     <p data-project-month-status role="status"></p>
     <dl class="project-month-totals" data-project-month-totals aria-live="polite" hidden>
       ${personalOnly ? "" : `<div><dt>مجموع مبلغ پروژه‌ها</dt><dd data-month-value="projectTotal"></dd></div>`}
       <div><dt>سهمت از پروژه‌ها</dt><dd data-month-value="gross"></dd></div>
-      <div><dt>سهم از هزینه (اجاره و …)</dt><dd data-month-value="expenseShare"></dd></div>
+      <div data-project-expense><dt>سهم از هزینه (اجاره و …)</dt><dd data-month-value="expenseShare"></dd></div>
       <div data-project-net><dt>خالص دریافتی</dt><dd data-month-value="net"></dd></div>
     </dl>
+    ${personalOnly ? '<p class="project-bonus-note">اگه از هدف <strong>KPI</strong> نقشت جلو بزنی، در کنار سهم اجرایی پروژه‌ها پاداش هم می‌گیری.</p>' : ""}
   </section>
   <template data-project-template>
     <article class="project-month-entry">

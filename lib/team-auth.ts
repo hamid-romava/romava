@@ -123,3 +123,22 @@ export async function deleteTeamMember(name: string) {
   });
   return result.deletedCount === 1;
 }
+
+export const memberDashboardSections = {
+  qc: "QC سایت",
+  collaboration: "مدل همکاری و درآمد",
+  brandbook: "برندبوک",
+  "culture-addendum": "متمم فرهنگ‌نامه",
+  password: "تغییر رمز",
+  shoots: "چک‌لیست آفیش",
+  "onboarding-options": "آنبوردینگ",
+} as const;
+
+export async function listTeamMembers() {
+  const rows = await (await dashboardSetup()).find(
+    { _id: /^team-member:/, member: { $exists: true }, password: { $exists: true } },
+    { projection: { _id: 0, member: 1 } },
+  ).toArray();
+  return rows.flatMap(row => row.member ? [row.member] : [])
+    .sort((a, b) => a.name.localeCompare(b.name, "fa"));
+}

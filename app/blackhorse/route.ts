@@ -11,7 +11,7 @@ import type { MongoClient } from "mongodb";
 import { bookingLines } from "@/lib/meeting-booking";
 import { hash, htmlHeaders } from "@/lib/report-auth";
 import { listMeetings } from "@/lib/meeting-store";
-import { loginNonce, readCookie, teamConfigured, teamCookie, teamLoginKey, teamPasswordHash, teamRole, teamAccount, teamMemberCookie, signInTeamMember, createTeamMember, deleteTeamMember, setTeamMemberRomavaPercent, type TeamRole } from "@/lib/team-auth";
+import { loginNonce, readCookie, teamConfigured, teamCookie, teamLoginKey, teamPasswordHash, teamRole, teamAccount, teamMemberCookie, signInTeamMember, createTeamMember, deleteTeamMember, listTeamMembers, memberDashboardSections, setTeamMemberRomavaPercent, type TeamRole } from "@/lib/team-auth";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const escape = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]!));
@@ -260,7 +260,7 @@ export async function GET(request: Request) {
   if (!role) return login(request);
   if (role !== "manager") {
     if (!view) return new Response(null, { status: 303, headers: { ...headers, Location: "/blackhorse?view=shoots" } });
-    if (view !== "shoots" && view !== "qc" && view !== "culture-addendum" && view !== "collaboration" && view !== "brandbook" && view !== "onboarding-options") {
+    if (!Object.hasOwn(memberDashboardSections, view)) {
       return new Response("Forbidden", { status: 403, headers });
     }
   }
@@ -275,8 +275,40 @@ export async function GET(request: Request) {
   if (view === "team-members" && role === "manager") {
     const csrf = hash(readCookie(request, "romava_team_session") + ":team-member-create");
     const percentField = '<label>درصد از سهم روماوا<input name="romava-percent" type="number" min="0" max="100" step="0.01" value="0" required></label>';
+    let members;
+    try {
+      members = await listTeamMembers();
+    } catch {
+      return new Response(page('<main class="card"><p role="alert">فهرست حساب‌های تیم فعلاً در دسترس نیست.</p></main>'), { status: 503, headers });
+    }
+    const access = Object.values(memberDashboardSections).join("، ");
+    const rows = members.map(member => `<tr>
+      <th scope="row">${escape(member.name)}</th><td>${escape(teamMemberRoles[member.role])}</td><td>${access}</td>
+      <td><details><summary aria-label="حذف حساب ${escape(member.name)}">حذف</summary>
+        <form method="post" action="/blackhorse">
+          <input type="hidden" name="csrf" value="${csrf}">
+          <input type="hidden" name="member-name" value="${escape(member.name)}">
+          <label><input type="checkbox" name="confirm-delete" value="1" required>حذف دائمی حساب ${escape(member.name)} رو تأیید می‌کنم.</label>
+          <button name="action" value="team-member-delete">حذف حساب</button>
+        </form>
+      </details></td>
+    </tr>`).join("");
     return new Response(page(`<main class="card"><a href="/blackhorse" aria-label="برگشت به داشبورد" style="float:left">${dashboardBackIcon}</a><h1>حساب‌های تیم</h1>
       ${url.searchParams.has("deleted") ? '<p role="status">حساب حذف شد.</p>' : url.searchParams.has("not-found") ? '<p role="alert">حسابی با این اسم پیدا نشد.</p>' : url.searchParams.has("saved") ? '<p role="status">حساب ذخیره شد.</p>' : url.searchParams.has("invalid") ? '<p role="alert">اطلاعات رو چک کن. ممکنه این نام قبلاً ثبت شده باشه.</p>' : ""}
+      <h2 id="active-team-accounts">حساب‌های فعال</h2>
+      <style>
+        .member-table-wrap{overflow-x:auto}
+        .member-table{width:100%;border-collapse:collapse;text-align:right}
+        .member-table :is(th,td){padding:10px;vertical-align:top;border-bottom:1px solid #e1e6ef}
+        .member-table details form{min-width:170px;margin-top:8px}
+        .member-table details label{display:flex;align-items:flex-start;gap:8px}
+        .member-table details input[type=checkbox]{width:auto;margin:5px 0 0}
+        .member-table details button{margin-top:8px}
+      </style>
+      ${rows ? `<div class="member-table-wrap"><table class="member-table" aria-labelledby="active-team-accounts">
+        <thead><tr><th scope="col">اسم و فامیل</th><th scope="col">نقش</th><th scope="col">دسترسی‌ها</th><th scope="col">عملیات</th></tr></thead>
+        <tbody>${rows}</tbody></table></div>` : "<p>هنوز حساب نام‌داری برای اعضای تیم ثبت نشده.</p>"}
+      <h2>ساخت حساب</h2>
       <form method="post" action="/blackhorse"><input type="hidden" name="csrf" value="${csrf}">
       <label>اسم و فامیل<input name="member-name" maxlength="100" required></label>
       <label>نقش<select name="member-role">${Object.entries(teamMemberRoles).map(([id, name]) => `<option value="${id}">${name}</option>`).join("")}</select></label>
@@ -288,11 +320,7 @@ export async function GET(request: Request) {
       <label>اسم و فامیل<input name="member-name" maxlength="100" required></label>
       ${percentField}
       <button name="action" value="team-member-share">ذخیرهٔ سهم</button></form>
-      <details><summary>حذف حساب</summary>
-      <form method="post" action="/blackhorse"><input type="hidden" name="csrf" value="${csrf}">
-      <label>اسم و فامیل حساب<input name="member-name" maxlength="100" required></label>
-      <label style="display:flex;align-items:center;gap:8px"><input style="width:auto;margin:0" type="checkbox" name="confirm-delete" value="1" required>حذف دائمی این حساب رو تأیید می‌کنم.</label>
-      <button name="action" value="team-member-delete">حذف حساب</button></form></details></main>`), { headers });
+</main>`), { headers });
   }
   if (view === "brandbook" || view === "brandbook-archive") {
     const assetName = url.searchParams.get("asset");

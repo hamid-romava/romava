@@ -3,6 +3,7 @@ const env={ROMAVA_TEAM_PASSWORD_HASH:'a'.repeat(64)};
 const setupProgress = new Map();
 const dashboardStorage = { default: Promise.resolve({db:()=>({collection:()=>({
   findOne:async ({_id})=>setupProgress.get(_id) ?? null,
+  find:()=>({toArray:async()=>[...setupProgress.values()].filter(row=>row.member && row.password)}),
   deleteOne:async ({_id})=>({deletedCount:setupProgress.get(_id)?.member && setupProgress.delete(_id) ? 1 : 0}),
   updateOne:async ({_id,step,teamStep,password,"password.sessionKey":sessionKey}, {$set,$setOnInsert}, options)=>{
     const row=setupProgress.get(_id);
@@ -235,7 +236,10 @@ assert.equal((await restart('team-onboarding-replay')).headers.get('location'),'
 assert.equal((await onboarding.requireOnboarding('team',member.id)).status,303);
 const adminCookie = changed.headers.get('set-cookie').split(';')[0];
 const adminPage = await managerRoute.GET(new Request('https://example.com/blackhorse?view=team-members',{headers:{cookie:adminCookie}}));
-const deletionCsrf = (await adminPage.text()).match(/name="csrf" value="([a-f0-9]+)"/)[1];
+const adminHtml = await adminPage.text();
+assert.match(adminHtml, /حساب‌های فعال/);
+assert.match(adminHtml, /حذف حساب کاربر نمونه/);
+const deletionCsrf = adminHtml.match(/name="csrf" value="([a-f0-9]+)"/)[1];
 const remove = (cookie, confirmation) => managerRoute.POST(new Request('https://example.com/blackhorse',{
   method:'POST',headers:{cookie},body:new URLSearchParams({action:'team-member-delete',csrf:deletionCsrf,'member-name':'کاربر نمونه','confirm-delete':confirmation}),
 }));

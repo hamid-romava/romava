@@ -85,7 +85,6 @@ export function teamCollaboration(plans: Parameters<typeof projectCalculator>[0]
   .collaboration-role-nav button{pointer-events:auto;display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:1px solid var(--line);border-radius:50%;background:#fff;color:var(--accent);font-size:26px;line-height:1;direction:ltr}
   .collaboration-role-count{text-align:center;font-size:.85rem}
   .collaboration-role-nav button:disabled{opacity:.5}
-  .collaboration-bonus strong{color:var(--accent)}
   .collaboration-terms-sheet{position:fixed;inset:auto 0 0;margin:0 auto;box-sizing:border-box;width:min(100%,680px);max-width:none;max-height:85dvh;overflow:auto;overscroll-behavior:contain;padding:24px 24px calc(24px + env(safe-area-inset-bottom));border:1px solid var(--line);border-radius:22px 22px 0 0;background:var(--paper);color:var(--ink)}
   .collaboration-terms-sheet::backdrop{background:#201d2270}
   .collaboration-terms-sheet header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
@@ -119,7 +118,6 @@ export function teamCollaboration(plans: Parameters<typeof projectCalculator>[0]
         </div>
       </div>
       <p class="collaboration-role-count" data-role-count aria-live="polite"></p>
-      <p class="collaboration-bonus">اگه از هدف <strong>KPI</strong> نقشت جلو بزنی، در کنار سهم اجرایی پروژه پاداش هم می‌گیری.</p>
     </section>
     <section class="collaboration-section" data-collaboration-step hidden aria-labelledby="collaboration-terms-prompt">
       <h2 id="collaboration-terms-prompt" tabindex="-1">شرایط همکاری رو بخون</h2>
