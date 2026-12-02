@@ -1,16 +1,17 @@
+import { dashboardSetup, teamMemberRoles } from "../../lib/dashboard-password";
 import { teamCollaboration, teamCollaborationRole } from "../../lib/team-collaboration";
 import { teamBrandbook, teamBrandbookArchive, teamBrandbookAsset } from "../../lib/team-brandbook";
 import { projectCalculator } from "../../lib/project-calculator";
 import { dashboardOnboarding, requireOnboarding } from "../../lib/onboarding";
 import { feedbackKinds, isFeedbackKind } from "../../lib/feedback-types";
-import { getPricing, pricingFromForm, savePricing } from "../../lib/pricing-store";
+import { calculatorSettingsFromForm, getPricing, getStudioPricing, pricingFromForm, savePricing } from "../../lib/pricing-store";
 import { pricedPlans } from "../../lib/pricing-plans";
 import { dashboardLogo, teamNavigationLayout } from "../../lib/dashboard-navigation";
 import type { MongoClient } from "mongodb";
 import { bookingLines } from "@/lib/meeting-booking";
 import { hash, htmlHeaders } from "@/lib/report-auth";
 import { listMeetings } from "@/lib/meeting-store";
-import { loginNonce, readCookie, teamConfigured, teamCookie, teamLoginKey, teamPasswordHash, teamRole, type TeamRole } from "@/lib/team-auth";
+import { loginNonce, readCookie, teamConfigured, teamCookie, teamLoginKey, teamPasswordHash, teamRole, teamAccount, teamMemberCookie, signInTeamMember, createTeamMember, type TeamRole } from "@/lib/team-auth";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const escape = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]!));
@@ -33,12 +34,11 @@ function login(request: Request, error = "") {
   const nonce = loginNonce();
   return new Response(page(`<header><img src="${dashboardLogo}" alt="روماوا"><span>ورود تیم</span></header><form class="login" method="post"><h1>ورود به داشبورد تیم</h1>${error ? `<p role="alert">${escape(error)}</p>` : ""}<input type="hidden" name="csrf" value="${nonce}"><label>نام کاربری<input name="username" autocomplete="username" required></label><label>رمز عبور<input name="password" type="password" autocomplete="current-password" required></label><button>ورود به پنل تیم</button></form>`), { headers: { ...headers, "Set-Cookie": `romava_team_csrf=${nonce}; Path=/blackhorse; HttpOnly; SameSite=Strict; Max-Age=600${new URL(request.url).protocol === "https:" ? "; Secure" : ""}` } });
 }
-const collaborationPath = "/blackhorse?view=collaboration";
 const analyticsTestCookie = "romava_ga_test";
 
 async function teamNavigation(request: Request, active: "meetings" | "requests" | "analytics" | "qc" | "shoots" | "pricing" | "feedback" | "culture-addendum" | "project-shares" | "collaboration") {
   return `<header>
-    <div class="team-brand"${(await teamRole(request)) === "creator" ? ' data-team-role="creator"' : ""}>
+    <div class="team-brand"${(await teamRole(request)) !== "manager" ? ' data-team-role="creator"' : ""}>
       <button type="button" class="team-menu-toggle" popovertarget="team-menu" aria-label="منوی پنل تیم">
         <span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span>
       </button>
@@ -73,7 +73,8 @@ async function teamNavigation(request: Request, active: "meetings" | "requests" 
 async function teamPricing(request: Request, status = 200, message = "") {
   const navigation = await teamNavigation(request, "pricing");
   try {
-    const plans = pricedPlans(await getPricing());
+    const { pricing, calculator } = await getStudioPricing();
+    const plans = pricedPlans(pricing);
     const csrf = hash(readCookie(request, "romava_team_session") + ":pricing");
     const fields = plans.map(plan => `<fieldset class="card"><legend>طرح ${plan.name}</legend>
       <label>قیمت ماهانه (تومان)<input name="${plan.id}-price" type="text" dir="ltr" inputmode="numeric" maxlength="13" required value="${plan.priceToman}"></label>
@@ -84,7 +85,10 @@ async function teamPricing(request: Request, status = 200, message = "") {
       ${message ? `<p class="notice" role="${status >= 400 ? "alert" : "status"}">${escape(message)}</p>` : ""}
       <form method="post" action="/blackhorse?view=pricing">
         <input type="hidden" name="action" value="save-pricing"><input type="hidden" name="csrf" value="${csrf}">
-        ${fields}<button type="submit">ذخیرهٔ قیمت‌ها</button>
+        ${fields}<fieldset class="card"><legend>مبنای محاسبهٔ سهم</legend>
+          <label>قیمت یک دلار (تومان)<input name="dollar-toman" type="text" inputmode="numeric" maxlength="13" required value="${calculator.dollarToman}"></label>
+          <label>هزینهٔ ماهانه (تومان)<input name="monthly-expense-toman" type="text" inputmode="numeric" maxlength="13" required value="${calculator.monthlyExpenseToman}"></label>
+        </fieldset><button type="submit">ذخیرهٔ قیمت‌ها</button>
       </form></main>`, "pricing"), { status, headers });
   } catch {
     return new Response(page(navigation + '<p class="notice" role="alert">تنظیمات قیمت فعلاً در دسترس نیست. دوباره تلاش کن.</p>', "pricing"), { status: 503, headers });
@@ -234,12 +238,13 @@ export async function GET(request: Request) {
   if (!teamConfigured()) return new Response("Team access unavailable", { status: 503, headers });
   const url = new URL(request.url);
   const view = url.searchParams.get("view");
-  const role = await teamRole(request).catch(() => undefined);
-  if (role === undefined) return new Response("Team access unavailable", { status: 503, headers });
-  if (role) {
-    const destination = role === "creator" ? "/blackhorse?view=shoots" : "/blackhorse";
-    if (view === "onboarding" || view === "password") return dashboardOnboarding(request, "team", "team:" + role, readCookie(request, "romava_team_session"), view === "onboarding" ? collaborationPath : destination, teamPasswordHash(role)!, key => teamCookie(request, false, role, key));
-    const setup = await requireOnboarding("team", "team:" + role);
+  const account = await teamAccount(request).catch(() => undefined);
+  const role = account?.role;
+  if (account === undefined) return new Response("Team access unavailable", { status: 503, headers });
+  if (account && role) {
+    const destination = role === "manager" ? "/blackhorse" : "/blackhorse?view=shoots";
+    if (view === "onboarding" || view === "password") return dashboardOnboarding(request, "team", account.id, readCookie(request, "romava_team_session"), destination, role === "manager" || role === "creator" ? teamPasswordHash(role)! : "", key => role === "manager" || role === "creator" ? teamCookie(request, false, role, key) : teamMemberCookie(request, account.id, key));
+    const setup = view === "brandbook" ? null : await requireOnboarding("team", account.id);
     if (setup) return view === "notification-feed" && setup.status === 303 ? Response.json({ error: "onboarding_required" }, { status: 403, headers: { ...headers, "Content-Type": "application/json" } }) : setup;
   }
   if (view === "notification-feed") {
@@ -253,11 +258,29 @@ export async function GET(request: Request) {
     }
   }
   if (!role) return login(request);
-  if (role === "creator") {
+  if (role !== "manager") {
     if (!view) return new Response(null, { status: 303, headers: { ...headers, Location: "/blackhorse?view=shoots" } });
-    if (view !== "shoots" && view !== "qc" && view !== "culture-addendum" && view !== "collaboration" && view !== "brandbook" && view !== "brandbook-archive") {
+    if (view !== "shoots" && view !== "qc" && view !== "culture-addendum" && view !== "collaboration" && view !== "brandbook" && view !== "onboarding-options") {
       return new Response("Forbidden", { status: 403, headers });
     }
+  }
+  if (view === "onboarding-options") {
+    const csrf = hash(readCookie(request, "romava_team_session") + ":team-onboarding");
+    return new Response(page(`<main class="card"><a href="/blackhorse">برگشت به داشبورد</a><h1>آنبوردینگ تیم</h1>
+      ${url.searchParams.has("saved") ? '<p role="status">آنبوردینگ برای ورود بعدی ریست شد.</p>' : ""}
+      <form method="post" action="/blackhorse"><input type="hidden" name="csrf" value="${csrf}">
+      <button name="action" value="team-onboarding-replay">مرور دوبارهٔ آنبوردینگ</button>
+      <button name="action" value="team-onboarding-reset">ریست برای ورود بعدی</button></form></main>`), { headers });
+  }
+  if (view === "team-members" && role === "manager") {
+    const csrf = hash(readCookie(request, "romava_team_session") + ":team-member-create");
+    return new Response(page(`<main class="card"><a href="/blackhorse">برگشت به داشبورد</a><h1>ساخت حساب تیم</h1>
+      ${url.searchParams.has("saved") ? '<p role="status">حساب ساخته شد.</p>' : url.searchParams.has("invalid") ? '<p role="alert">اطلاعات رو چک کن. ممکنه این نام قبلاً ثبت شده باشه.</p>' : ""}
+      <form method="post" action="/blackhorse"><input type="hidden" name="csrf" value="${csrf}">
+      <label>اسم و فامیل<input name="member-name" maxlength="100" required></label>
+      <label>نقش<select name="member-role">${Object.entries(teamMemberRoles).map(([id, name]) => `<option value="${id}">${name}</option>`).join("")}</select></label>
+      <label>رمز موقت<input name="temporary-password" type="password" autocomplete="new-password" required minlength="7" maxlength="256"></label>
+      <button name="action" value="team-member-create">ساخت حساب</button></form></main>`), { headers });
   }
   if (view === "brandbook" || view === "brandbook-archive") {
     const assetName = url.searchParams.get("asset");
@@ -269,7 +292,7 @@ export async function GET(request: Request) {
     }
     const book = view === "brandbook" ? teamBrandbook(url.searchParams.get("chapter") ?? "brandbook-review") : teamBrandbookArchive;
     if (!book) return new Response("Not found", { status: 404, headers });
-    return new Response(book, { headers: { ...headers, "Content-Security-Policy": headers["Content-Security-Policy"].replace("style-src 'unsafe-inline'", "style-src 'self' 'unsafe-inline'") } });
+    return new Response(book, { headers: { ...headers, ...(view === "brandbook" ? { "X-Frame-Options": "SAMEORIGIN" } : {}), "Content-Security-Policy": headers["Content-Security-Policy"].replace("frame-ancestors 'none'", "frame-ancestors 'self'").replace("style-src 'unsafe-inline'", "style-src 'self' 'unsafe-inline'") } });
   }
   if (view === "collaboration") {
     const navigation = (await teamNavigation(request, view)).replace("</header>", "<p>مدل همکاری و درآمد</p></header>");
@@ -279,17 +302,17 @@ export async function GET(request: Request) {
       return new Response(page(navigation + (detail ?? '<p>این نقش پیدا نشد.</p><a href="/blackhorse?view=collaboration#collaboration-share">برگشت به نقش‌ها</a>'), view), { headers, status: detail ? 200 : 404 });
     }
     try {
-      const plans = pricedPlans(await getPricing());
-      return new Response(page(navigation + teamCollaboration(plans), view), { headers });
+      const { pricing, calculator } = await getStudioPricing();
+      return new Response(page(navigation + teamCollaboration(pricedPlans(pricing), calculator), view), { headers });
     } catch {
-      return new Response(page(navigation + teamCollaboration([]), view), { headers });
+      return new Response(page(navigation + '<p role="alert">مدل همکاری فعلاً در دسترس نیست. دوباره تلاش کن.</p>', view), { status: 503, headers });
     }
   }
   if (view === "project-shares") {
     const navigation = (await teamNavigation(request, view)).replace("</header>", "<h1>ماشین‌حساب تقسیم درآمد</h1></header>");
     try {
-      const plans = pricedPlans(await getPricing());
-      return new Response(page(navigation + projectCalculator(plans), view), { headers });
+      const { pricing, calculator } = await getStudioPricing();
+      return new Response(page(navigation + projectCalculator(pricedPlans(pricing), false, calculator), view), { headers });
     } catch {
       return new Response(page(navigation + '<p class="notice" role="alert">قیمت طرح‌ها فعلاً در دسترس نیست. دوباره تلاش کن.</p>', view), { status: 503, headers });
     }
@@ -323,18 +346,19 @@ export async function GET(request: Request) {
 }
 export async function POST(request: Request) {
   if (!teamConfigured()) return new Response("Team access unavailable", { status: 503, headers });
-  const roleForSetup = await teamRole(request).catch(() => undefined);
-  if (roleForSetup === undefined) return new Response("Team access unavailable", { status: 503, headers });
+  const account = await teamAccount(request).catch(() => undefined);
+  const roleForSetup = account?.role;
+  if (account === undefined) return new Response("Team access unavailable", { status: 503, headers });
   const view = new URL(request.url).searchParams.get("view");
   if (view === "onboarding" || view === "password") {
-    if (!roleForSetup) return login(request);
-    return dashboardOnboarding(request, "team", "team:" + roleForSetup, readCookie(request, "romava_team_session"), view === "onboarding" ? collaborationPath : roleForSetup === "creator" ? "/blackhorse?view=shoots" : "/blackhorse", teamPasswordHash(roleForSetup)!, key => teamCookie(request, false, roleForSetup, key));
+    if (!account || !roleForSetup) return login(request);
+    return dashboardOnboarding(request, "team", account.id, readCookie(request, "romava_team_session"), roleForSetup === "manager" ? "/blackhorse" : "/blackhorse?view=shoots", roleForSetup === "manager" || roleForSetup === "creator" ? teamPasswordHash(roleForSetup)! : "", key => roleForSetup === "manager" || roleForSetup === "creator" ? teamCookie(request, false, roleForSetup, key) : teamMemberCookie(request, account.id, key));
   }
   if (!request.headers.get("content-type")?.startsWith("application/x-www-form-urlencoded")) return new Response("Unsupported form", { status: 415, headers });
   const form = await request.formData();
   const action = form.get("action");
-  if (roleForSetup && action && action !== "logout") {
-    const setup = await requireOnboarding("team", "team:" + roleForSetup);
+  if (account && action && action !== "logout") {
+    const setup = await requireOnboarding("team", account.id);
     if (setup) return setup;
   }
   if (typeof action === "string" && action.startsWith("shoot-")) {
@@ -349,13 +373,30 @@ export async function POST(request: Request) {
       return new Response(page(await teamNavigation(request, "shoots") + '<p role="alert">ذخیره انجام نشد. به فرم برگرد و دوباره تلاش کن.</p>'), { status: 503, headers });
     }
   }
+  if (action === "team-onboarding-replay" || action === "team-onboarding-reset") {
+    const csrf = hash(readCookie(request, "romava_team_session") + ":team-onboarding");
+    if (!account || form.get("csrf") !== csrf) return new Response("Forbidden", { status: 403, headers });
+    const replay = action === "team-onboarding-replay";
+    await (await dashboardSetup()).updateOne({ _id: account.id }, {
+      $set: replay ? { teamStep: 0, restartTeamOnLogin: false } : { restartTeamOnLogin: true },
+    });
+    const location = replay ? "/blackhorse?view=onboarding" : "/blackhorse?view=onboarding-options&saved=1";
+    return new Response(null, { status: 303, headers: { ...headers, Location: location } });
+  }
+  if (action === "team-member-create") {
+    const csrf = hash(readCookie(request, "romava_team_session") + ":team-member-create");
+    if (roleForSetup !== "manager" || form.get("csrf") !== csrf) return new Response("Forbidden", { status: 403, headers });
+    const created = await createTeamMember(String(form.get("member-name") ?? ""), String(form.get("member-role") ?? ""), String(form.get("temporary-password") ?? ""));
+    return new Response(null, { status: 303, headers: { ...headers, Location: "/blackhorse?view=team-members&" + (created ? "saved=1" : "invalid=1") } });
+  }
   if (action === "save-pricing") {
     const csrf = hash(readCookie(request, "romava_team_session") + ":pricing");
     if (roleForSetup !== "manager" || form.get("csrf") !== csrf) return new Response("Forbidden", { status: 403, headers });
     const pricing = pricingFromForm(form);
-    if (!pricing) return teamPricing(request, 400, "قیمت‌ها باید عدد مثبت به تومان باشن و درصد تخفیف بین ۰ تا ۱۰۰ باشه.");
+    const calculator = calculatorSettingsFromForm(form);
+    if (!pricing || !calculator) return teamPricing(request, 400, "قیمت‌ها و نرخ دلار باید مثبت باشن، هزینهٔ ماهانه صفر یا بیشتر، و تخفیف بین ۰ تا ۱۰۰.");
     try {
-      await savePricing(pricing);
+      await savePricing(pricing, calculator);
       return new Response(null, { status: 303, headers: { ...headers, Location: "/blackhorse?view=pricing&saved=1" } });
     } catch {
       return teamPricing(request, 503, "ذخیرهٔ قیمت‌ها انجام نشد. دوباره تلاش کن.");
@@ -377,10 +418,16 @@ export async function POST(request: Request) {
   const password = form.get("password");
   const username = String(form.get("username") || "").trim().toLowerCase();
   const role: TeamRole | null = username === "romava" ? "manager" : username === "creator" ? "creator" : null;
-  if (!role || typeof password !== "string" || password.length > 256) return login(request, "نام کاربری یا رمز عبور درست نیست.");
+  if (typeof password !== "string" || password.length > 256) return login(request, "نام کاربری یا رمز عبور درست نیست.");
   try {
+    if (!role) {
+      const memberCookie = await signInTeamMember(request, username, password);
+      if (!memberCookie) return login(request, "نام کاربری یا رمز عبور درست نیست.");
+      return new Response(null, { status: 303, headers: { ...headers, Location: "/blackhorse?view=shoots", "Set-Cookie": memberCookie } });
+    }
     const key = await teamLoginKey(role, password);
     if (!key) return login(request, "نام کاربری یا رمز عبور درست نیست.");
+    await (await dashboardSetup()).updateOne({ _id: "team:" + role, restartTeamOnLogin: true }, { $set: { teamStep: 0, restartTeamOnLogin: false } });
     return new Response(null, { status: 303, headers: { ...headers, Location: role === "creator" ? "/blackhorse?view=shoots" : "/blackhorse", "Set-Cookie": teamCookie(request, false, role, key) } });
   } catch { return new Response("Team access unavailable", { status: 503, headers }); }
 }

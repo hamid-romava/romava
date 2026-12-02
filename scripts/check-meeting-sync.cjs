@@ -3,11 +3,12 @@ const env={ROMAVA_TEAM_PASSWORD_HASH:'a'.repeat(64)};
 const setupProgress = new Map();
 const dashboardStorage = { default: Promise.resolve({db:()=>({collection:()=>({
   findOne:async ({_id})=>setupProgress.get(_id) ?? null,
-  updateOne:async ({_id,step,password,"password.sessionKey":sessionKey}, {$set,$setOnInsert}, options)=>{
+  updateOne:async ({_id,step,teamStep,password,"password.sessionKey":sessionKey}, {$set,$setOnInsert}, options)=>{
     const row=setupProgress.get(_id);
     if (password && row?.password) throw Object.assign(new Error('duplicate'),{code:11000});
     if (sessionKey && row?.password?.sessionKey !== sessionKey) return {matchedCount:0,upsertedCount:0};
     if (step !== undefined && row?.step !== step) return {matchedCount:0,upsertedCount:0};
+    if (teamStep !== undefined && row?.teamStep !== (typeof teamStep === "number" ? teamStep : undefined)) return {matchedCount:0,upsertedCount:0};
     if (!row && !options?.upsert) return {matchedCount:0,upsertedCount:0};
     setupProgress.set(_id,{...row,...(!row && $setOnInsert),...$set});
     return {matchedCount:row ? 1 : 0,upsertedCount:row ? 0 : 1};
@@ -169,7 +170,20 @@ const nextTeamPassword = 'newTeam2';
 const managerRotation = await managerRoute.POST(new Request(managerSetup,{method:'POST',headers:{cookie:authorizedCookie},body:new URLSearchParams({
  csrf:managerCsrf,step:'0','current-password':'team-test-password','new-password':nextTeamPassword,'confirm-password':nextTeamPassword,
 })}));
-assert.equal(managerRotation.headers.get('location'),'/blackhorse?view=collaboration');
+assert.equal(managerRotation.headers.get('location'),'/blackhorse?view=onboarding');
+const onboardCookie = managerRotation.headers.get('set-cookie').split(';')[0];
+for (const [i, title] of ['فرهنگ‌نامهٔ روماوا', 'متمم فرهنگ‌نامه', 'برندبوک روماوا', 'مدل همکاری و درآمد'].entries()) {
+  const page = await managerRoute.GET(new Request(managerSetup,{headers:{cookie:onboardCookie}}));
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  assert.ok(html.includes(title));
+  if (i === 0) assert.match(html, /name="confirmed" value="1" required disabled/);
+  const csrf = html.match(/name="csrf" value="([a-f0-9]+)"/)[1];
+  const result = await managerRoute.POST(new Request(managerSetup,{method:'POST',headers:{cookie:onboardCookie},body:new URLSearchParams({
+    csrf,step:String(i+1),confirmed:'1',
+  })}));
+  assert.equal(result.headers.get('location'), i === 3 ? '/blackhorse' : '/blackhorse?view=onboarding');
+}
 assert.equal(await onboarding.requireOnboarding('team','team:manager'),null);
 assert.equal(await team.teamRole(new Request(managerSetup,{headers:{cookie:authorizedCookie}})),null);
 assert.equal(await team.teamRole(new Request(managerSetup,{headers:{cookie:managerRotation.headers.get('set-cookie').split(';')[0]}})),'manager');
@@ -194,6 +208,30 @@ assert.equal(await team.teamRole(new Request(changeUrl,{headers:{cookie:firstRot
 assert.equal(await team.teamRole(new Request(changeUrl,{headers:{cookie:changed.headers.get('set-cookie').split(';')[0]}})),'manager');
 assert.equal(await team.teamLoginKey('manager',nextTeamPassword),null);
 assert.ok(await team.teamLoginKey('manager',finalPassword));
+const memberPassword = 'temporary7';
+assert.equal(await team.createTeamMember('کاربر نمونه', 'director', memberPassword), true);
+assert.equal(await team.createTeamMember('کاربر نمونه', 'manager', memberPassword), false);
+assert.equal(await team.signInTeamMember(new Request(managerSetup), 'کاربر نمونه', 'wrong'), null);
+const memberCookie = (await team.signInTeamMember(new Request(managerSetup), 'کاربر نمونه', memberPassword)).split(';')[0];
+const memberRequest = view => new Request('https://example.com/blackhorse?view='+view, { headers:{cookie:memberCookie} });
+const member = await team.teamAccount(memberRequest('shoots'));
+assert.equal(member.role, 'director');
+assert.equal(setupProgress.get(member.id).requirePasswordChange, true);
+assert.equal((await managerRoute.GET(memberRequest('shoots'))).headers.get('location'), '/blackhorse?view=onboarding');
+Object.assign(setupProgress.get(member.id), { requirePasswordChange:false, teamStep:4 });
+assert.equal((await managerRoute.GET(memberRequest('pricing'))).status, 403);
+assert.equal((await managerRoute.GET(memberRequest('qc'))).status, 200);
+const optionsUrl = 'https://example.com/blackhorse?view=onboarding-options';
+const memberOptions = await managerRoute.GET(memberRequest('onboarding-options'));
+const memberCsrf = (await memberOptions.text()).match(/name="csrf" value="([a-f0-9]+)"/)[1];
+const restart = action => managerRoute.POST(new Request(optionsUrl, {method:'POST', headers:{cookie:memberCookie}, body:new URLSearchParams({csrf:memberCsrf,action})}));
+assert.equal((await restart('team-onboarding-reset')).status, 303);
+assert.equal(await onboarding.requireOnboarding('team',member.id), null);
+await team.signInTeamMember(memberRequest('shoots'), 'کاربر نمونه', memberPassword);
+assert.equal((await onboarding.requireOnboarding('team',member.id)).status, 303);
+setupProgress.get(member.id).teamStep = 4;
+assert.equal((await restart('team-onboarding-replay')).headers.get('location'),'/blackhorse?view=onboarding');
+assert.equal((await onboarding.requireOnboarding('team',member.id)).status,303);
 const forged=await teamRoute.POST(new Request('https://example.com/blackhorse',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({username:'romava',password:'team-test-password',csrf:nonce})}));
 assert(!forged.headers.get('set-cookie').startsWith('romava_team_session='));
 console.log('PASS meeting sync: authenticated account, origin/validation, persistent readback, conflict protection, separate team session, tampering');})().catch(e=>{console.error(e);process.exitCode=1;});

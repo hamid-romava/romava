@@ -1,4 +1,4 @@
-import { dashboardPassword, verifyDashboardPassword } from "./dashboard-password";
+import { createDashboardPassword, dashboardPassword, dashboardSetup, teamMemberRoles, verifyDashboardPassword, type TeamMemberRole } from "./dashboard-password";
 import { createHmac, randomBytes } from "node:crypto";
 import { equal, hash } from "@/lib/report-auth";
 const cookieName = "romava_team_session";
@@ -15,16 +15,36 @@ const mac = (value: string, hash: string, role: TeamRole) =>
 
 export function teamConfigured() { return Boolean(teamPasswordHash("manager") || teamPasswordHash("creator")); }
 
-const roles = new WeakMap<Request, Promise<TeamRole | null>>();
-export function teamRole(request: Request) {
-  const existing = roles.get(request);
+type TeamAccount = { role: TeamRole | TeamMemberRole; id: string };
+const accounts = new WeakMap<Request, Promise<TeamAccount | null>>();
+const memberId = (username: string) => "team-member:" + hash(username);
+const normalizeUsername = (username: string) => username.trim().replace(/\s+/g, " ").replace(/ي/g, "ی").replace(/ك/g, "ک").toLowerCase();
+
+export function teamAccount(request: Request) {
+  const existing = accounts.get(request);
   if (existing) return existing;
-  const role = resolveTeamRole(request);
-  roles.set(request, role);
-  return role;
+  const account = resolveTeamAccount(request);
+  accounts.set(request, account);
+  return account;
 }
 
-async function resolveTeamRole(request: Request): Promise<TeamRole | null> {
+export async function teamRole(request: Request) {
+  return (await teamAccount(request))?.role ?? null;
+}
+
+async function resolveTeamAccount(request: Request): Promise<TeamAccount | null> {
+  const raw = readCookie(request, cookieName);
+  const [kind, id, expires, signaturePart] = raw.split(".");
+  if (kind === "member") {
+    const now = Math.floor(Date.now() / 1000);
+    if (!/^[a-f0-9]{64}$/.test(id ?? "") || !/^\d{10}$/.test(expires ?? "") ||
+      Number(expires) <= now || Number(expires) > now + 28800 ||
+      !/^[a-f0-9]{64}$/.test(signaturePart ?? "") || raw.split(".").length !== 4) return null;
+    const key = "team-member:" + id;
+    const row = await (await dashboardSetup()).findOne({ _id: key });
+    if (!row?.member || !row.password || !equal(signaturePart, memberSignature(id, expires, row.password.sessionKey))) return null;
+    return { role: row.member.role, id: key };
+  }
   const [expiry, signature, ...extra] = readCookie(request, cookieName).split(".");
   const now = Math.floor(Date.now() / 1000);
   if (extra.length || !/^\d{10}$/.test(expiry) || Number(expiry) <= now || Number(expiry) > now + 28800 || !/^[a-f0-9]{64}$/.test(signature || "")) return null;
@@ -32,7 +52,7 @@ async function resolveTeamRole(request: Request): Promise<TeamRole | null> {
     const initialKey = teamPasswordHash(role);
     if (!initialKey) continue;
     const key = (await dashboardPassword("team:" + role))?.sessionKey ?? initialKey;
-    if (equal(signature, mac(expiry, key, role))) return role;
+    if (equal(signature, mac(expiry, key, role))) return { role, id: "team:" + role };
   }
   return null;
 }
@@ -52,4 +72,33 @@ export async function teamLoginKey(role: TeamRole, password: string) {
   const credential = await dashboardPassword("team:" + role);
   if (credential) return await verifyDashboardPassword(password, credential) ? credential.sessionKey : null;
   return equal(hash(password), initialKey) ? initialKey : null;
+}
+
+function memberSignature(id: string, expiry: string, key: string) {
+  return createHmac("sha256", key).update(`team-member-v1:${id}:${expiry}`).digest("hex");
+}
+
+export function teamMemberCookie(request: Request, accountId: string, key: string) {
+  const id = accountId.slice("team-member:".length);
+  const expiry = String(Math.floor(Date.now() / 1000) + 28800);
+  return `${cookieName}=member.${id}.${expiry}.${memberSignature(id, expiry, key)}; Path=/blackhorse; HttpOnly; SameSite=Strict; Max-Age=28800${new URL(request.url).protocol === "https:" ? "; Secure" : ""}`;
+}
+
+export async function signInTeamMember(request: Request, username: string, password: string) {
+  const id = memberId(normalizeUsername(username));
+  const row = await (await dashboardSetup()).findOne({ _id: id });
+  if (!row?.member || !row.password || !await verifyDashboardPassword(password, row.password)) return null;
+  if (row.restartTeamOnLogin) await (await dashboardSetup()).updateOne({ _id: id, restartTeamOnLogin: true }, { $set: { teamStep: 0, restartTeamOnLogin: false } });
+  return teamMemberCookie(request, id, row.password.sessionKey);
+}
+
+export async function createTeamMember(name: string, role: string, temporaryPassword: string) {
+  name = normalizeUsername(name);
+  if (!name || name.length > 100 || ["romava", "creator"].includes(name) ||
+    !Object.hasOwn(teamMemberRoles, role) || temporaryPassword.length < 7 || temporaryPassword.length > 256) return false;
+  const password = await createDashboardPassword(temporaryPassword);
+  const result = await (await dashboardSetup()).updateOne({ _id: memberId(name) }, {
+    $setOnInsert: { member: { name, role: role as TeamMemberRole }, password, step: 0, teamStep: 0, requirePasswordChange: true, updatedAt: new Date() },
+  }, { upsert: true });
+  return result.upsertedCount === 1;
 }

@@ -106,7 +106,7 @@ function initializeProject(calculator, readExchange, reportShare) {
     const taskList = document.createElement("div");
     const groupTasks = [];
     if (!direct) {
-      group.open = true;
+      group.open = !calculator.closest("[data-calculator-stage]");
       const heading = document.createElement("summary");
       const title = document.createElement("strong");
       title.textContent = role.name;
@@ -234,7 +234,6 @@ const monthlyCalculator = typeof document !== "undefined" && document.querySelec
 if (monthlyCalculator) {
   const template = monthlyCalculator.querySelector("[data-project-template]");
   const list = monthlyCalculator.querySelector("[data-project-list]");
-  const tabs = monthlyCalculator.querySelector("[data-project-tabs]");
   const exchange = monthlyCalculator.querySelector("#project-exchange");
   const exchangeError = monthlyCalculator.querySelector("#project-exchange-error");
   const readExchange = () => parseProjectAmount(exchange.value, exchangeUnit);
@@ -253,6 +252,30 @@ if (monthlyCalculator) {
   const grossCard = totals.querySelector('[data-month-value="gross"]').parentElement;
   const projects = new Map();
   let nextId = 0;
+  let active;
+  const collaboration = monthlyCalculator.closest(".collaboration-wizard");
+  const forward = collaboration?.querySelector("[data-collaboration-next]");
+
+  function setStage(stage, focus = false) {
+    monthlyCalculator.dataset.calculatorStage = stage;
+    syncStage();
+    if (focus) monthlyCalculator.closest(".collaboration-pane")?.scrollTo(0, 0);
+  }
+
+  function syncStage() {
+    if (!forward || monthlyCalculator.closest("[data-collaboration-step]").hidden) return;
+    const stage = monthlyCalculator.dataset.calculatorStage;
+    const validSettings = readExchange() > 0 && Number.isFinite(baseThresholdDollars * readExchange())
+      && expense.getAttribute("aria-invalid") !== "true";
+    const hasShare = Boolean(projects.get(active)?.share);
+    forward.textContent = {
+      settings: "ایجاد پروژه ←",
+      amount: "انتخاب نقش‌ها ←",
+      roles: "دیدن نتیجه ←",
+      result: "افزودن پروژه +",
+    }[stage];
+    forward.disabled = stage === "settings" ? !validSettings : stage !== "result" && !hasShare;
+  }
 
   function renderMonth() {
     const monthlyExpense = parseProjectAmount(expense.value, 1_000_000) ?? 0;
@@ -268,6 +291,7 @@ if (monthlyCalculator) {
       ? "مبلغ دست‌کم یک پروژه و نرخ دلار رو وارد کن تا جمع ماه حساب بشه."
       : completed.length < entries.length ? "جمع فعلی فقط پروژه‌هایی رو حساب می‌کنه که اطلاعاتشون کامل شده." : "";
     view.disabled = totals.hidden;
+    syncStage();
     if (totals.hidden) return;
     const summary = calculateMonthlyProjectShare(completed.map(({ share }) => share), monthlyExpense);
     for (const row of totals.querySelectorAll("[data-project-breakdown]")) row.remove();
@@ -278,7 +302,9 @@ if (monthlyCalculator) {
       const value = document.createElement("dd");
       label.textContent = "سهم از پروژهٔ " + format.format(number);
       value.textContent = money(share.personalAmount);
-      row.append(label, value);
+      const percentage = document.createElement("small");
+      percentage.textContent = format.format(share.personalAmount / share.projectAmount * 100) + "٪ از پروژه";
+      row.append(label, value, percentage);
       return row;
     }));
     for (const output of totals.querySelectorAll("[data-month-value]")) {
@@ -287,11 +313,11 @@ if (monthlyCalculator) {
   }
 
   function selectProject(selected) {
+    active = selected;
     for (const [entry, project] of projects) {
       entry.hidden = entry !== selected;
       project.tab.setAttribute("aria-pressed", String(entry === selected));
     }
-    projects.get(selected).tab.after(add);
   }
 
   function updateProjectControls() {
@@ -319,7 +345,10 @@ if (monthlyCalculator) {
     tab.type = "button";
     entry.id = "project-panel" + suffix;
     tab.setAttribute("aria-controls", entry.id);
-    tab.addEventListener("click", () => selectProject(entry));
+    tab.addEventListener("click", () => {
+      selectProject(entry);
+      if (forward) setStage("amount", true);
+    });
     const project = { tab, share: null, update: null };
     projects.set(entry, project);
     project.update = initializeProject(entry, readExchange, share => {
@@ -337,22 +366,42 @@ if (monthlyCalculator) {
       renderMonth();
       projects.get(selected).tab.focus();
     });
-    tabs.append(tab);
+    add.before(tab);
     list.append(entry);
     selectProject(entry);
     updateProjectControls();
     project.update();
-    if (focus) entry.querySelector('[data-field="project-plan"]').focus();
+    if (focus && !forward) entry.querySelector('[data-field="project-plan"]').focus();
   }
 
-  add.addEventListener("click", () => addProject(true));
+  add.addEventListener("click", () => {
+    addProject(true);
+    if (forward) setStage("amount", true);
+  });
+  monthlyCalculator.addEventListener("calculator-enter", syncStage);
+  monthlyCalculator.addEventListener("calculator-next", () => {
+    const stage = monthlyCalculator.dataset.calculatorStage;
+    if (stage === "result") {
+      addProject();
+      setStage("amount", true);
+      return;
+    }
+    if (stage === "settings" && projects.size === 0) addProject();
+    setStage({ settings: "amount", amount: "roles", roles: "result" }[stage], true);
+  });
+  monthlyCalculator.addEventListener("calculator-previous", () => {
+    const stage = monthlyCalculator.dataset.calculatorStage;
+    setStage({ amount: "settings", roles: "amount", result: "roles" }[stage], true);
+  });
   exchange.addEventListener("input", () => {
     const rate = readExchange();
     const invalid = rate !== null && (!(rate > 0) || !Number.isFinite(baseThresholdDollars * rate));
     exchangeError.hidden = !invalid;
     exchange.setAttribute("aria-invalid", String(invalid));
     for (const project of projects.values()) project.update();
+    syncStage();
   });
   expense.addEventListener("input", renderMonth);
-  addProject();
+  if (forward) renderMonth();
+  else addProject();
 }

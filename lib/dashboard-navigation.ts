@@ -87,7 +87,7 @@ body:has(.app-tabs):not(:has(.app-tabs-floating)){padding-bottom:calc(80px + env
 `;
 const tabs = (items: Tab[], current: string, floating = false) =>`<nav class="app-tabs${floating ? " app-tabs-floating" : ""}" aria-label="منوی اصلی داشبورد">${items.map(([href,label,glyph])=>`<a href="${href}"${href===current?' aria-current="page"':''}>${icon(glyph)}<span>${label}</span></a>`).join('')}</nav>`;
 const back = (href: string, label: string) =>`<a class="app-button app-back" href="${href}" aria-label="${label}">${icon('back')}</a>`;
-export const dashboardVersion = "1.14";
+export const dashboardVersion = "1.15";
 const dashboardVersionLabel = `<p class="dashboard-version">نسخهٔ داشبورد <bdi dir="ltr">${dashboardVersion}</bdi></p>`;
 
 export function clientNavigation(html: string, token: string, current: string) {
@@ -121,7 +121,7 @@ export function teamNavigationLayout(html: string, view: string, backToShoots: b
   html=html.replace(/(<nav class="team-nav team-menu-links"[^>]*>)([\s\S]*?)<\/nav>/,(_all,open,links: string)=>{
     const extraLinks = links.replace(/<a href="([^"]+)"[^>]*>[^<]*<\/a>/g, (link, href) =>
       bottomTabs.some(([url]) => url === href) || (creator && !["culture-addendum","collaboration","brandbook","password"].some(view => href === team+"?view="+view)) ? "" : link);
-    return open + extraLinks + (creator ? "" : `<a href="/blackhorse?view=feedback"${active === "feedback" ? ' aria-current="page"' : ""}>بازخورد مشتری‌ها</a>`) + "</nav>";
+    return open + extraLinks + '<a href="/blackhorse?view=onboarding-options">آنبوردینگ</a>' + (creator ? "" : '<a href="/blackhorse?view=team-members">ساخت حساب تیم</a>') + (creator ? "" : `<a href="/blackhorse?view=feedback"${active === "feedback" ? ' aria-current="page"' : ""}>بازخورد مشتری‌ها</a>`) + "</nav>";
   });
   html=html.replace(/<header[^>]*>/,'<header class="app-header">')
     .replace(/<p><a href="\/blackhorse\?view=shoots">← برگشت به آفیش‌ها<\/a><\/p>/,'');

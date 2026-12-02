@@ -2,7 +2,9 @@ import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import type { MongoClient } from "mongodb";
 
 export type DashboardPassword = { salt: string; digest: string; sessionKey: string };
-export type DashboardSetup = { _id: string; step: number; updatedAt: Date; password?: DashboardPassword; requirePasswordChange?: boolean; testOnboardingReset?: boolean; testRecoveryUsed?: boolean };
+export const teamMemberRoles = { discovery: "کاوشگر", director: "کارگردان", writer: "سناریونویس" } as const;
+export type TeamMemberRole = keyof typeof teamMemberRoles;
+export type DashboardSetup = { _id: string; step: number; teamStep?: number; restartTeamOnLogin?: boolean; member?: { name: string; role: TeamMemberRole }; updatedAt: Date; password?: DashboardPassword; requirePasswordChange?: boolean; testOnboardingReset?: boolean; testRecoveryUsed?: boolean };
 
 export async function dashboardSetup() {
   const { default: connection } = await import("@/lib/mongodb") as { default: Promise<MongoClient> | null };

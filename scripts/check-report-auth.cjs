@@ -25,7 +25,7 @@ const dashboardStorage = { default: Promise.resolve({db:()=>({collection:()=>({
 function load(path, imports = {}) {
   const exports = {};
   vm.runInNewContext(ts.transpile(fs.readFileSync(path, 'utf8'), { module: ts.ModuleKind.CommonJS }), {
-    exports, require: name => imports[name] || (name === "@/lib/mongodb" ? dashboardStorage : null) || (name.endsWith("/onboarding") ? { requireOnboarding: async () => null } : null) || (name.startsWith(".") ? load(require("node:path").resolve(require("node:path").dirname(path),name)+".ts") : require(name)), process: { env }, Buffer, Response, Request, Date, URL,
+    exports, require: name => imports[name] || (name === "@/lib/mongodb" ? dashboardStorage : null) || (name.endsWith("/onboarding") ? { requireOnboarding: async () => null } : null) || (name.startsWith(".") ? load(require("node:path").resolve(require("node:path").dirname(path),name)+(name.endsWith(".mjs")?"":".ts")) : require(name)), process: { env }, Buffer, Response, Request, Date, URL,
   });
   return exports;
 }

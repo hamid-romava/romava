@@ -1,3 +1,4 @@
+import type { CalculatorSettings } from "./pricing-store";
 import { calculateProjectShares } from "../public/project-shares.mjs";
 import { projectCalculator } from "./project-calculator";
 
@@ -16,7 +17,7 @@ const roleCopy: Record<string, { slug: string; color: string; title?: string; de
   "جذب": { slug: "acquisition", color: "#C48562", description: "جذب مشتری مناسب رو پیدا می‌کنه و گفت‌وگو رو تا شروع همکاری جلو می‌بره." },
 };
 
-function roleExamples() {
+function roleExamples(onboarding: boolean) {
   const rows = (project: typeof smallProject) => [
     ...project.teamShares.map(role => ({
       name: role.name,
@@ -31,22 +32,19 @@ function roleExamples() {
     const rates = [lowAmount / smallProject.projectAmount, role.amount / largeProject.projectAmount].sort((a, b) => a - b);
     const copy = roleCopy[role.name];
     const title = copy?.title ?? role.name;
-    const bodyId = `collaboration-role-${index}`;
-    return `<li class="collaboration-role-card" style="--role-color:${copy?.color ?? "#A58B73"}">
-      <button class="collaboration-role-toggle" type="button" aria-label="${title}" aria-controls="${bodyId}" aria-expanded="false"></button>
-      <div class="collaboration-role-faces">
-        <div class="collaboration-role-front" aria-hidden="true"><strong>${title}</strong><span>دیدن نقش و سهم <i>↶</i></span></div>
-        <div class="collaboration-role-body" id="${bodyId}"><p class="collaboration-role-description">${copy?.description ?? ""}</p>
+    return `<li data-collaboration-role${index ? " hidden" : ""} style="--role-color:${copy?.color ?? "#A58B73"}">
+      <h3>${title}</h3>
+      <p>${copy?.description ?? ""}</p>
       <div class="collaboration-pay">
       <p class="collaboration-amount"><strong>${number.format(lowAmount / 1_000_000)} تا ${number.format(role.amount / 1_000_000)} میلیون تومان</strong></p>
       <p class="collaboration-note">به‌ازای هر پروژه</p>
       <p class="collaboration-rate">${number.format(rates[0] * 100)} تا ${number.format(rates[1] * 100)}٪ از مبلغ پروژه</p></div>
-        ${copy ? `<a class="collaboration-role-link" href="/blackhorse?view=collaboration&amp;role=${copy.slug}">صفحهٔ نقش ↖</a>` : ""}
-        </div></div></li>`;
+        ${copy && !onboarding ? `<a class="collaboration-role-link" href="/blackhorse?view=collaboration&amp;role=${copy.slug}">صفحهٔ نقش ↖</a>` : ""}
+        </li>`;
   }).join("");
 }
 
-export function teamCollaboration(plans: Parameters<typeof projectCalculator>[0]) {
+export function teamCollaboration(plans: Parameters<typeof projectCalculator>[0], settings?: CalculatorSettings, onboarding = false) {
   return `<style>
   .team-collaboration{--paper:#f6f0e6;--ink:#201d22;--accent:#762f39;--line:#d9cdc1;color:var(--ink);line-height:1.95}
   .team-collaboration h1,.team-collaboration h2,.team-collaboration h3{color:inherit;line-height:1.35;margin:0}
@@ -56,61 +54,98 @@ export function teamCollaboration(plans: Parameters<typeof projectCalculator>[0]
   .collaboration-hero h1{font-size:clamp(2rem,6vw,4.5rem);letter-spacing:-.055em;margin:8px 0 16px}
   .collaboration-hero h1 span,.collaboration-amount{color:var(--accent)}
   .collaboration-hero p{max-width:42ch}
-  .collaboration-cta{display:inline-block;color:var(--accent);font-weight:700;margin-top:18px;text-underline-offset:4px}
+  [data-collaboration-step][hidden]{display:none}
+  .collaboration-step-count{display:block;color:var(--accent);font-size:.9rem;margin-bottom:12px}
+  .collaboration-step-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+  .collaboration-step-actions button:disabled{opacity:.5}
   .collaboration-section{padding:clamp(24px,5vw,56px) clamp(12px,3vw,32px);border-bottom:1px solid var(--line)}
   .collaboration-section h2{font-size:clamp(1.55rem,3.8vw,2.6rem);margin-bottom:12px}
   .collaboration-section > p{max-width:70ch}
-  .collaboration-roles{list-style:none;padding:0;width:min(100% - clamp(20px,6vw,64px),720px);margin:24px auto 16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,2vw,14px)}
-  .collaboration-role-card{position:relative;min-width:0;perspective:1100px}
-  .collaboration-role-toggle{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:18px;background:transparent!important;box-shadow:none;z-index:1;cursor:pointer}
-  .collaboration-role-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-  .collaboration-role-faces{position:relative;z-index:2;pointer-events:none;display:grid;height:100%;transform-style:preserve-3d;transition:transform .42s ease}
-  .collaboration-role-card[data-flipped] .collaboration-role-faces{transform:rotateY(180deg)}
-  .collaboration-role-front,.collaboration-role-body{grid-area:1/1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:clamp(8px,2vw,16px);border:1px solid color-mix(in srgb,var(--role-color) 22%,white);border-radius:14px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow-wrap:anywhere}
-  .collaboration-role-front{background:color-mix(in srgb,var(--role-color) 16%,white);color:var(--ink);justify-content:center;align-items:center;text-align:center}
-  .collaboration-role-front strong{font-size:clamp(.95rem,2.5vw,1.45rem);line-height:1.45}
-  .collaboration-role-front span{font-size:.75rem;color:var(--accent)}
-  .collaboration-role-front i{font-style:normal;margin-inline-start:4px}
-  .collaboration-role-body{background:color-mix(in srgb,var(--role-color) 6%,white);transform:rotateY(180deg);visibility:hidden;transition:visibility 0s .21s}
-  .collaboration-role-card[data-flipped] .collaboration-role-front{visibility:hidden;transition:visibility 0s .21s}
-  .collaboration-role-card[data-flipped] .collaboration-role-body{visibility:visible}
-  .collaboration-role-link{pointer-events:auto;align-self:start;color:var(--accent);font-size:.84rem;font-weight:700;text-underline-offset:3px}
-  .collaboration-role-link:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-  .collaboration-role-body .collaboration-role-description{font-size:clamp(.76rem,2.3vw,.94rem);color:#41383d;line-height:1.8}
-  .collaboration-pay{padding:clamp(6px,1.5vw,10px);background:color-mix(in srgb,var(--role-color) 12%,white);border-radius:10px}
-  .collaboration-roles p.collaboration-amount{color:var(--accent);font-size:clamp(.9rem,2.5vw,1.4rem);line-height:1.55}
-  .collaboration-roles p.collaboration-rate{font-size:clamp(.72rem,2vw,.84rem);margin-top:7px;padding-top:6px;border-top:1px solid var(--line)}
-  @media(prefers-reduced-motion:reduce){.collaboration-role-faces,.collaboration-role-front,.collaboration-role-body{transition:none!important}}
-  .team-collaboration .collaboration-note{font-size:.84rem;color:#48536a}
-  .collaboration-bonus{margin-top:28px;background:#232a38;color:var(--paper);border:0}
-  .collaboration-bonus strong{color:#ebcbb5}
-  .collaboration-calculator{padding-top:32px}
+  .collaboration-wizard{height:min(640px,calc(100dvh - 160px));min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;border:1px solid var(--line);border-radius:24px;background:#fff}
+  .collaboration-wizard > header,.collaboration-step-actions{padding:10px clamp(12px,4vw,28px);margin:0}
+  .collaboration-wizard > header{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;border-bottom:1px solid var(--line)}
+  .collaboration-wizard > header .collaboration-step-count{white-space:nowrap;margin:0}
+  .collaboration-wizard progress{display:block;width:100%;height:6px;accent-color:var(--accent)}
+  .collaboration-step-actions{justify-content:space-between;border-top:1px solid var(--line)}
+  .collaboration-pane{min-height:0;overflow:auto;overscroll-behavior:contain}
+  .collaboration-pane > section{min-height:100%;box-sizing:border-box}
+  .collaboration-hero{align-content:center}
+  .collaboration-role-carousel{position:relative;margin:12px 0 6px}
+  .collaboration-roles{list-style:none;padding:0;margin:0}
+  .collaboration-roles h3{display:grid;place-items:center;min-height:44px;margin:0 48px 8px;text-align:center}
+  .collaboration-roles li{padding:14px;border-radius:14px;background:color-mix(in srgb,var(--role-color) 12%,white)}
+  .collaboration-roles li[hidden]{display:none}
+  .collaboration-pay{margin:8px 0}
+  .collaboration-amount{font-size:clamp(1rem,3vw,1.35rem)}
+  .collaboration-role-link{color:var(--accent)}
+  .collaboration-role-nav{position:absolute;inset:14px 14px auto;display:flex;justify-content:space-between;pointer-events:none}
+  .collaboration-role-nav button{pointer-events:auto;display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:1px solid var(--line);border-radius:50%;background:#fff;color:var(--accent);font-size:26px;line-height:1;direction:ltr}
+  .collaboration-role-count{text-align:center;font-size:.85rem}
+  .collaboration-role-nav button:disabled{opacity:.5}
+  .collaboration-bonus strong{color:var(--accent)}
+  .collaboration-terms-sheet{position:fixed;inset:auto 0 0;margin:0 auto;box-sizing:border-box;width:min(100%,680px);max-width:none;max-height:85dvh;overflow:auto;overscroll-behavior:contain;padding:24px 24px calc(24px + env(safe-area-inset-bottom));border:1px solid var(--line);border-radius:22px 22px 0 0;background:var(--paper);color:var(--ink)}
+  .collaboration-terms-sheet::backdrop{background:#201d2270}
+  .collaboration-terms-sheet header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+  .collaboration-terms-sheet ol{list-style:none;padding:0;margin:20px 0}
+  .collaboration-terms-sheet li{padding:12px 0;border-top:1px solid var(--line)}
+  .collaboration-terms-sheet li strong{display:block;margin-bottom:4px}
+  .collaboration-terms-sheet label{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:16px}
+  .collaboration-terms-sheet input{accent-color:var(--accent)}
+  @media(prefers-reduced-motion:no-preference){.collaboration-terms-sheet:popover-open{animation:collaboration-terms-in .24s ease-out}@keyframes collaboration-terms-in{from{transform:translateY(100%)}to{transform:translateY(0)}}}
+  .collaboration-calculator{padding-block:12px}
   .collaboration-calculator > p{margin-bottom:16px}
-  @media(max-width:530px){.collaboration-hero{grid-template-columns:minmax(0,1fr)}.collaboration-hero img{width:100%;max-width:210px;justify-self:start}}
+  @media(max-width:530px){.collaboration-hero{grid-template-columns:minmax(0,1fr)}.collaboration-hero img{display:none}}
   </style>
-  <div class="team-collaboration">
-    <section class="collaboration-hero">
+  <div class="team-collaboration collaboration-wizard">
+    <header><span class="collaboration-step-count" data-collaboration-count>مرحلهٔ ۱ از ۴</span><progress aria-label="پیشرفت مراحل همکاری" max="4" value="1"></progress></header>
+    <div class="collaboration-pane">
+    <section class="collaboration-hero" data-collaboration-step>
       <div><p>مدل همکاری توی روماوا</p>
-      <h1>توی کاری که می‌سازی،<br><span>سهم داری.</span></h1>
+      <h1 tabindex="-1">توی کاری که می‌کنی،<br><span>سهم داری.</span></h1>
       <p>هر پروژه یه سهم اجرایی داره. هر کاری رو که به عهده می‌گیری و تحویل می‌دی، سهم همون کار رو می‌گیری.</p>
-      <a class="collaboration-cta" href="#project-calculator">سهمم رو حساب کنم ↓</a></div>
+      </div>
       <img src="/blackhorse?view=brandbook&amp;asset=romava-rider-seated-v2.png" alt="" width="280" height="280">
     </section>
-    <section class="collaboration-section" aria-labelledby="collaboration-share">
-      <h2 id="collaboration-share">اندر حکایت نقش‌ها در روماوا</h2>
-      <p>اگه همهٔ کارهای یه نقش رو انجام بدی، سهم کامل کارهای اون نقش رو می‌گیری. اگه چندتا کار رو برداری، ماشین‌حساب سهمشون رو با هم جمع می‌کنه. بسته به سطح و مسئولیتی که می‌گیری، کارهایی که به عهده‌ته می‌تونه فرق کنه.</p>
-      <ul class="collaboration-roles">${roleExamples()}</ul>
-      <p class="collaboration-note">این‌ها نمونه‌ان، با دلار ۳۰۰ هزار تومنی. مبلغ واقعی به پروژه، نرخ دلار و کارهایی که انجام می‌دی بستگی داره. گزارش سیستمی توی سهم قابل‌انتخاب آچار فرانسه حساب نشده. حواس‌جمع پروژه و جذب طبق مسئولیتی که بهت سپرده می‌شه حساب می‌شن.</p>
+    <section class="collaboration-section" data-collaboration-step hidden aria-labelledby="collaboration-share">
+      <h2 id="collaboration-share" tabindex="-1">اندر حکایت نقش‌ها در روماوا</h2>
+      <div class="collaboration-role-carousel">
+        <ul class="collaboration-roles">${roleExamples(onboarding)}</ul>
+        <div class="collaboration-role-nav" role="group" aria-label="ورق زدن نقش‌ها">
+          <button type="button" data-role-prev aria-label="نقش قبلی">›</button>
+          <button type="button" data-role-next aria-label="نقش بعدی">‹</button>
+        </div>
+      </div>
+      <p class="collaboration-role-count" data-role-count aria-live="polite"></p>
+      <p class="collaboration-bonus">اگه از هدف <strong>KPI</strong> نقشت جلو بزنی، در کنار سهم اجرایی پروژه پاداش هم می‌گیری.</p>
     </section>
-    <section class="collaboration-section collaboration-bonus" aria-labelledby="collaboration-bonus">
-      <h2 id="collaboration-bonus">از هدف جلو بزنی، پاداش هم داری.</h2>
-      <p>تیم با <strong>OKR</strong> مشخص می‌کنه می‌خوایم به چه نتیجه‌ای برسیم. برای نقش تو هم یه <strong>KPI</strong> داریم تا معلوم باشه پیشرفت رو با چی می‌سنجیم. اگه از هدفی که برای نقش تو گذاشتیم جلو بزنی، در کنار سهم اجرایی پروژه پاداش هم می‌گیری.</p>
+    <section class="collaboration-section" data-collaboration-step hidden aria-labelledby="collaboration-terms-prompt">
+      <h2 id="collaboration-terms-prompt" tabindex="-1">شرایط همکاری رو بخون</h2>
+      <button type="button" popovertarget="collaboration-terms-sheet">مشاهدهٔ شرایط همکاری</button>
+      <section id="collaboration-terms-sheet" class="collaboration-terms-sheet" popover role="dialog" aria-labelledby="collaboration-terms">
+        <header>
+          <h2 id="collaboration-terms">شرایط همکاری</h2>
+          <button type="button" popovertarget="collaboration-terms-sheet" popovertargetaction="hide" aria-label="بستن">×</button>
+        </header>
+        <ol>
+          <li><strong>مادهٔ ۱. نوع و موضوع قرارداد</strong><p>نوع قرارداد «آموزش و همکاری» است. موضوع قرارداد، آموزش تولید محتوا و برندینگ از سوی کارفرما و انجام فعالیت‌های محوله در زمینهٔ تولید محتوا از سوی همکار، از جمله تدوین، تصویربرداری یا سایر وظایف مورد توافق است.</p></li>
+          <li><strong>مادهٔ ۲. اطلاع پیش از خاتمهٔ همکاری</strong><p>پایان همکاری تابع قرارداد و مقررات لازم‌الاجراست. در موارد خاتمه با توافق طرفین، بازه‌ای دست‌کم دوهفته‌ای برای اطلاع‌رسانی و تحویل کار در نظر گرفته می‌شود.</p></li>
+          <li><strong>مادهٔ ۳. تحویل فایل‌ها</strong><p>همکار باید در همین بازهٔ دو هفته‌ای، فایل‌های مربوط به پروژه‌های تحت مسئولیت خود را به روماوا تحویل دهد. فایل‌های نهایی، نسخه‌های کاری و پیش‌نویس‌های لازم برای ادامهٔ کار باید مرتب و همراه با توضیح وضعیتشان تحویل داده شوند.</p></li>
+          <li><strong>مادهٔ ۴. تحویل کار و آموزش روال به همکار جایگزین</strong><p>پیش از پایان همکاری، همکار باید وضعیت کارهای در جریان، موارد باقی‌مانده و قدم‌های بعدی را به همکار جایگزین منتقل کند و روال انجام کار را به او آموزش دهد تا بتواند مسئولیت را به عهده بگیرد.</p></li>
+          <li><strong>مادهٔ ۵. محرمانگی</strong><p>در طول همکاری و پس از پایان آن، همکار باید مفاد توافق‌نامهٔ محرمانگی (NDA) را رعایت کند. نگهداری، استفاده و به‌اشتراک‌گذاری اطلاعات و فایل‌های محرمانهٔ روماوا و مشتریان تابع مفاد همان توافق‌نامه است.</p></li>
+          <li><strong>مادهٔ ۶. مبنا و زمان پرداخت سهم پروژه‌ای</strong><p>سهم پروژه‌ای بر اساس مبنای توافق‌شده در قرارداد، پس از انجام وظایف همان ماه محاسبه و پرداخت می‌شود.</p></li>
+        </ol>
+        <label><input type="checkbox" data-collaboration-read> خوندم</label>
+      </section>
     </section>
-    <section class="collaboration-section collaboration-calculator" aria-labelledby="collaboration-calculation">
-      <h2 id="collaboration-calculation">حالا سهم خودت رو حساب کن.</h2>
-      <p>طرحت یا مبلغ دلخواه رو وارد کن، نرخ دلار رو بزن و کارهایی که انجام می‌دی تیک بزن.</p>
-      ${projectCalculator(plans, true)}
+    <section class="collaboration-section collaboration-calculator" data-collaboration-step hidden aria-labelledby="collaboration-calculation">
+      <h2 id="collaboration-calculation" tabindex="-1">حالا سهم خودت رو حساب کن.</h2>
+      ${projectCalculator(plans, true, settings)}
     </section>
+    </div>
+    <footer class="collaboration-step-actions">
+      <button type="button" data-collaboration-prev disabled>قبلی →</button>
+      <button type="button" data-collaboration-next>ادامه ←</button>
+    </footer>
   </div><script src="/collaboration-roles.js" defer></script>`;
 }
 

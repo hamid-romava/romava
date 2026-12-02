@@ -1,7 +1,8 @@
+import { defaultCalculatorSettings, type CalculatorSettings } from "./pricing-store";
 import { dashboardVersion } from "./dashboard-navigation";
 import type { pricedPlans } from "./pricing-plans";
 
-export function projectCalculator(plans: ReturnType<typeof pricedPlans>, personalOnly = false) {
+export function projectCalculator(plans: ReturnType<typeof pricedPlans>, personalOnly = false, settings: CalculatorSettings = defaultCalculatorSettings) {
   const format = new Intl.NumberFormat("fa-IR");
   return `<style>
 .project-calculator label{display:block;margin-bottom:6px;font-weight:700}
@@ -58,17 +59,42 @@ export function projectCalculator(plans: ReturnType<typeof pricedPlans>, persona
 .project-month-totals div{padding:12px;background:#f5f6f8;border-radius:10px}
 .project-month-totals div:last-child{background:#e9efe9}
 .project-month-totals dd{margin:0;font-weight:700;font-size:1.1rem}
-</style><main class="project-calculator" id="project-calculator">
-  <div class="project-month-view"><button type="button" data-project-view aria-controls="project-month-editor" aria-expanded="true" disabled>فقط نتیجه</button></div>
+[data-calculator-stage]:not([data-calculator-stage="settings"]) [data-project-settings],
+[data-calculator-stage="settings"] [data-project-tabs],
+[data-calculator-stage="settings"] [data-project-list],
+[data-calculator-stage="result"] [data-project-list],
+[data-calculator-stage="amount"] [data-field="project-results"],
+[data-calculator-stage="roles"] [data-project-amount-step],
+[data-calculator-stage]:not([data-calculator-stage="result"]) [data-project-summary],
+[data-calculator-stage]:not([data-calculator-stage="result"]) [data-project-add],
+[data-calculator-stage] [data-field="project-personal"]{display:none}
+[data-calculator-stage]:not([data-calculator-stage="settings"]) [data-project-start],
+[data-calculator-stage] .project-month-view,
+[data-calculator-stage] [data-project-add],
+[data-calculator-stage] .project-month-entry-header{display:none}
+[data-calculator-stage] .card,[data-calculator-stage] .project-month-entry{margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+[data-calculator-stage] .project-month-tabs{position:sticky;top:0;z-index:2;background:#fff;margin:0 0 12px;padding:4px 0}
+[data-calculator-stage] .project-month-tabs button{padding:5px 12px}
+[data-calculator-stage] .project-role-grid{grid-template-columns:minmax(0,1fr);gap:0}
+[data-calculator-stage] .project-role-grid :is(details,.project-direct-role){border:0;border-radius:0;border-bottom:1px solid #e3e6ec}
+[data-calculator-stage] .project-role-grid label{min-height:28px;padding-block:0}
+[data-calculator-stage] .project-role-grid summary{padding-block:3px}
+[data-calculator-stage] .project-role-group .project-role-select{inset-block-start:7px}
+[data-calculator-stage] .project-role-instructions{margin-bottom:6px}
+[data-calculator-stage] .project-month-totals{gap:6px;margin-top:8px}
+[data-calculator-stage] .project-month-totals div{padding:6px 10px}
+</style><main class="project-calculator" id="project-calculator"${personalOnly ? ' data-calculator-stage="settings"' : ""}>
+  <div class="project-month-view"${personalOnly ? " hidden" : ""}><button type="button" data-project-view aria-controls="project-month-editor" aria-expanded="true" disabled>فقط نتیجه</button></div>
+  ${personalOnly ? '<p data-project-start>یه پروژه اضافه کن و کارهایی رو که انجام دادی انتخاب کن.</p>' : ""}
   <div id="project-month-editor">
-    <section class="card" aria-label="تنظیمات ماه"><div class="project-fields">
+    <section class="card" aria-label="تنظیمات ماه" data-project-settings hidden><div class="project-fields">
         <div><label for="project-exchange">قیمت یک دلار (هزار تومان)</label>
-          <input id="project-exchange" type="text" inputmode="decimal" autocomplete="off" value="۳۰۰" aria-describedby="project-exchange-error">
+          <input id="project-exchange" type="text" inputmode="decimal" autocomplete="off" value="${settings.dollarToman / 1000}" aria-describedby="project-exchange-error">
           <p id="project-exchange-error" role="alert" hidden>قیمت دلار باید یه عدد معتبر و بزرگ‌تر از صفر باشه.</p>
         </div>
       <div>
       <label for="project-month-expense">هزینهٔ ماهانه (میلیون تومان)</label>
-      <input id="project-month-expense" type="text" inputmode="decimal" autocomplete="off" value="۰" aria-describedby="${personalOnly ? "project-month-error" : "project-month-help project-month-error"}">
+      <input id="project-month-expense" type="text" inputmode="decimal" autocomplete="off" value="${settings.monthlyExpenseToman / 1_000_000}" aria-describedby="${personalOnly ? "project-month-error" : "project-month-help project-month-error"}">
       ${personalOnly ? "" : `<p id="project-month-help">سهمت از هزینه با همون نسبتی حساب می‌شه که از مجموع مبلغ پروژه‌های ماه سهم داری.</p>`}
       <p id="project-month-error" role="alert" hidden>هزینهٔ ماهانه رو به‌صورت عدد نامنفی وارد کن.</p>
       </div>
@@ -78,19 +104,20 @@ export function projectCalculator(plans: ReturnType<typeof pricedPlans>, persona
     </nav>
     <div data-project-list></div>
   </div>
-  <section class="card" aria-labelledby="project-month-title">
+  <section class="card" aria-labelledby="project-month-title" data-project-summary>
     <h2 id="project-month-title">جمع ماه و خالص دریافتی</h2>
     <p data-project-month-status role="status"></p>
     <dl class="project-month-totals" data-project-month-totals aria-live="polite" hidden>
       ${personalOnly ? "" : `<div><dt>مجموع مبلغ پروژه‌ها</dt><dd data-month-value="projectTotal"></dd></div>`}
       <div><dt>سهمت از پروژه‌ها</dt><dd data-month-value="gross"></dd></div>
+      <div><dt>سهم از هزینه</dt><dd data-month-value="expenseShare"></dd></div>
       <div data-project-net><dt>خالص دریافتی</dt><dd data-month-value="net"></dd></div>
     </dl>
   </section>
   <template data-project-template>
     <article class="project-month-entry">
       <div class="project-month-entry-header"><h2 data-project-heading></h2></div>
-  <section class="card">
+  <section class="card" data-project-amount-step>
     <div class="project-fields">
       <div><label for="project-plan">انتخاب طرح</label>
         <select id="project-plan" data-field="project-plan">
