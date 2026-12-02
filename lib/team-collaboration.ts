@@ -1,3 +1,4 @@
+import { dashboardBackIcon } from "./dashboard-navigation";
 import type { CalculatorSettings } from "./pricing-store";
 import { calculateProjectShares } from "../public/project-shares.mjs";
 import { projectCalculator } from "./project-calculator";
@@ -63,10 +64,12 @@ export function teamCollaboration(plans: Parameters<typeof projectCalculator>[0]
   .collaboration-section > p{max-width:70ch}
   .collaboration-wizard{height:min(640px,calc(100dvh - 160px));min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;border:1px solid var(--line);border-radius:24px;background:#fff}
   .collaboration-wizard > header,.collaboration-step-actions{padding:10px clamp(12px,4vw,28px);margin:0}
-  .collaboration-wizard > header{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;border-bottom:1px solid var(--line)}
+  .collaboration-wizard > header{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
   .collaboration-wizard > header .collaboration-step-count{white-space:nowrap;margin:0}
   .collaboration-wizard progress{display:block;width:100%;height:6px;accent-color:var(--accent)}
-  .collaboration-step-actions{justify-content:space-between;border-top:1px solid var(--line)}
+  .collaboration-back{display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--accent)}
+  .collaboration-back:disabled{visibility:hidden}
+  .collaboration-step-actions{justify-content:flex-end;border-top:1px solid var(--line)}
   .collaboration-pane{min-height:0;overflow:auto;overscroll-behavior:contain}
   .collaboration-pane > section{min-height:100%;box-sizing:border-box}
   .collaboration-hero{align-content:center}
@@ -97,7 +100,7 @@ export function teamCollaboration(plans: Parameters<typeof projectCalculator>[0]
   @media(max-width:530px){.collaboration-hero{grid-template-columns:minmax(0,1fr)}.collaboration-hero img{display:none}}
   </style>
   <div class="team-collaboration collaboration-wizard">
-    <header><span class="collaboration-step-count" data-collaboration-count>مرحلهٔ ۱ از ۴</span><progress aria-label="پیشرفت مراحل همکاری" max="4" value="1"></progress></header>
+    <header><span class="collaboration-step-count" data-collaboration-count>مرحلهٔ ۱ از ۴</span><progress aria-label="پیشرفت مراحل همکاری" max="4" value="1"></progress><button class="collaboration-back" type="button" data-collaboration-prev aria-label="برگشت به مرحلهٔ قبل" disabled>${dashboardBackIcon}</button></header>
     <div class="collaboration-pane">
     <section class="collaboration-hero" data-collaboration-step>
       <div><p>مدل همکاری توی روماوا</p>
@@ -143,7 +146,6 @@ export function teamCollaboration(plans: Parameters<typeof projectCalculator>[0]
     </section>
     </div>
     <footer class="collaboration-step-actions">
-      <button type="button" data-collaboration-prev disabled>قبلی →</button>
       <button type="button" data-collaboration-next>ادامه ←</button>
     </footer>
   </div><script src="/collaboration-roles.js" defer></script>`;
@@ -154,7 +156,7 @@ export function teamCollaborationRole(slug: string) {
   if (!entry) return null;
   const [name, role] = entry;
   return `<main class="card" aria-labelledby="team-role-title">
-    <a href="/blackhorse?view=collaboration#collaboration-share">برگشت به نقش‌ها →</a>
+    <a class="app-button" style="float:left" href="/blackhorse?view=collaboration#collaboration-share" aria-label="برگشت به نقش‌ها">${dashboardBackIcon}</a>
     <h1 id="team-role-title">${role.title ?? name}</h1>
     <p>${role.description}</p>
   </main>`;

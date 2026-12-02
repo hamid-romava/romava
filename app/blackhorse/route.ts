@@ -6,7 +6,7 @@ import { dashboardOnboarding, requireOnboarding } from "../../lib/onboarding";
 import { feedbackKinds, isFeedbackKind } from "../../lib/feedback-types";
 import { calculatorSettingsFromForm, getPricing, getStudioPricing, pricingFromForm, savePricing } from "../../lib/pricing-store";
 import { pricedPlans } from "../../lib/pricing-plans";
-import { dashboardLogo, teamNavigationLayout } from "../../lib/dashboard-navigation";
+import { dashboardBackIcon, dashboardLogo, teamNavigationLayout } from "../../lib/dashboard-navigation";
 import type { MongoClient } from "mongodb";
 import { bookingLines } from "@/lib/meeting-booking";
 import { hash, htmlHeaders } from "@/lib/report-auth";
@@ -266,7 +266,7 @@ export async function GET(request: Request) {
   }
   if (view === "onboarding-options") {
     const csrf = hash(readCookie(request, "romava_team_session") + ":team-onboarding");
-    return new Response(page(`<main class="card"><a href="/blackhorse">برگشت به داشبورد</a><h1>آنبوردینگ تیم</h1>
+    return new Response(page(`<main class="card"><a href="/blackhorse" aria-label="برگشت به داشبورد" style="float:left">${dashboardBackIcon}</a><h1>آنبوردینگ تیم</h1>
       ${url.searchParams.has("saved") ? '<p role="status">آنبوردینگ برای ورود بعدی ریست شد.</p>' : ""}
       <form method="post" action="/blackhorse"><input type="hidden" name="csrf" value="${csrf}">
       <button name="action" value="team-onboarding-replay">مرور دوبارهٔ آنبوردینگ</button>
@@ -275,7 +275,7 @@ export async function GET(request: Request) {
   if (view === "team-members" && role === "manager") {
     const csrf = hash(readCookie(request, "romava_team_session") + ":team-member-create");
     const percentField = '<label>درصد از سهم روماوا<input name="romava-percent" type="number" min="0" max="100" step="0.01" value="0" required></label>';
-    return new Response(page(`<main class="card"><a href="/blackhorse">برگشت به داشبورد</a><h1>حساب‌های تیم</h1>
+    return new Response(page(`<main class="card"><a href="/blackhorse" aria-label="برگشت به داشبورد" style="float:left">${dashboardBackIcon}</a><h1>حساب‌های تیم</h1>
       ${url.searchParams.has("saved") ? '<p role="status">حساب ذخیره شد.</p>' : url.searchParams.has("invalid") ? '<p role="alert">اطلاعات رو چک کن. ممکنه این نام قبلاً ثبت شده باشه.</p>' : ""}
       <form method="post" action="/blackhorse"><input type="hidden" name="csrf" value="${csrf}">
       <label>اسم و فامیل<input name="member-name" maxlength="100" required></label>

@@ -1,3 +1,4 @@
+import { dashboardBackIcon } from "./dashboard-navigation";
 import { teamCollaboration } from "./team-collaboration";
 import { getStudioPricing } from "./pricing-store";
 import { pricedPlans } from "./pricing-plans";
@@ -58,6 +59,8 @@ function screen(step: SetupStep, index: number, total: number, action: string, c
   *{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#edf2ff,#fafbfe 65%);color:#26324a;font:16px/1.9 Yekan,sans-serif}
   body>main{width:min(100%,570px);min-height:100svh;margin:auto;padding:36px 24px;display:grid;align-content:center}
   h1{font-size:clamp(24px,6vw,34px);margin:0}p{color:#526078}a{color:#234fea}
+  .setup-back{position:absolute;inset-inline-end:0;top:0;display:grid;place-items:center;width:44px;height:44px;background:#fff;border:1px solid #dce3ef;border-radius:12px}
+  body>main>header{position:relative}
   header{text-align:center;margin-bottom:16px}header img{width:102px}header small{display:block;color:#526078;margin-top:14px}
   details,form{background:white;border:1px solid #dce3ef;border-radius:16px;padding:16px;margin-top:14px}
   summary{cursor:pointer;color:#234fea}h2,h3,h4{margin-bottom:4px}
@@ -77,7 +80,7 @@ function screen(step: SetupStep, index: number, total: number, action: string, c
   .setup-culture iframe{width:100%;height:100%;border:0}
   @media(prefers-reduced-motion:no-preference){.setup-culture[open]{animation:culture-up .25s ease-out}@keyframes culture-up{from{transform:translateY(100%)}}}
   :focus-visible{outline:2px solid #2855f5;outline-offset:3px}
-  </style></head><body><main${step.collaboration ? ' class="setup-collaboration"' : ""}><header><img src="/brand/romava-logo-focus.svg" alt="روماوا">${backTo ? "" : `<small>${fa.format(index+1)} از ${fa.format(total)}</small>`}<h1>${step.title}</h1><p>${step.text}</p></header>
+  </style></head><body><main${step.collaboration ? ' class="setup-collaboration"' : ""}><header>${backTo ? `<a class="setup-back" href="${backTo}" aria-label="بازگشت به داشبورد">${dashboardBackIcon}</a>` : ""}<img src="/brand/romava-logo-focus.svg" alt="روماوا">${backTo ? "" : `<small>${fa.format(index+1)} از ${fa.format(total)}</small>`}<h1>${step.title}</h1><p>${step.text}</p></header>
   ${step.details ? `<details><summary>${step.title} رو بخون</summary>${step.details}</details>` : ""}
   ${step.culture || step.brandbook ? `<button type="button" id="open-culture" aria-haspopup="dialog">باز کردن ${step.brandbook ? "برندبوک" : "فرهنگ‌نامه"}</button>
     <dialog class="setup-culture" id="setup-culture" data-reader-url="${step.brandbook ? "/blackhorse?view=brandbook" : "/culture"}" aria-labelledby="setup-culture-title">
@@ -86,7 +89,7 @@ function screen(step: SetupStep, index: number, total: number, action: string, c
       <footer><button type="button" data-culture-continue${step.culture ? " disabled" : ""}>خوندم، ادامه</button></footer>
     </dialog>` : ""}
   ${collaboration}
-  <form id="setup-form"${passwordForm ? ' class="password-form"' : ""} method="post" action="${action.replaceAll("&","&amp;")}"><input type="hidden" name="csrf" value="${csrf}"><input type="hidden" name="step" value="${index}">${error ? `<p role="alert" class="setup-error">${error}</p>` : ""}${fields}<button${!passwordForm ? " disabled" : ""}>${backTo ? "ذخیرهٔ رمز جدید" : index+1 === total ? "ورود به داشبورد" : "ادامه"}</button></form>${backTo ? `<a href="${backTo}">بازگشت به داشبورد</a>` : ""}
+  <form id="setup-form"${passwordForm ? ' class="password-form"' : ""} method="post" action="${action.replaceAll("&","&amp;")}"><input type="hidden" name="csrf" value="${csrf}"><input type="hidden" name="step" value="${index}">${error ? `<p role="alert" class="setup-error">${error}</p>` : ""}${fields}<button${!passwordForm ? " disabled" : ""}>${backTo ? "ذخیرهٔ رمز جدید" : index+1 === total ? "ورود به داشبورد" : "ادامه"}</button></form>
   ${showInstall ? `<details id="dashboard-install" hidden><summary>نصب اپ روماوا</summary><button type="button" hidden>نصب اپ</button><p>از منوی مرورگر، گزینهٔ نصب برنامه یا افزودن به صفحهٔ اصلی رو انتخاب کن.</p></details>` : ""}
   </main><script src="/dashboard-onboarding.js" defer></script></body></html>`, { status: error ? 400 : 200, headers: htmlHeaders });
 }
