@@ -57,6 +57,7 @@ export function projectCalculator(plans: ReturnType<typeof pricedPlans>, persona
 #project-month-editor[hidden],[data-project-month-totals][hidden],.project-month-entry[hidden],.project-month-entry-footer button[hidden]{display:none}
 .project-month-totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:12px;margin:16px 0 0}
 .project-month-totals div{padding:12px;background:#f5f6f8;border-radius:10px}
+.project-month-totals :is([data-project-breakdown], [data-project-gross]){background:#edf3ff}
 .project-month-totals [data-project-expense]{background:#f9eeee}
 .project-month-totals div:last-child{background:#e9efe9}
 .project-calculator .project-bonus-note{margin-top:12px}
@@ -112,7 +113,7 @@ export function projectCalculator(plans: ReturnType<typeof pricedPlans>, persona
     <p data-project-month-status role="status"></p>
     <dl class="project-month-totals" data-project-month-totals aria-live="polite" hidden>
       ${personalOnly ? "" : `<div><dt>مجموع مبلغ پروژه‌ها</dt><dd data-month-value="projectTotal"></dd></div>`}
-      <div><dt>سهمت از پروژه‌ها</dt><dd data-month-value="gross"></dd></div>
+      <div data-project-gross><dt>سهمت از پروژه‌ها</dt><dd data-month-value="gross"></dd></div>
       <div data-project-expense><dt>سهم از هزینه (اجاره و …)</dt><dd data-month-value="expenseShare"></dd></div>
       <div data-project-net><dt>خالص دریافتی</dt><dd data-month-value="net"></dd></div>
     </dl>

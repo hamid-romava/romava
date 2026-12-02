@@ -1,3 +1,4 @@
+import { cultureAddendumCards } from "../../lib/team-culture-content";
 import { dashboardSetup, teamMemberRoles } from "../../lib/dashboard-password";
 import { teamCollaboration, teamCollaborationRole } from "../../lib/team-collaboration";
 import { teamBrandbook, teamBrandbookArchive, teamBrandbookAsset } from "../../lib/team-brandbook";
@@ -230,8 +231,7 @@ async function cultureAddendum(request: Request) {
       <div class="culture-sheet-bar"><strong id="culture-sheet-title">فرهنگ‌نامه</strong><form method="dialog"><button class="app-button" type="submit" aria-label="بستن فرهنگ‌نامه" autofocus>×</button></form></div>
       <iframe id="culture-frame" title="فرهنگ‌نامه روماوا"></iframe>
     </dialog><script src="/team-culture-sheet.js" defer></script>
-    <article class="card"><h2>رازدار زره‌پوش</h2>
-    <p>یه سری چیزها رازهای بین خودمونه و واسشون زره می‌پوشیم. هر چیزی که توی سایت روماوا منتشر نشده بین خودمون می‌مونه. مثلاً قیمت طرح‌ها، مدل کار کردنمون و استراتژی‌های فصلی و ماهانه.</p></article>`, "culture-addendum"), { headers: { ...headers, "Content-Security-Policy": headers["Content-Security-Policy"] + "; frame-src 'self'" } });
+    ${cultureAddendumCards}`, "culture-addendum"), { headers: { ...headers, "Content-Security-Policy": headers["Content-Security-Policy"] + "; frame-src 'self'" } });
 }
 
 export async function GET(request: Request) {
