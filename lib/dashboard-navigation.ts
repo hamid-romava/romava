@@ -105,7 +105,7 @@ export function clientTabSpotlight(home: string, target: "monthly" | "preparatio
 }
 export const dashboardBackIcon = icon("back");
 const back = (href: string, label: string) =>`<a class="app-button app-back" href="${href}" aria-label="${label}">${dashboardBackIcon}</a>`;
-export const dashboardVersion = "1.25";
+export const dashboardVersion = "1.26";
 const dashboardVersionLabel = `<p class="dashboard-version">نسخهٔ داشبورد <bdi dir="ltr">${dashboardVersion}</bdi></p>`;
 
 export function clientNavigation(html: string, token: string, current: string) {

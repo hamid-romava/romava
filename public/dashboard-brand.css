@@ -204,3 +204,50 @@ body.team-panel .member-table thead th {
   font-weight: 600;
   color: var(--brand-muted);
 }
+
+/* Paper and ink for reading; translucent controls sit above the page. */
+body.team-panel, body:has(.app-header .app-brand) {
+  --brand-line: #dedad3;
+  --brand-focus: #79372d;
+  background: radial-gradient(ellipse at 88% 0, #f2e9da 0, transparent 33rem), #f7f6f3;
+  color: #232a38;
+}
+body .app-header, body.team-panel .app-header {
+  padding: 10px 12px;
+  border: 1px solid #ffffffbd;
+  border-radius: 24px;
+  background: #faf8f1;
+  box-shadow: inset 0 -1px 0 #232a380c, 0 4px 16px #2b211c09;
+}
+body .app-tabs.app-tabs-floating, body.team-panel .app-tabs,
+body .app-header, body.team-panel .app-header {
+  -webkit-backdrop-filter: blur(20px) saturate(1.25);
+  backdrop-filter: blur(20px) saturate(1.25);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  body .app-header, body.team-panel .app-header,
+  body:not(.setup-spotlight) .app-tabs.app-tabs-floating, body.team-panel .app-tabs {
+    background: rgb(255 253 249 / .73);
+  }
+}
+body .app-header :is(.app-button,.team-menu-toggle),
+body.team-panel .app-header :is(.app-button,.team-menu-toggle) {
+  border: 0;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  background: transparent;
+  box-shadow: none;
+  color: #232a38;
+}
+body.team-panel .card {border:1px solid #e5e1da; border-radius:24px; box-shadow:0 6px 22px #2b211c05}
+body.team-panel .member-table thead th {background:#f6f3ee;color:#514b44}
+body:not(.setup-spotlight) .app-tabs a[aria-current] {background:#ece5da;color:#2b211c}
+@media(max-width:600px){
+  body .app-header img.dashboard-mark {display:none}
+  body .app-header {grid-template-columns:minmax(48px,1fr) minmax(0,2.8fr) minmax(48px,1fr)}
+  body .app-header :is(.app-title,h1) {font-size:16px}
+}
+@media(prefers-reduced-transparency:reduce){
+  body .app-header, body.team-panel .app-header,body:not(.setup-spotlight) .app-tabs.app-tabs-floating,body.team-panel .app-tabs {background:#faf8f4;backdrop-filter:none;-webkit-backdrop-filter:none}
+}

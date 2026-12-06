@@ -1,6 +1,8 @@
+import { readFileSync } from "node:fs";
+
 export const dashboardLogo = "/brandbook/assets/romava-logo-horizontal.svg";
 export const dashboardSymbol = "/brandbook/assets/romava-symbol.svg";
-export const dashboardBrandLink = '<link rel="stylesheet" href="/dashboard-brand.css">';
+const dashboardStyles = readFileSync("public/dashboard-brand.css", "utf8");
 
 const palette: Record<string, string> = {
   "#2855f5": "#0f1433", "#254fe9": "#0f1433", "#234fea": "#0f1433",
@@ -23,5 +25,5 @@ export function applyDashboardBrand(html: string) {
   )
     .replaceAll("/brand/romava-logo-focus.svg", dashboardLogo)
     .replaceAll("/brand/romava-symbol-focus.svg", dashboardSymbol)
-    .replace("</head>", dashboardBrandLink + "</head>");
+    .replace("</head>", () => "<style>" + dashboardStyles + "</style></head>");
 }
