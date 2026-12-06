@@ -3,16 +3,16 @@ import { reportSheet } from "../../../lib/report-sheet";
 import { reportOverview } from "../../../lib/report-trends";
 import { clientNavigation } from "../../../lib/dashboard-navigation";
 import { reportTemplate } from "@/lib/report-template";
-import { reportDisplayName, authenticated, hash, htmlHeaders, reportHeaders, reports, sessionCookie } from "@/lib/report-auth";
+import { reportDisplayName, authenticated, findReportByToken, hash, htmlHeaders, reportHeaders, sessionCookie } from "@/lib/report-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 type Context = { params: Promise<{ token: string }> };
 
-function findReport(token: string) {
+async function findReport(token: string) {
   if (!/^[a-f0-9]{48}$/.test(token)) return new Response("Not found", { status: 404, headers: reportHeaders });
   try {
-    const report = reports()[hash(token)];
+    const report = await findReportByToken(token);
     if (!report) return new Response("Not found", { status: 404, headers: reportHeaders });
     return report;
   } catch {
@@ -21,13 +21,19 @@ function findReport(token: string) {
 }
 export async function GET(request: Request, { params }: Context) {
   const { token } = await params;
-  const report = findReport(token);
+  const report = await findReport(token);
   if (report instanceof Response) return report;
   const authorized = await authenticated(request, report).catch(() => undefined);
   if (authorized === undefined) return new Response("Reports unavailable", { status: 503, headers: reportHeaders });
   if (!authorized) return new Response(null, { status: 303, headers: { ...reportHeaders, Location: "/admin" } });
   const setup = await requireOnboarding("client", "client:" + hash(report.token));
   if (setup) return setup;
+  if (report.managed) {
+    const path = `/r/${token}`;
+    const empty = reportTemplate.replace(/<main\b[^>]*>[\s\S]*?<\/main>/, '<main><h1>گزارش عملکرد</h1><p>هنوز گزارشی برای این حساب ثبت نشده.</p></main>')
+      .replace(/<script>[\s\S]*?<\/script>/, "").replace("__MONTH_PICKER__", "");
+    return new Response(clientNavigation(empty, token, path + "?view=monthly"), { headers: htmlHeaders });
+  }
   const months = Object.keys(report.months || {}).filter(key => /^[1-9]\d*$/.test(key)).sort((a, b) => Number(a) - Number(b));
   const query = new URL(request.url).searchParams;
   const embedded = query.get("sheet") === "1";
@@ -68,7 +74,7 @@ export async function GET(request: Request, { params }: Context) {
 
 export async function POST(request: Request, { params }: Context) {
   const { token } = await params;
-  const report = findReport(token);
+  const report = await findReport(token);
   if (report instanceof Response) return report;
   const authorized = await authenticated(request, report).catch(() => undefined);
   if (authorized === undefined) return new Response("Reports unavailable", { status: 503, headers: reportHeaders });

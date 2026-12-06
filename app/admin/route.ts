@@ -1,7 +1,7 @@
 import { recoverTestClient, resetTestOnboardingOnce } from "@/lib/dashboard-password";
 import { loginTemplate } from "@/lib/report-login";
 import { randomBytes } from "node:crypto";
-import { createSession, equal, reportLoginKey, reportAccountId, htmlHeaders, normalize, reportHeaders, reports, username } from "@/lib/report-auth";
+import { createSession, equal, findManagedReportByName, reportLoginKey, reportAccountId, htmlHeaders, normalize, reportHeaders, reports, username } from "@/lib/report-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,8 +28,9 @@ export async function POST(request: Request) {
   if (typeof name !== "string" || typeof password !== "string" || password.length > 256) return new Response(loginTemplate(storedCsrf, true), { status: 401, headers: htmlHeaders });
   try {
     const normalizedName = normalize(name);
-    for (const report of Object.values(reports())) {
-      if (normalizedName !== username(report)) continue;
+    const configured = Object.values(reports()).filter(report => normalizedName === username(report));
+    const managed = configured.length === 0 ? await findManagedReportByName(normalizedName) : undefined;
+    for (const report of managed ? [managed] : configured) {
       const key = await reportLoginKey(report, password) ?? (normalizedName === "کلاینت تست" ? await recoverTestClient(reportAccountId(report), password) : null);
       if (!key) continue;
       if (normalizedName === "کلاینت تست") await resetTestOnboardingOnce(reportAccountId(report));

@@ -81,6 +81,7 @@ body:has(.app-tabs):not(:has(.app-tabs-floating)){padding-bottom:calc(80px + env
 .app-drawer form,.team-menu form{margin-top:auto;padding-top:24px}
 .app-drawer .app-link,.team-menu .team-menu-links a{display:block;width:100%;padding:10px 14px;border:1px solid #dce2ef;border-radius:10px;background:white;color:inherit;text-align:right;text-decoration:none;font:inherit}
 .app-drawer .app-drawer-links,.team-menu .team-menu-links{display:flex;flex-direction:column;gap:10px;margin:20px 0}
+.team-menu-group{display:grid;gap:6px}.team-menu-group+.team-menu-group{border-top:1px solid #e1e6ef;padding-top:10px}.team-menu-group h2{font-size:13px;color:#526078;margin:0 0 2px}
 .app-drawer .history{margin:0}
 @media(prefers-reduced-motion:no-preference){.app-drawer:popover-open,.team-menu:popover-open{animation:dashboard-drawer-in .26s cubic-bezier(.2,.75,.25,1)}@keyframes dashboard-drawer-in{from{transform:translateX(100%)}to{transform:translateX(0)}}}
 
@@ -88,7 +89,7 @@ body:has(.app-tabs):not(:has(.app-tabs-floating)){padding-bottom:calc(80px + env
 const tabs = (items: Tab[], current: string, floating = false) =>`<nav class="app-tabs${floating ? " app-tabs-floating" : ""}" aria-label="منوی اصلی داشبورد">${items.map(([href,label,glyph])=>`<a href="${href}"${href===current?' aria-current="page"':''}>${icon(glyph)}<span>${label}</span></a>`).join('')}</nav>`;
 export const dashboardBackIcon = icon("back");
 const back = (href: string, label: string) =>`<a class="app-button app-back" href="${href}" aria-label="${label}">${dashboardBackIcon}</a>`;
-export const dashboardVersion = "1.22";
+export const dashboardVersion = "1.23";
 const dashboardVersionLabel = `<p class="dashboard-version">نسخهٔ داشبورد <bdi dir="ltr">${dashboardVersion}</bdi></p>`;
 
 export function clientNavigation(html: string, token: string, current: string) {
@@ -120,9 +121,29 @@ export function teamNavigationLayout(html: string, view: string, backToShoots: b
     ? [[team+'?view=shoots','چک‌لیست آفیش','shoot'],[team+'?view=qc','QC سایت','prep']]
     : [[team+'?view=requests','درخواست‌ها','inbox'],[team+'?view=analytics','آمار سایت','chart'],[team+'?view=shoots','چک‌لیست آفیش','shoot']];
   html=html.replace(/(<nav class="team-nav team-menu-links"[^>]*>)([\s\S]*?)<\/nav>/,(_all,open,links: string)=>{
-    const extraLinks = links.replace(/<a href="([^"]+)"[^>]*>[^<]*<\/a>/g, (link, href) =>
-      bottomTabs.some(([url]) => url === href) || (creator && !["culture-addendum","collaboration","brandbook","password"].some(view => href === team+"?view="+view)) ? "" : link);
-    return open + extraLinks + '<a href="/blackhorse?view=onboarding-options">آنبوردینگ</a>' + (creator ? "" : '<a href="/blackhorse?view=team-members">حساب‌های تیم</a>') + (creator ? "" : `<a href="/blackhorse?view=feedback"${active === "feedback" ? ' aria-current="page"' : ""}>بازخورد مشتری‌ها</a>`) + "</nav>";
+    const menuLinks = new Map<string, string>();
+    for (const [link, href] of Array.from(links.matchAll(/<a href="([^"]+)"[^>]*>[^<]*<\/a>/g))) {
+      if (!bottomTabs.some(([url]) => url === href)) menuLinks.set(href, link);
+    }
+    const linkTo = (view: string, label: string) => {
+      const href = team + "?view=" + view;
+      menuLinks.set(href, `<a href="${href}"${active === view ? ' aria-current="page"' : ""}>${label}</a>`);
+      return href;
+    };
+    const onboarding = linkTo("onboarding-options", "آنبوردینگ");
+    const groups = [
+      ["کلاینت‌ها", creator ? [] : [linkTo("client-accounts", "حساب‌های کلاینت‌ها"), team, linkTo("feedback", "بازخورد مشتری‌ها")]],
+      ["روماوا و تیم", [
+        ...(!creator ? [linkTo("team-members", "حساب‌های تیم")] : []),
+        team + "?view=collaboration", team + "?view=brandbook", team + "?view=culture-addendum",
+        onboarding, team + "?view=password",
+      ]],
+      ["استراتژی و تنظیمات", creator ? [] : [team + "?view=pricing", team + "?view=project-shares", team + "?view=qc"]],
+    ] as const;
+    return open + groups.map(([label, hrefs]) => {
+      const items = hrefs.map(href => menuLinks.get(href) ?? "").join("");
+      return items ? `<section class="team-menu-group" aria-label="${label}"><h2>${label}</h2>${items}</section>` : "";
+    }).join("") + "</nav>";
   });
   html=html.replace(/<header[^>]*>/,'<header class="app-header">')
     .replace(/<p><a href="\/blackhorse\?view=shoots">← برگشت به آفیش‌ها<\/a><\/p>/,'');

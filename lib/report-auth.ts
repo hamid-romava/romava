@@ -1,4 +1,4 @@
-import { dashboardPassword, verifyDashboardPassword } from "./dashboard-password";
+import { dashboardPassword, dashboardSetup, verifyDashboardPassword } from "./dashboard-password";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 export const reportHeaders = {
@@ -11,13 +11,14 @@ export const reportHeaders = {
 export const htmlHeaders = { ...reportHeaders, "Content-Type": "text/html; charset=utf-8" };
 export const lifetime = 8 * 60 * 60;
 export type ReportData = { name: string; [key: string]: unknown };
-export type Report = { token: string; passwordHash: string; data: ReportData; months?: Record<string, ReportData> };
+export type Report = { token: string; passwordHash: string; data: ReportData; months?: Record<string, ReportData>; managed?: boolean };
 export const hash = (value: string) => createHash("sha256").update(value).digest("hex");
 export const normalize = (value: string) => value.normalize("NFKC").replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/[\s\u200c]+/g, " ").trim().replace(/^دکتر\s+/, "");
 const correctClientName = (name: string) =>
   name.replace(/نوشین[\s\u200c]+رضا[\s\u200c]*خوانی/u, "نوشین رضاخانی");
 
 export function username(report: Report) {
+  if (report.managed) return report.data.name;
   const loginNames = JSON.parse(process.env.ROMAVA_REPORT_LOGIN_NAMES || "{}");
   const loginName = loginNames[hash(report.token)];
   const name = normalize(typeof loginName === "string" && loginName.trim() ? loginName : report.data.name);
@@ -51,9 +52,12 @@ export function reports(): Record<string, Report> {
 
 export async function authenticated(request: Request, report: Report) {
   const cookie = (request.headers.get("cookie") || "").split(";").map(part => part.trim()).find(part => part.startsWith(`${cookieName}=`))?.split("=").slice(1).join("=") || "";
-  const [expiry, mac] = cookie.split(".");
+  const [expiry, mac, token, ...extra] = cookie.split(".");
+  if (extra.length || (report.managed ? token !== report.token : token !== undefined)) return false;
   const now = Math.floor(Date.now() / 1000);
-  return /^\d{10}$/.test(expiry || "") && Number(expiry) > now && Number(expiry) <= now + lifetime && /^[a-f0-9]{64}$/.test(mac || "") && equal(mac, signature(report, expiry, (await dashboardPassword(reportAccountId(report)))?.sessionKey ?? report.passwordHash));
+  if (!/^\d{10}$/.test(expiry || "") || Number(expiry) <= now || Number(expiry) > now + lifetime || !/^[a-f0-9]{64}$/.test(mac || "")) return false;
+  const key = (await dashboardPassword(reportAccountId(report)))?.sessionKey ?? report.passwordHash;
+  return Boolean(key) && equal(mac, signature(report, expiry, key));
 }
 
 export function sessionCookie(request: Request, report: Report, value: string, maxAge: number) {
@@ -62,7 +66,7 @@ export function sessionCookie(request: Request, report: Report, value: string, m
 
 export function createSession(request: Request, report: Report, key = report.passwordHash) {
   const expiry = String(Math.floor(Date.now() / 1000) + lifetime);
-  return sessionCookie(request, report, `${expiry}.${signature(report, expiry, key)}`, lifetime);
+  return sessionCookie(request, report, `${expiry}.${signature(report, expiry, key)}${report.managed ? "." + report.token : ""}`, lifetime);
 }
 
 export function meetingCsrf(request: Request) {
@@ -73,7 +77,29 @@ export function meetingCsrf(request: Request) {
 
 export const reportAccountId = (report: Report) => "client:" + hash(report.token);
 
+type ManagedReportRecord = { clientLogin?: string; clientToken?: string };
+
+function managedReport(row: ManagedReportRecord | null): Report | undefined {
+  if (!row?.clientLogin || !row.clientToken) return;
+  return { token: row.clientToken, passwordHash: "", data: { name: row.clientLogin }, managed: true };
+}
+
+export async function findReportByToken(token: string) {
+  return reports()[hash(token)] ?? managedReport(await (await dashboardSetup()).findOne({ _id: "client:" + hash(token) }));
+}
+
+export async function findManagedReportByName(name: string) {
+  return managedReport(await (await dashboardSetup()).findOne({ clientLogin: name }));
+}
+
 export async function activeReport(request: Request) {
+  const cookie = (request.headers.get("cookie") ?? "").split(";").map(part => part.trim()).find(part => part.startsWith(`${cookieName}=`));
+  const token = cookie?.split(".")[2];
+  if (token) {
+    if (!/^[a-f0-9]{48}$/.test(token)) return;
+    const report = await findReportByToken(token);
+    return report?.managed && await authenticated(request, report) ? report : undefined;
+  }
   for (const report of Object.values(reports())) {
     if (await authenticated(request, report)) return report;
   }
@@ -82,5 +108,5 @@ export async function activeReport(request: Request) {
 export async function reportLoginKey(report: Report, password: string) {
   const credential = await dashboardPassword(reportAccountId(report));
   if (credential) return await verifyDashboardPassword(password, credential) ? credential.sessionKey : null;
-  return equal(hash(password), report.passwordHash) ? report.passwordHash : null;
+  return !report.managed && equal(hash(password), report.passwordHash) ? report.passwordHash : null;
 }

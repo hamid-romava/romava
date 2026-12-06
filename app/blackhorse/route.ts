@@ -37,7 +37,7 @@ function login(request: Request, error = "") {
 }
 const analyticsTestCookie = "romava_ga_test";
 
-async function teamNavigation(request: Request, active: "meetings" | "requests" | "analytics" | "qc" | "shoots" | "pricing" | "feedback" | "culture-addendum" | "project-shares" | "collaboration") {
+async function teamNavigation(request: Request, active: "meetings" | "requests" | "analytics" | "qc" | "shoots" | "pricing" | "feedback" | "culture-addendum" | "project-shares" | "collaboration" | "client-accounts") {
   return `<header>
     <div class="team-brand"${(await teamRole(request)) !== "manager" ? ' data-team-role="creator"' : ""}>
       <button type="button" class="team-menu-toggle" popovertarget="team-menu" aria-label="منوی پنل تیم">
@@ -70,6 +70,12 @@ async function teamNavigation(request: Request, active: "meetings" | "requests" 
     </nav>
   </div>`;
 }
+
+const accountTableStyles = `<style>
+        .member-table-wrap{overflow-x:auto}
+        .member-table{width:100%;border-collapse:collapse;text-align:right}
+        .member-table :is(th,td){padding:10px;vertical-align:top;border-bottom:1px solid #e1e6ef}
+</style>`;
 
 async function teamPricing(request: Request, status = 200, message = "") {
   const navigation = await teamNavigation(request, "pricing");
@@ -272,6 +278,30 @@ export async function GET(request: Request) {
       <button name="action" value="team-onboarding-replay">مرور دوبارهٔ آنبوردینگ</button>
       <button name="action" value="team-onboarding-reset">ریست برای ورود بعدی</button></form></main>`), { headers });
   }
+  if (view === "client-accounts" && role === "manager") {
+    const csrf = hash(readCookie(request, "romava_team_session") + ":client-account-create");
+    try {
+      const { listClientAccounts } = await import("../../lib/client-accounts");
+      const [clients, navigation] = await Promise.all([listClientAccounts(), teamNavigation(request, "client-accounts")]);
+      const rows = clients.map(client => `<tr><th scope="row">${escape(client.name)}</th><td>${client.managed ? "بدون گزارش" : "گزارش دارد"}</td></tr>`).join("");
+      return new Response(page(`${navigation}<main class="card"><a href="/blackhorse" aria-label="برگشت به داشبورد" style="float:left">${dashboardBackIcon}</a>
+        <h1>حساب‌های کلاینت‌ها</h1>
+        ${url.searchParams.has("saved") ? '<p role="status">حساب ساخته شد. کلاینت می‌تونه از صفحهٔ ورود وارد بشه.</p>' : url.searchParams.has("invalid") ? '<p role="alert">اسم و فامیل کامل و رمز موقت حداقل ۸ نویسه‌ای وارد کن. اسم باید تکراری نباشه.</p>' : ""}
+        <h2 id="existing-client-accounts">حساب‌های موجود</h2>
+        ${accountTableStyles}
+        ${rows ? `<div class="member-table-wrap"><table class="member-table" aria-labelledby="existing-client-accounts">
+          <thead><tr><th scope="col">اسم و فامیل</th><th scope="col">وضعیت گزارش</th></tr></thead>
+          <tbody>${rows}</tbody></table></div>` : "<p>هنوز حسابی برای کلاینت‌ها ثبت نشده.</p>"}
+        <h2>ساخت حساب جدید</h2>
+        <form method="post" action="/blackhorse"><input type="hidden" name="csrf" value="${csrf}">
+          <label>اسم و فامیل<input name="client-name" maxlength="100" required></label>
+          <label>رمز موقت<input name="temporary-password" type="password" autocomplete="new-password" minlength="8" maxlength="256" required></label>
+          <button name="action" value="client-account-create">ساخت حساب</button>
+        </form></main>`, "client-accounts"), { headers });
+    } catch {
+      return new Response(page('<main class="card"><p role="alert">فهرست حساب‌های کلاینت‌ها فعلاً در دسترس نیست.</p></main>'), { status: 503, headers });
+    }
+  }
   if (view === "team-members" && role === "manager") {
     const csrf = hash(readCookie(request, "romava_team_session") + ":team-member-create");
     const percentField = '<label>درصد از سهم روماوا<input name="romava-percent" type="number" min="0" max="100" step="0.01" value="0" required></label>';
@@ -296,10 +326,8 @@ export async function GET(request: Request) {
     return new Response(page(`<main class="card"><a href="/blackhorse" aria-label="برگشت به داشبورد" style="float:left">${dashboardBackIcon}</a><h1>حساب‌های تیم</h1>
       ${url.searchParams.has("deleted") ? '<p role="status">حساب حذف شد.</p>' : url.searchParams.has("not-found") ? '<p role="alert">حسابی با این اسم پیدا نشد.</p>' : url.searchParams.has("saved") ? '<p role="status">حساب ذخیره شد.</p>' : url.searchParams.has("invalid") ? '<p role="alert">اطلاعات رو چک کن. ممکنه این نام قبلاً ثبت شده باشه.</p>' : ""}
       <h2 id="active-team-accounts">حساب‌های فعال</h2>
+      ${accountTableStyles}
       <style>
-        .member-table-wrap{overflow-x:auto}
-        .member-table{width:100%;border-collapse:collapse;text-align:right}
-        .member-table :is(th,td){padding:10px;vertical-align:top;border-bottom:1px solid #e1e6ef}
         .member-table details form{min-width:170px;margin-top:8px}
         .member-table details label{display:flex;align-items:flex-start;gap:8px}
         .member-table details input[type=checkbox]{width:auto;margin:5px 0 0}
@@ -422,6 +450,17 @@ export async function POST(request: Request) {
     });
     const location = replay ? "/blackhorse?view=onboarding" : "/blackhorse?view=onboarding-options&saved=1";
     return new Response(null, { status: 303, headers: { ...headers, Location: location } });
+  }
+  if (action === "client-account-create") {
+    const csrf = hash(readCookie(request, "romava_team_session") + ":client-account-create");
+    if (roleForSetup !== "manager" || form.get("csrf") !== csrf) return new Response("Forbidden", { status: 403, headers });
+    try {
+      const { createClientAccount } = await import("../../lib/client-accounts");
+      const created = await createClientAccount(String(form.get("client-name") ?? ""), String(form.get("temporary-password") ?? ""));
+      return new Response(null, { status: 303, headers: { ...headers, Location: "/blackhorse?view=client-accounts&" + (created ? "saved=1" : "invalid=1") } });
+    } catch {
+      return new Response(page('<main class="card"><p role="alert">ذخیرهٔ حساب فعلاً ممکن نیست.</p><a href="/blackhorse?view=client-accounts">حساب‌های کلاینت‌ها</a></main>'), { status: 503, headers });
+    }
   }
   if (action === "team-member-delete") {
     const csrf = hash(readCookie(request, "romava_team_session") + ":team-member-create");
