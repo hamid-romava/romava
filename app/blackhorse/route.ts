@@ -56,7 +56,7 @@ async function teamNavigation(request: Request, active: "meetings" | "requests" 
       <button type="button" popovertarget="team-menu" popovertargetaction="hide" aria-label="بستن منو">×</button>
     </div>
     <nav class="team-nav team-menu-links" aria-label="بخش‌های پنل تیم">
-    <a href="/blackhorse"${active === "meetings" ? ' aria-current="page"' : ""}>پاسخ جلسات</a>
+    <a href="/blackhorse"${active === "meetings" ? ' aria-current="page"' : ""}>فیدبک ماهانه</a>
     <a href="/blackhorse?view=requests"${active === "requests" ? ' aria-current="page"' : ""}>درخواست‌های سایت</a>
     <a href="/blackhorse?view=analytics"${active === "analytics" ? ' aria-current="page"' : ""}>آمار سایت</a>
     <a href="/blackhorse?view=pricing"${active === "pricing" ? ' aria-current="page"' : ""}>قیمت طرح‌ها</a>
@@ -75,7 +75,11 @@ const accountTableStyles = `<style>
         .member-table-wrap{overflow-x:auto}
         .member-table{width:100%;border-collapse:collapse;text-align:right}
         .member-table :is(th,td){padding:10px;vertical-align:top;border-bottom:1px solid #e1e6ef}
-</style>`;
+        .member-table details form{min-width:170px;margin-top:8px}
+        .member-table details label{display:flex;align-items:flex-start;gap:8px}
+        .member-table details input[type=checkbox]{width:auto;margin:5px 0 0}
+        .member-table details button{margin-top:8px}
+      </style>`;
 
 async function teamPricing(request: Request, status = 200, message = "") {
   const navigation = await teamNavigation(request, "pricing");
@@ -160,7 +164,7 @@ async function websiteRequests(request: Request, url: URL) {
 }
 
 async function customerFeedback(request: Request, url: URL) {
-  const title = "بازخورد مشتری‌ها";
+  const title = "تیکت کلاینت‌ها";
   const navigation = await teamNavigation(request, "feedback");
   const heading = navigation.replace("</header>", () => `<h1>${title}</h1></header>`);
   const pageSize = 30;
@@ -178,10 +182,10 @@ async function customerFeedback(request: Request, url: URL) {
     }).join("");
     const previous = current > 1 ? `<a href="?view=feedback&amp;page=${current - 1}">صفحه قبل</a>` : "";
     const next = rows.length > pageSize ? `<a href="?view=feedback&amp;page=${current + 1}">صفحه بعد</a>` : "";
-    const paging = previous || next ? `<nav class="paging" aria-label="صفحه‌های بازخورد">${previous}${next}</nav>` : "";
-    return new Response(page(heading + (cards || '<p class="card">بازخوردی توی این صفحه نیست.</p>') + paging, "feedback"), { headers });
+    const paging = previous || next ? `<nav class="paging" aria-label="صفحه‌های تیکت">${previous}${next}</nav>` : "";
+    return new Response(page(heading + (cards || '<p class="card">تیکتی توی این صفحه نیست.</p>') + paging, "feedback"), { headers });
   } catch {
-    return new Response(page(heading + '<p class="notice" role="alert">دریافت بازخوردها فعلاً ممکن نیست. دوباره تلاش کن.</p>', "feedback"), { status: 503, headers });
+    return new Response(page(heading + '<p class="notice" role="alert">دریافت تیکت‌ها فعلاً ممکن نیست. دوباره تلاش کن.</p>', "feedback"), { status: 503, headers });
   }
 }
 
@@ -283,14 +287,23 @@ export async function GET(request: Request) {
     try {
       const { listClientAccounts } = await import("../../lib/client-accounts");
       const [clients, navigation] = await Promise.all([listClientAccounts(), teamNavigation(request, "client-accounts")]);
-      const rows = clients.map(client => `<tr><th scope="row">${escape(client.name)}</th><td>${client.managed ? "بدون گزارش" : "گزارش دارد"}</td></tr>`).join("");
+      const fields = (id: string) => `<input type="hidden" name="csrf" value="${csrf}"><input type="hidden" name="client-id" value="${escape(id)}">`;
+      const rows = clients.map(client => `<tr><th scope="row">${escape(client.name)}</th><td>${client.managed ? "بدون گزارش" : "گزارش دارد"}</td>
+        <td>${client.onboardingDone ? "تکمیل شده" : "تکمیل نشده"}</td>
+        <td><details><summary>تغییر رمز</summary><form method="post" action="/blackhorse">${fields(client.id)}
+          <label>رمز موقت جدید<input name="temporary-password" type="password" autocomplete="new-password" minlength="8" maxlength="256" required></label>
+          <button name="action" value="client-account-password">ذخیرهٔ رمز</button></form></details>
+        <details><summary>حذف حساب</summary><form method="post" action="/blackhorse">${fields(client.id)}
+          <label><input type="checkbox" name="confirm-delete" value="1" required>قطع دسترسی ${escape(client.name)} رو تأیید می‌کنم.</label>
+          <button name="action" value="client-account-delete">حذف حساب</button></form></details></td></tr>`).join("");
       return new Response(page(`${navigation}<main class="card"><a href="/blackhorse" aria-label="برگشت به داشبورد" style="float:left">${dashboardBackIcon}</a>
         <h1>حساب‌های کلاینت‌ها</h1>
         ${url.searchParams.has("saved") ? '<p role="status">حساب ساخته شد. کلاینت می‌تونه از صفحهٔ ورود وارد بشه.</p>' : url.searchParams.has("invalid") ? '<p role="alert">اسم و فامیل کامل و رمز موقت حداقل ۸ نویسه‌ای وارد کن. اسم باید تکراری نباشه.</p>' : ""}
+        ${url.searchParams.has("deleted") ? '<p role="status">حساب حذف شد و دسترسی کلاینت قطع شد.</p>' : url.searchParams.has("password-reset") ? '<p role="status">رمز موقت ذخیره شد. کلاینت در ورود بعدی باید رمز دلخواهش رو بذاره.</p>' : url.searchParams.has("not-found") ? '<p role="alert">حساب پیدا نشد.</p>' : url.searchParams.has("invalid-password") ? '<p role="alert">رمز موقت باید حداقل ۸ نویسه داشته باشه.</p>' : ""}
         <h2 id="existing-client-accounts">حساب‌های موجود</h2>
         ${accountTableStyles}
         ${rows ? `<div class="member-table-wrap"><table class="member-table" aria-labelledby="existing-client-accounts">
-          <thead><tr><th scope="col">اسم و فامیل</th><th scope="col">وضعیت گزارش</th></tr></thead>
+          <thead><tr><th scope="col">اسم و فامیل</th><th scope="col">وضعیت گزارش</th><th scope="col">آنبوردینگ</th><th scope="col">عملیات</th></tr></thead>
           <tbody>${rows}</tbody></table></div>` : "<p>هنوز حسابی برای کلاینت‌ها ثبت نشده.</p>"}
         <h2>ساخت حساب جدید</h2>
         <form method="post" action="/blackhorse"><input type="hidden" name="csrf" value="${csrf}">
@@ -327,12 +340,7 @@ export async function GET(request: Request) {
       ${url.searchParams.has("deleted") ? '<p role="status">حساب حذف شد.</p>' : url.searchParams.has("not-found") ? '<p role="alert">حسابی با این اسم پیدا نشد.</p>' : url.searchParams.has("saved") ? '<p role="status">حساب ذخیره شد.</p>' : url.searchParams.has("invalid") ? '<p role="alert">اطلاعات رو چک کن. ممکنه این نام قبلاً ثبت شده باشه.</p>' : ""}
       <h2 id="active-team-accounts">حساب‌های فعال</h2>
       ${accountTableStyles}
-      <style>
-        .member-table details form{min-width:170px;margin-top:8px}
-        .member-table details label{display:flex;align-items:flex-start;gap:8px}
-        .member-table details input[type=checkbox]{width:auto;margin:5px 0 0}
-        .member-table details button{margin-top:8px}
-      </style>
+
       ${rows ? `<div class="member-table-wrap"><table class="member-table" aria-labelledby="active-team-accounts">
         <thead><tr><th scope="col">اسم و فامیل</th><th scope="col">نقش</th><th scope="col">دسترسی‌ها</th><th scope="col">عملیات</th></tr></thead>
         <tbody>${rows}</tbody></table></div>` : "<p>هنوز حساب نام‌داری برای اعضای تیم ثبت نشده.</p>"}
@@ -391,7 +399,7 @@ export async function GET(request: Request) {
     try {
       const { renderShootChecklists } = await import("@/lib/shoot-checklists");
       const csrf = hash(readCookie(request, "romava_team_session") + ":shoot-checklists");
-      const body = await renderShootChecklists(url, { escape, csrf, newId: loginNonce().slice(0, 24) });
+      const body = await renderShootChecklists(url, { escape, csrf, newId: loginNonce().slice(0, 24), canDelete: role === "manager" });
       const heading = body.match(/<h1>([\s\S]*?)<\/h1>/);
       const header = heading ? navigation.replace("</header>", () => `<h1>${heading[1]}</h1></header>`) : navigation;
       const content = heading ? body.replace(heading[0], "") : body;
@@ -409,7 +417,7 @@ export async function GET(request: Request) {
   if (url.searchParams.get("view") === "requests") return websiteRequests(request, url);
   try {
     const rows = await listMeetings();
-    return new Response(page(`${await teamNavigation(request, "meetings")}<h1>قبل از جلسه، حرف‌هاش رو بخون.</h1><p>آخرین پاسخ‌های ذخیره‌شده کلاینت‌ها؛ هر ماه جدا نگه داشته می‌شه.</p>${rows.length ? rows.map(row => `<details class="card"><summary>${escape(row.doctorName)} · ${escape(row.meetingTitle || row.cycle)}<br><small>آخرین ذخیره: ${escape(new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Tehran" }).format(new Date(row.updatedAt)))}</small></summary>${row.booking ? `<div class="answer"><h3>طرح، آفیش و پرداخت</h3><p>${escape(bookingLines(row.booking))}</p><small>زمان آفیش پیشنهادی است و نیاز به هماهنگی تیم دارد.</small></div>` : ""}${Object.entries(labels).map(([key,label])=>`<div class="answer"><h3>${label}</h3><p>${escape(row.notes[key]) || "بدون یادداشت"}</p></div>`).join("")}</details>`).join("") : '<div class="card">هنوز پاسخی ذخیره نشده.</div>'}`), { headers });
+    return new Response(page(`${await teamNavigation(request, "meetings")}<h1>فیدبک ماهانه</h1><p>آخرین پاسخ‌های ذخیره‌شده کلاینت‌ها؛ هر ماه جدا نگه داشته می‌شه.</p>${rows.length ? rows.map(row => `<details class="card"><summary>${escape(row.doctorName)} · ${escape(row.meetingTitle || row.cycle)}<br><small>آخرین ذخیره: ${escape(new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Tehran" }).format(new Date(row.updatedAt)))}</small></summary>${row.booking ? `<div class="answer"><h3>طرح، آفیش و پرداخت</h3><p>${escape(bookingLines(row.booking))}</p><small>زمان آفیش پیشنهادی است و نیاز به هماهنگی تیم دارد.</small></div>` : ""}${Object.entries(labels).map(([key,label])=>`<div class="answer"><h3>${label}</h3><p>${escape(row.notes[key]) || "بدون یادداشت"}</p></div>`).join("")}</details>`).join("") : '<div class="card">هنوز پاسخی ذخیره نشده.</div>'}`), { headers });
   } catch { return new Response(page(await teamNavigation(request, "meetings") + '<p class="notice" role="alert">دریافت پاسخ‌ها فعلاً ممکن نیست. دوباره تلاش کن.</p>'), { status: 503, headers }); }
 }
 export async function POST(request: Request) {
@@ -431,7 +439,7 @@ export async function POST(request: Request) {
   }
   if (typeof action === "string" && action.startsWith("shoot-")) {
     const csrf = hash(readCookie(request, "romava_team_session") + ":shoot-checklists");
-    if (!roleForSetup || form.get("csrf") !== csrf) return new Response("Forbidden", { status: 403, headers });
+    if (!roleForSetup || form.get("csrf") !== csrf || (action === "shoot-remove" && roleForSetup !== "manager")) return new Response("Forbidden", { status: 403, headers });
     try {
       const { changeShootChecklist } = await import("@/lib/shoot-checklists");
       const location = await changeShootChecklist(action, form);
@@ -451,10 +459,16 @@ export async function POST(request: Request) {
     const location = replay ? "/blackhorse?view=onboarding" : "/blackhorse?view=onboarding-options&saved=1";
     return new Response(null, { status: 303, headers: { ...headers, Location: location } });
   }
-  if (action === "client-account-create") {
+  if (action === "client-account-create" || action === "client-account-password" || action === "client-account-delete") {
     const csrf = hash(readCookie(request, "romava_team_session") + ":client-account-create");
     if (roleForSetup !== "manager" || form.get("csrf") !== csrf) return new Response("Forbidden", { status: 403, headers });
     try {
+      if (action === "client-account-delete" && form.get("confirm-delete") !== "1") return new Response("Forbidden", { status: 403, headers });
+      if (action !== "client-account-create") {
+        const { manageClientAccount } = await import("../../lib/client-accounts");
+        const result = await manageClientAccount(String(form.get("client-id") ?? ""), action === "client-account-delete" ? null : String(form.get("temporary-password") ?? ""));
+        return new Response(null, { status: 303, headers: { ...headers, Location: "/blackhorse?view=client-accounts&" + (result === "invalid" ? "invalid-password" : result) + "=1" } });
+      }
       const { createClientAccount } = await import("../../lib/client-accounts");
       const created = await createClientAccount(String(form.get("client-name") ?? ""), String(form.get("temporary-password") ?? ""));
       return new Response(null, { status: 303, headers: { ...headers, Location: "/blackhorse?view=client-accounts&" + (created ? "saved=1" : "invalid=1") } });

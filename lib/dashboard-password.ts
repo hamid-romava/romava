@@ -4,7 +4,7 @@ import type { MongoClient } from "mongodb";
 export type DashboardPassword = { salt: string; digest: string; sessionKey: string };
 export const teamMemberRoles = { discovery: "کاوشگر", director: "کارگردان", writer: "سناریونویس" } as const;
 export type TeamMemberRole = keyof typeof teamMemberRoles;
-export type DashboardSetup = { _id: string; step: number; teamStep?: number; clientLogin?: string; clientToken?: string; restartTeamOnLogin?: boolean; member?: { name: string; role: TeamMemberRole; romavaPercent?: number }; updatedAt: Date; password?: DashboardPassword; requirePasswordChange?: boolean; testOnboardingReset?: boolean; testRecoveryUsed?: boolean };
+export type DashboardSetup = { _id: string; step: number; teamStep?: number; clientLogin?: string; clientToken?: string; clientDeleted?: boolean; restartTeamOnLogin?: boolean; member?: { name: string; role: TeamMemberRole; romavaPercent?: number }; updatedAt: Date; password?: DashboardPassword; requirePasswordChange?: boolean; testOnboardingReset?: boolean; testRecoveryUsed?: boolean };
 
 export async function dashboardSetup() {
   const { default: connection } = await import("@/lib/mongodb") as { default: Promise<MongoClient> | null };
@@ -47,7 +47,7 @@ export async function recoverTestClient(id: string, password: string) {
   if (!timingSafeEqual(createHash("sha256").update(password).digest(), Buffer.from("868ddc747f18509344d37c9d3bdb6643b4c287cbb4e35c4ee833d15b673aa429", "hex"))) return null;
   const credential = await createDashboardPassword(password);
   const result = await (await dashboardSetup()).updateOne(
-    { _id: id, testRecoveryUsed: { $ne: true } },
+    { _id: id, testRecoveryUsed: { $ne: true }, clientDeleted: { $ne: true } },
     { $set: { password: credential, requirePasswordChange: true, testRecoveryUsed: true, updatedAt: new Date() } },
   );
   return result.modifiedCount === 1 ? credential.sessionKey : null;

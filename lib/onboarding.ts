@@ -2,7 +2,7 @@ import { dashboardBackIcon } from "./dashboard-navigation";
 import { teamCollaboration } from "./team-collaboration";
 import { getStudioPricing } from "./pricing-store";
 import { pricedPlans } from "./pricing-plans";
-import { createDashboardPassword, dashboardSetup, verifyDashboardPassword } from "./dashboard-password";
+import { createDashboardPassword, dashboardSetup, verifyDashboardPassword, type DashboardSetup } from "./dashboard-password";
 import { equal, hash, htmlHeaders } from "./report-auth";
 import { guideSections } from "./client-guides-content";
 import { cultureIntroduction } from "./team-culture-content";
@@ -36,10 +36,15 @@ function setupPath(audience: Audience) {
   return audience === "client" ? "/r/onboarding" : "/blackhorse?view=onboarding";
 }
 
+export function onboardingComplete(audience: Audience, setup?: Pick<DashboardSetup, "password" | "requirePasswordChange" | "step" | "teamStep"> | null) {
+  return Boolean(setup?.password && !setup.requirePasswordChange &&
+    (audience === "team" ? setup.teamStep ?? 0 : setup.step) >= steps[audience].length);
+}
+
 export async function requireOnboarding(audience: Audience, id: string) {
   try {
     const setup = await (await dashboardSetup()).findOne({ _id: id });
-    return !setup?.password || setup.requirePasswordChange || (audience === "team" ? setup.teamStep ?? 0 : setup.step) < steps[audience].length ? setupRedirect(setupPath(audience)) : null;
+    return !onboardingComplete(audience, setup) ? setupRedirect(setupPath(audience)) : null;
   } catch { return unavailable(); }
 }
 

@@ -1,4 +1,4 @@
-import { dashboardPassword, dashboardSetup, verifyDashboardPassword } from "./dashboard-password";
+import { dashboardSetup, verifyDashboardPassword } from "./dashboard-password";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 export const reportHeaders = {
@@ -56,7 +56,9 @@ export async function authenticated(request: Request, report: Report) {
   if (extra.length || (report.managed ? token !== report.token : token !== undefined)) return false;
   const now = Math.floor(Date.now() / 1000);
   if (!/^\d{10}$/.test(expiry || "") || Number(expiry) <= now || Number(expiry) > now + lifetime || !/^[a-f0-9]{64}$/.test(mac || "")) return false;
-  const key = (await dashboardPassword(reportAccountId(report)))?.sessionKey ?? report.passwordHash;
+  const account = await (await dashboardSetup()).findOne({ _id: reportAccountId(report) });
+  if (account?.clientDeleted) return false;
+  const key = account?.password?.sessionKey ?? report.passwordHash;
   return Boolean(key) && equal(mac, signature(report, expiry, key));
 }
 
@@ -106,7 +108,9 @@ export async function activeReport(request: Request) {
 }
 
 export async function reportLoginKey(report: Report, password: string) {
-  const credential = await dashboardPassword(reportAccountId(report));
+  const account = await (await dashboardSetup()).findOne({ _id: reportAccountId(report) });
+  if (account?.clientDeleted) return null;
+  const credential = account?.password;
   if (credential) return await verifyDashboardPassword(password, credential) ? credential.sessionKey : null;
   return !report.managed && equal(hash(password), report.passwordHash) ? report.passwordHash : null;
 }

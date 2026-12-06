@@ -151,7 +151,7 @@ async function shoots() {
   return client.db("mydb").collection<Shoot>("shootChecklists");
 }
 
-type Render = { escape: (value: unknown) => string; csrf: string; newId: string };
+type Render = { escape: (value: unknown) => string; csrf: string; newId: string; canDelete?: boolean };
 const field = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
 const hidden = (name: string, value: string | number) => `<input type="hidden" name="${name}" value="${value}">`;
 const link = (id: string, recording?: string) => `${path}&shoot=${id}${recording ? `&recording=${recording}` : ""}`;
@@ -160,7 +160,7 @@ function identity(shoot: Shoot, escape: Render["escape"]) {
   return `${clients[shoot.client]} · قرارداد ${escape(shoot.contract)} · آفیش ${escape(shoot.number)}`;
 }
 
-export async function renderShootChecklists(url: URL, { escape, csrf, newId }: Render) {
+export async function renderShootChecklists(url: URL, { escape, csrf, newId, canDelete }: Render) {
   const collection = await shoots();
   const form = (action: string, body: string) => `<form method="post" action="/blackhorse">${hidden("action", action)}${hidden("csrf", csrf)}${body}</form>`;
   const shootId = url.searchParams.get("shoot");
@@ -301,9 +301,12 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId }: R
   }
   const rows = await collection.find({}, { projection: { general: 0 } }).sort({ createdAt: -1, _id: -1 }).toArray();
   return `<h1>چک‌لیست آفیش</h1>
+    ${url.searchParams.get("status") === "shoot-deleted" ? '<p role="status">آفیش حذف شد.</p>' : ""}
     ${url.searchParams.get("status") === "closed" ? '<p role="status">آفیش بسته شد.</p>' : ""}
     <nav class="team-nav"><a href="${path}&amp;new=1">آفیش جدید +</a></nav>
-    ${rows.length ? rows.map(shoot => `<article class="card"><h2><a href="${link(shoot._id)}"><bdi dir="ltr">${escape(shootName(shoot.client, shoot.contract, shoot.number))}</bdi></a></h2><p>${identity(shoot, escape)} · ${format.format(shoot.recordings.length)} ضبط · ${shoot.closedAt ? "بسته‌شده" : "باز"}</p></article>`).join("") : '<p>هنوز آفیشی ثبت نشده.</p>'}`;
+    ${rows.length ? rows.map(shoot => `<article class="card"><h2><a href="${link(shoot._id)}"><bdi dir="ltr">${escape(shootName(shoot.client, shoot.contract, shoot.number))}</bdi></a></h2><p>${identity(shoot, escape)} · ${format.format(shoot.recordings.length)} ضبط · ${shoot.closedAt ? "بسته‌شده" : "باز"}</p>${canDelete ? `<details><summary>حذف آفیش</summary>${form("shoot-remove", `${hidden("shoot", shoot._id)}
+      <label><input type="checkbox" name="confirm-delete" value="1" required>حذف این آفیش و همهٔ ضبط‌هاش رو تأیید می‌کنم.</label>
+      <button>حذف آفیش</button>`)}</details>` : ""}</article>`).join("") : '<p>هنوز آفیشی ثبت نشده.</p>'}`;
 }
 
 export async function changeShootChecklist(action: string, form: FormData) {
@@ -311,6 +314,11 @@ export async function changeShootChecklist(action: string, form: FormData) {
   const recording = field(form, "recording");
   const name = field(form, "name");
   if (!validId(shoot) || (recording && !validId(recording)) || name.length > 100) return null;
+  if (action === "shoot-remove") {
+    if (field(form, "confirm-delete") !== "1") return null;
+    await (await shoots()).deleteOne({ _id: shoot });
+    return path + "&status=shoot-deleted";
+  }
   if (action === "shoot-create") {
     const client = field(form, "client");
     const contract = normalizeDigits(field(form, "contract"));

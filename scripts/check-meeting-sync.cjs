@@ -94,8 +94,8 @@ assert.equal(feed.status, 200);
 assert.match(feed.headers.get('cache-control'), /no-store/);
 assert.deepEqual((await feed.json()).items.map(item => item.view), ['feedback', 'meetings', 'requests']);
 assert.match(feedbackHtml, /id="team-notification-toggle"/);
-assert.match(feedbackHtml, /<nav class="team-nav team-menu-links"[^>]*>[\s\S]*?پاسخ جلسات[\s\S]*?<\/nav>/);
-assert.doesNotMatch(feedbackHtml.match(/<nav class="app-tabs"[\s\S]*?<\/nav>/)[0], /پاسخ جلسات/);
+assert.match(feedbackHtml, /<nav class="team-nav team-menu-links"[^>]*>[\s\S]*?فیدبک ماهانه[\s\S]*?<\/nav>/);
+assert.doesNotMatch(feedbackHtml.match(/<nav class="app-tabs"[\s\S]*?<\/nav>/)[0], /فیدبک ماهانه/);
 const drawerLinks = feedbackHtml.match(/<nav class="team-nav team-menu-links"[^>]*>[\s\S]*?<\/nav>/)[0];
 assert.doesNotMatch(drawerLinks, /view=(requests|analytics|shoots)/);
 

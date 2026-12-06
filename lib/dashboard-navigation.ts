@@ -89,7 +89,7 @@ body:has(.app-tabs):not(:has(.app-tabs-floating)){padding-bottom:calc(80px + env
 const tabs = (items: Tab[], current: string, floating = false) =>`<nav class="app-tabs${floating ? " app-tabs-floating" : ""}" aria-label="منوی اصلی داشبورد">${items.map(([href,label,glyph])=>`<a href="${href}"${href===current?' aria-current="page"':''}>${icon(glyph)}<span>${label}</span></a>`).join('')}</nav>`;
 export const dashboardBackIcon = icon("back");
 const back = (href: string, label: string) =>`<a class="app-button app-back" href="${href}" aria-label="${label}">${dashboardBackIcon}</a>`;
-export const dashboardVersion = "1.23";
+export const dashboardVersion = "1.24";
 const dashboardVersionLabel = `<p class="dashboard-version">نسخهٔ داشبورد <bdi dir="ltr">${dashboardVersion}</bdi></p>`;
 
 export function clientNavigation(html: string, token: string, current: string) {
@@ -132,7 +132,7 @@ export function teamNavigationLayout(html: string, view: string, backToShoots: b
     };
     const onboarding = linkTo("onboarding-options", "آنبوردینگ");
     const groups = [
-      ["کلاینت‌ها", creator ? [] : [linkTo("client-accounts", "حساب‌های کلاینت‌ها"), team, linkTo("feedback", "بازخورد مشتری‌ها")]],
+      ["کلاینت‌ها", creator ? [] : [linkTo("client-accounts", "حساب‌های کلاینت‌ها"), team, linkTo("feedback", "تیکت کلاینت‌ها")]],
       ["روماوا و تیم", [
         ...(!creator ? [linkTo("team-members", "حساب‌های تیم")] : []),
         team + "?view=collaboration", team + "?view=brandbook", team + "?view=culture-addendum",

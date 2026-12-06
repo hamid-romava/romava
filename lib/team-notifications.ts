@@ -2,8 +2,8 @@ import type { MongoClient } from "mongodb";
 
 const sources = [
   { collection: "contacts", date: "createdAt", name: "name", label: "درخواست جدید", view: "requests" },
-  { collection: "meeting_answers", date: "updatedAt", name: "doctorName", label: "پاسخ جلسه", view: "meetings" },
-  { collection: "client_feedback", date: "createdAt", name: "clientName", label: "بازخورد مشتری", view: "feedback" },
+  { collection: "meeting_answers", date: "updatedAt", name: "doctorName", label: "فیدبک ماهانه", view: "meetings" },
+  { collection: "client_feedback", date: "createdAt", name: "clientName", label: "تیکت کلاینت", view: "feedback" },
 ] as const;
 
 export async function teamNotifications() {
