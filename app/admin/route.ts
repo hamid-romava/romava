@@ -12,9 +12,13 @@ function csrfCookie(request: Request, token: string) {
 }
 function newCsrfToken() { return randomBytes(24).toString("hex"); }
 
-export async function GET(request: Request) {
+function freshLogin(request: Request, expired = false) {
   const csrf = newCsrfToken();
-  return new Response(loginTemplate(csrf), { headers: { ...htmlHeaders, "Set-Cookie": csrfCookie(request, csrf) } });
+  return new Response(loginTemplate(csrf, expired ? "expired" : false), { status: expired ? 403 : 200, headers: { ...htmlHeaders, "Set-Cookie": csrfCookie(request, csrf) } });
+}
+
+export async function GET(request: Request) {
+  return freshLogin(request);
 }
 
 export async function POST(request: Request) {
@@ -23,7 +27,7 @@ export async function POST(request: Request) {
   if (!form) return new Response("Invalid form", { status: 400, headers: reportHeaders });
   const submittedCsrf = form.get("csrf");
   const storedCsrf = (request.headers.get("cookie") || "").split(";").map(part => part.trim()).find(part => part.startsWith(`${csrfCookieName}=`))?.slice(csrfCookieName.length + 1) || "";
-  if (typeof submittedCsrf !== "string" || !/^[a-f0-9]{48}$/.test(storedCsrf) || !equal(submittedCsrf, storedCsrf)) return new Response("Forbidden", { status: 403, headers: reportHeaders });
+  if (typeof submittedCsrf !== "string" || !/^[a-f0-9]{48}$/.test(storedCsrf) || !equal(submittedCsrf, storedCsrf)) return freshLogin(request, true);
   const name = form.get("username"), password = form.get("password");
   if (typeof name !== "string" || typeof password !== "string" || password.length > 256) return new Response(loginTemplate(storedCsrf, true), { status: 401, headers: htmlHeaders });
   try {

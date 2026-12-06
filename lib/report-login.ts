@@ -1,6 +1,8 @@
+import { applyDashboardBrand } from "./dashboard-brand";
+
 // This public sign-in page deliberately contains no client report data.
-export function loginTemplate(csrfToken: string, error = false) {
-  return `<!doctype html>
+export function loginTemplate(csrfToken: string, error: boolean | "expired" = false) {
+  return applyDashboardBrand(`<!doctype html>
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="utf-8">
@@ -36,7 +38,7 @@ export function loginTemplate(csrfToken: string, error = false) {
     .home:hover{text-decoration:underline}
   </style>
 </head>
-<body>
+<body class="dashboard-sign-in">
   <main>
     <section class="login" aria-labelledby="login-title">
       <header>
@@ -45,7 +47,7 @@ export function loginTemplate(csrfToken: string, error = false) {
       </header>
       <form method="post" id="login-form">
         <input type="hidden" name="csrf" value="${csrfToken}">
-        ${error ? '<p class="error" role="alert">نام کاربری یا رمز عبور درست نیست.</p>' : ''}
+        ${error ? `<p class="error" role="alert">${error === "expired" ? "فرم ورود قدیمی شده. دوباره نام کاربری و رمزت رو وارد کن." : "نام کاربری یا رمز عبور درست نیست."}</p>` : ''}
         <div>
           <label for="username">نام و نام خانوادگی</label>
           <input id="username" name="username" autocomplete="username" placeholder="اسم و فامیلت به فارسی" required maxlength="100" spellcheck="false" autocapitalize="none">
@@ -82,5 +84,5 @@ export function loginTemplate(csrfToken: string, error = false) {
     });
   </script>
 </body>
-</html>`;
+</html>`);
 }

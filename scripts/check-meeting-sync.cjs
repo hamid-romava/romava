@@ -145,16 +145,17 @@ const setupPost = (step, confirmed='1', csrf=auth.hash(setupSession+':dashboard-
  onboarding.dashboardOnboarding(new Request(setupURL,{method:'POST',body:new URLSearchParams({step,confirmed,csrf,...extra})}),'client','client:sample',setupSession,dashboardURL,auth.hash('initial-password'),key=>'test='+key);
 assert.equal((await onboarding.requireOnboarding('client','client:sample')).headers.get('location'),'/r/onboarding');
 assert.equal((await setupPost('1')).headers.get('location'),'/r/onboarding');
-assert.equal((await setupPost('0','0')).status,400);
 assert.equal((await setupPost('0','1','bad')).status,403);
 assert.equal(setupProgress.size,0);
-const rotation = await setupPost('0','1',undefined,{'current-password':'initial-password','new-password':'newPass1','confirm-password':'newPass1'});
+assert.equal((await setupPost('0','0')).headers.get('location'),'/r/onboarding');
+assert.equal((await setupPost('1','0')).status,400);
+const rotation = await setupPost('1','1',undefined,{'current-password':'initial-password','new-password':'newPass1','confirm-password':'newPass1'});
 assert.equal(rotation.headers.get('location'),'/r/onboarding');
 assert.match(rotation.headers.get('set-cookie'),/^test=[a-f0-9]{64}$/);
 for(const [index,title] of ['شناخت و اصول همکاری','گزارش ماهانه','آمادگی ضبط'].entries()){
  const current=await onboarding.dashboardOnboarding(new Request(setupURL),'client','client:sample',setupSession,dashboardURL,auth.hash('initial-password'),()=> '');
  assert.ok((await current.text()).includes(title));
- assert.equal((await setupPost(String(index+1))).headers.get('location'),index===2 ? dashboardURL : '/r/onboarding');
+ assert.equal((await setupPost(String(index+2))).headers.get('location'),index===2 ? dashboardURL : '/r/onboarding');
 }
 assert.equal(await onboarding.requireOnboarding('client','client:sample'),null);
 assert.equal((await onboarding.requireOnboarding('client','client:other')).status,303);

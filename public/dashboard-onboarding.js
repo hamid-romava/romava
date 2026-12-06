@@ -20,10 +20,10 @@
     const frame = culture.querySelector("iframe");
     trigger.addEventListener("click", () => {
       culture.showModal();
-      if (!frame.hasAttribute("src")) frame.src = culture.dataset.readerUrl;
+      if (frame && !frame.hasAttribute("src")) frame.src = culture.dataset.readerUrl;
     });
     culture.querySelector("[data-culture-close]").addEventListener("click", () => culture.close());
-    frame.addEventListener("load", () => {
+    frame?.addEventListener("load", () => {
       const doc = frame.contentDocument;
       if (!doc) return;
       const checkEnd = () => {

@@ -1,4 +1,5 @@
-import { dashboardBackIcon } from "./dashboard-navigation";
+import { applyDashboardBrand } from "./dashboard-brand";
+import { clientTabSpotlight, dashboardBackIcon } from "./dashboard-navigation";
 import { teamCollaboration } from "./team-collaboration";
 import { getStudioPricing } from "./pricing-store";
 import { pricedPlans } from "./pricing-plans";
@@ -8,13 +9,13 @@ import { guideSections } from "./client-guides-content";
 import { cultureIntroduction } from "./team-culture-content";
 
 type Audience = "client" | "team";
-type SetupStep = { title: string; text: string; details?: string; check: string; culture?: boolean; brandbook?: boolean; collaboration?: boolean };
+type SetupStep = { title: string; text: string; details?: string; check: string; culture?: boolean; brandbook?: boolean; collaboration?: boolean; spotlight?: "monthly" | "preparation" };
 
 const steps: Record<Audience, readonly SetupStep[]> = {
   client: [
     { title: "شناخت و اصول همکاری", text: "اول با هم مرور کنیم سر ضبط چطور کار می‌کنیم و توی همکاری چه چیزهایی رو رعایت می‌کنیم.", details: guideSections(), check: "شناخت و اصول همکاری رو خوندم." },
-    { title: "گزارش ماهانه", text: "بعد از ورود به داشبورد، پایین پنل روی دکمهٔ «گزارش ماهانه» بزن. بعد ماهی که می‌خوای رو انتخاب کن و «ادامه» رو بزن تا گزارش همون ماه باز بشه.", check: "راهنمای دیدن گزارش ماهانه رو خوندم." },
-    { title: "آمادگی ضبط", text: "قبل از روز ضبط، از نوار پایین برو به «آمادگی ضبط». هر موردی رو که آماده کردی تیک بزن تا ببینی چی مونده.", check: "راهنمای آمادگی ضبط رو خوندم." },
+    { title: "گزارش ماهانه", text: "از این دکمه می‌تونی ماه موردنظرت رو انتخاب کنی و گزارش همون ماه رو ببینی.", spotlight: "monthly", check: "راهنمای دیدن گزارش ماهانه رو خوندم." },
+    { title: "آمادگی ضبط", text: "قبل از روز ضبط، روی این بخش کلیک کن و چک‌لیست رو چک کن تا برای روز ضبط آماده باشی.", spotlight: "preparation", check: "راهنمای آمادگی ضبط رو خوندم." },
   ],
   team: [
     { title: "فرهنگ‌نامهٔ روماوا", text: "فرهنگ‌نامهٔ سایت رو باز کن و تا انتها بخون.", culture: true, check: "فرهنگ‌نامه رو خوندم." },
@@ -51,15 +52,19 @@ export async function requireOnboarding(audience: Audience, id: string) {
 const passwordRule = "رمز جدید باید حداقل ۸ نویسه و ترکیبی از حرف و عدد باشه. حداقل یک عدد لازمه.";
 const passwordStep = { title: "رمز عبور دلخواهت رو بذار", text: passwordRule, check: "" };
 
-function screen(step: SetupStep, index: number, total: number, action: string, csrf: string, passwordForm = false, error = "", backTo: string | undefined, audience: Audience, collaboration = "") {
+function screen(step: SetupStep, index: number, total: number, action: string, csrf: string, passwordForm = false, error = "", backTo: string | undefined, audience: Audience, collaboration = "", destination = "", replay = false, installFirst = false) {
   const fields = passwordForm ? `<label>رمز فعلی<input type="password" name="current-password" autocomplete="current-password" maxlength="256" required></label>
   <label>رمز جدید<input type="password" name="new-password" autocomplete="new-password" minlength="8" maxlength="256" required></label>
   <label>تکرار رمز جدید<input type="password" name="confirm-password" autocomplete="new-password" minlength="8" maxlength="256" required></label>` :
     `<label><input type="checkbox" name="confirmed" value="1" required${step.culture ? " disabled" : ""}>${step.check}</label>`;
-  const showInstall = !backTo;
+  const spotlight = step.spotlight && /^\/r\/[a-f0-9]{48}\?view=monthly$/.test(destination)
+    ? clientTabSpotlight(destination.split("?")[0], step.spotlight)
+    : undefined;
+  const guideSheet = audience === "client" && Boolean(step.details);
+  const showInstall = !backTo && (!spotlight || audience === "client");
   const appLinks = showInstall ? `<link rel="manifest" href="/romava-${audience}.webmanifest"><link rel="apple-touch-icon" href="/brand/dashboard-app-180.png"><script src="/dashboard-install.js" defer></script>` : "";
   const fa = new Intl.NumberFormat("fa-IR");
-  return new Response(`<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${appLinks}<title>${step.title} | روماوا</title><style>
+  return new Response(applyDashboardBrand(`<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${appLinks}<title>${step.title} | روماوا</title><style>
   @font-face{font-family:Yekan;src:url('/fonts/YekanBakh-Regular.ttf');font-display:swap}
   *{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#edf2ff,#fafbfe 65%);color:#26324a;font:16px/1.9 Yekan,sans-serif}
   body>main{width:min(100%,570px);min-height:100svh;margin:auto;padding:36px 24px;display:grid;align-content:center}
@@ -82,11 +87,32 @@ function screen(step: SetupStep, index: number, total: number, action: string, c
   .setup-culture header{display:flex;align-items:center;justify-content:space-between;margin:0;padding:8px 16px}
   .setup-culture footer{padding:8px 16px;text-align:center}
   .setup-culture footer button{width:100%}
+  .setup-culture.setup-guide-sheet[open]{grid-template-rows:auto minmax(0,1fr)}
+  .setup-guide-content{overflow:auto;padding:0 16px 24px;overscroll-behavior:contain}
+  #setup-form[hidden]{display:none}
   .setup-culture iframe{width:100%;height:100%;border:0}
   @media(prefers-reduced-motion:no-preference){.setup-culture[open]{animation:culture-up .25s ease-out}@keyframes culture-up{from{transform:translateY(100%)}}}
   :focus-visible{outline:2px solid #2855f5;outline-offset:3px}
-  </style></head><body><main${step.collaboration ? ' class="setup-collaboration"' : ""}><header>${backTo ? `<a class="setup-back" href="${backTo}" aria-label="بازگشت به داشبورد">${dashboardBackIcon}</a>` : ""}<img src="/brand/romava-logo-focus.svg" alt="روماوا">${backTo ? "" : `<small>${fa.format(index+1)} از ${fa.format(total)}</small>`}<h1>${step.title}</h1><p>${step.text}</p></header>
-  ${step.details ? `<details><summary>${step.title} رو بخون</summary>${step.details}</details>` : ""}
+  ${spotlight ? spotlight.styles + `
+    body.setup-spotlight{padding-bottom:0}
+    body.setup-spotlight::before{content:"";position:fixed;inset:0;background:#17233b80;backdrop-filter:blur(5px)}
+    body.setup-spotlight::after{display:none}
+    body.setup-spotlight>main{position:relative;min-height:100svh;align-content:end;padding:20px 16px calc(115px + env(safe-area-inset-bottom))}
+    .setup-spotlight-card{padding:18px;background:#fff;border:1px solid #dce3ef;border-radius:20px;box-shadow:0 12px 40px #101b3440}
+    .setup-spotlight-card header{margin:0;text-align:right}
+    .setup-spotlight-card header small{margin-top:0}
+    .setup-spotlight-card p{margin:6px 0 0}
+    .setup-spotlight-card form{padding:0;border:0}
+    .setup-tab-preview .app-tabs-floating{background:#26324a;border-color:#62708a}
+    .setup-tab-preview a:not([aria-current]){opacity:.55;color:white}
+    .setup-tab-preview a[aria-current]{position:relative;background:#fff;color:#234fea;outline:3px solid #9cacff;box-shadow:0 0 20px #9cacff85}
+  ` : ""}
+  </style></head><body${spotlight ? ' class="setup-spotlight"' : ""}><main${step.collaboration ? ' class="setup-collaboration"' : ""}>${spotlight ? '<section class="setup-spotlight-card" aria-labelledby="spotlight-title">' : ""}<header>${backTo ? `<a class="setup-back" href="${backTo}" aria-label="بازگشت به داشبورد">${dashboardBackIcon}</a>` : ""}${spotlight ? "" : '<img src="/brand/romava-logo-focus.svg" alt="روماوا">'}${backTo ? "" : `<small>${fa.format(index+1)} از ${fa.format(total)}</small>`}<h1${spotlight ? ' id="spotlight-title"' : ""}>${step.title}</h1><p>${step.text}</p></header>
+  ${guideSheet ? `<button type="button" id="open-culture" aria-haspopup="dialog">${step.title} رو بخون</button>
+    <dialog class="setup-culture setup-guide-sheet" id="setup-culture" aria-labelledby="setup-culture-title">
+      <header><strong id="setup-culture-title">${step.title}</strong><button type="button" aria-label="بستن" data-culture-close>×</button></header>
+      <div class="setup-guide-content">${step.details}<footer><button type="button" data-culture-continue>خوندم</button></footer></div>
+    </dialog>` : step.details ? `<details><summary>${step.title} رو بخون</summary>${step.details}</details>` : ""}
   ${step.culture || step.brandbook ? `<button type="button" id="open-culture" aria-haspopup="dialog">باز کردن ${step.brandbook ? "برندبوک" : "فرهنگ‌نامه"}</button>
     <dialog class="setup-culture" id="setup-culture" data-reader-url="${step.brandbook ? "/blackhorse?view=brandbook" : "/culture"}" aria-labelledby="setup-culture-title">
       <header><strong id="setup-culture-title">${step.title}</strong><button type="button" aria-label="بستن" data-culture-close>×</button></header>
@@ -94,9 +120,14 @@ function screen(step: SetupStep, index: number, total: number, action: string, c
       <footer><button type="button" data-culture-continue${step.culture ? " disabled" : ""}>خوندم، ادامه</button></footer>
     </dialog>` : ""}
   ${collaboration}
-  <form id="setup-form"${passwordForm ? ' class="password-form"' : ""} method="post" action="${action.replaceAll("&","&amp;")}"><input type="hidden" name="csrf" value="${csrf}"><input type="hidden" name="step" value="${index}">${error ? `<p role="alert" class="setup-error">${error}</p>` : ""}${fields}<button${!passwordForm ? " disabled" : ""}>${backTo ? "ذخیرهٔ رمز جدید" : index+1 === total ? "ورود به داشبورد" : "ادامه"}</button></form>
-  ${showInstall ? `<details id="dashboard-install" hidden><summary>نصب اپ روماوا</summary><button type="button" hidden>نصب اپ</button><p>از منوی مرورگر، گزینهٔ نصب برنامه یا افزودن به صفحهٔ اصلی رو انتخاب کن.</p></details>` : ""}
-  </main><script src="/dashboard-onboarding.js" defer></script></body></html>`, { status: error ? 400 : 200, headers: htmlHeaders });
+  ${installFirst ? `<div id="dashboard-install" data-first-step>
+    <button type="button" hidden>نصب اپ روماوا</button>
+    <p>از منوی مرورگر، گزینهٔ نصب برنامه یا افزودن به صفحهٔ اصلی رو انتخاب کن.</p>
+  </div>` : ""}
+  <form id="setup-form"${guideSheet ? " hidden" : ""}${passwordForm ? ' class="password-form"' : ""} method="post" action="${action.replaceAll("&","&amp;")}"><input type="hidden" name="csrf" value="${csrf}"><input type="hidden" name="step" value="${index}">${error ? `<p role="alert" class="setup-error">${error}</p>` : ""}${replay || installFirst ? "" : fields}<button${!passwordForm && !replay && !installFirst ? " disabled" : ""}>${replay ? "شروع مرور" : backTo ? "ذخیرهٔ رمز جدید" : index+1 === total ? "ورود به داشبورد" : "ادامه"}</button></form>
+  ${showInstall && !installFirst ? `<details id="dashboard-install" hidden><summary>نصب اپ روماوا</summary><button type="button" hidden>نصب اپ</button><p>از منوی مرورگر، گزینهٔ نصب برنامه یا افزودن به صفحهٔ اصلی رو انتخاب کن.</p></details>` : ""}
+  ${spotlight ? "</section>" : ""}
+  </main>${spotlight?.navigation ?? ""}<script src="/dashboard-onboarding.js" defer></script></body></html>`), { status: error ? 400 : 200, headers: htmlHeaders });
 }
 
 export async function dashboardOnboarding(
@@ -104,7 +135,9 @@ export async function dashboardOnboarding(
   initialPasswordHash: string, createCookie: (key: string) => string,
 ) {
   const flow = steps[audience], setupUrl = setupPath(audience);
-  const changing = new URL(request.url).searchParams.get("view") === "password";
+  const view = new URL(request.url).searchParams.get("view");
+  const changing = view === "password";
+  const replay = audience === "client" && view === "replay";
   const path = changing ? (audience === "client" ? "/r/onboarding?view=password" : "/blackhorse?view=password") : setupUrl;
   const csrf = hash(session + (changing ? ":dashboard-password-change" : ":dashboard-onboarding"));
   try {
@@ -114,24 +147,51 @@ export async function dashboardOnboarding(
     const completed = setup?.[progressField] ?? 0;
     const needsPassword = !setup?.password || setup.requirePasswordChange === true;
     const finished = !needsPassword && completed >= flow.length;
+    if (replay) {
+      if (!finished) return setupRedirect(setupUrl);
+      const replayPath = setupUrl + "?view=replay";
+      const replayCsrf = hash(session + ":onboarding-replay");
+      if (request.method === "GET") {
+        return screen({ title: "مرور دوبارهٔ آنبوردینگ", text: "راهنمای شروع کار با داشبورد رو یه بار دیگه ببین.", check: "" },
+          0, flow.length, replayPath, replayCsrf, false, "", destination, audience, "", "", true);
+      }
+      const form = await request.formData().catch(() => null);
+      if (form?.get("csrf") !== replayCsrf) return new Response("Forbidden", { status: 403, headers: htmlHeaders });
+      await collection.updateOne({ _id: id, "password.sessionKey": setup?.password?.sessionKey, clientDeleted: { $ne: true } },
+        { $set: { step: 0, updatedAt: new Date() } });
+      return setupRedirect(setupUrl);
+    }
     if (changing && !finished) return setupRedirect(setupUrl);
     if (!changing && finished) return setupRedirect(destination);
-    const passwordForm = needsPassword || changing;
-    const index = passwordForm ? 0 : completed + 1;
-    const current: SetupStep = changing ? { ...passwordStep, title: "تغییر رمز عبور" } : needsPassword ? passwordStep : flow[completed];
+    const installFirst = audience === "client" && !changing && needsPassword && completed === 0 && !setup?.installStepSeen;
+    const offset = audience === "client" ? 1 : 0;
+    const passwordForm = !installFirst && (needsPassword || changing);
+    const index = installFirst ? 0 : offset + (passwordForm ? 0 : completed + 1);
+    const current: SetupStep = installFirst
+      ? { title: "نصب اپ روماوا", text: "اگه دوست داری، روماوا رو به صفحهٔ اصلی گوشیت اضافه کن تا راحت‌تر وارد پنل بشی.", check: "" }
+      : changing ? { ...passwordStep, title: "تغییر رمز عبور" } : needsPassword ? passwordStep : flow[completed];
     const render = async (error = "") => {
       let collaboration = "";
       if (current.collaboration) {
         const { pricing, calculator } = await getStudioPricing();
         collaboration = teamCollaboration(pricedPlans(pricing), calculator, true, setup?.member?.romavaPercent);
       }
-      return screen(current, index, flow.length + 1, path, csrf, passwordForm, error, changing ? destination : undefined, audience, collaboration);
+      return screen(current, index, flow.length + 1 + offset, path, csrf, passwordForm, error, changing ? destination : undefined, audience, collaboration, destination, false, installFirst);
     };
     if (request.method !== "POST") return await render();
     if (!request.headers.get("content-type")?.startsWith("application/x-www-form-urlencoded")) return new Response(null, { status: 415, headers: htmlHeaders });
     const form = await request.formData().catch(() => null);
     if (!form || form.get("csrf") !== csrf) return new Response("Forbidden", { status: 403, headers: htmlHeaders });
     if (form.get("step") !== String(index)) return setupRedirect(path);
+
+    if (installFirst) {
+      await collection.updateOne(
+        { _id: id, clientDeleted: { $ne: true } },
+        { $set: { installStepSeen: true, updatedAt: new Date() }, $setOnInsert: { step: 0 } },
+        { upsert: !setup },
+      );
+      return setupRedirect(path);
+    }
 
     if (passwordForm) {
       const old = form.get("current-password"), password = form.get("new-password");

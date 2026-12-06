@@ -1,0 +1,206 @@
+:root {
+  --brand-background: #f4f5f7;
+  --brand-surface: #ffffff;
+  --brand-ink: #0f1433;
+  --brand-highlight: #dde6f4;
+  --brand-line: #d8dde5;
+  --brand-muted: #4b5565;
+  --brand-focus: #2f527f;
+}
+
+body {
+  background: var(--brand-background);
+  color: var(--brand-ink);
+}
+
+body :is(h1, .app-title) {
+  font-weight: 700;
+}
+
+body :is(a, button, summary, input, select, textarea):focus-visible {
+  outline: 2px solid var(--brand-focus);
+  outline-offset: 3px;
+}
+
+body :is(input[type=checkbox], input[type=radio], progress) {
+  accent-color: var(--brand-ink);
+}
+
+body :is(.app-header, .app-drawer-head, .team-menu-heading) {
+  border-color: var(--brand-line);
+}
+
+body header img.dashboard-mark {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  object-fit: contain;
+}
+
+.app-header .app-title {
+  color: var(--brand-ink);
+  font-size: clamp(16px, 3.6vw, 22px);
+}
+
+body :is(.app-button, .app-drawer .app-link, .team-menu .team-menu-links a) {
+  background: var(--brand-surface);
+  color: var(--brand-ink);
+  border-color: var(--brand-line);
+}
+
+body :is(.app-drawer, .team-menu, .team-notifications) {
+  background: var(--brand-background);
+  color: var(--brand-ink);
+}
+
+body .app-tabs,
+body .app-tabs.app-tabs-floating {
+  background: var(--brand-surface);
+  color: var(--brand-ink);
+  border-color: var(--brand-line);
+}
+
+body .app-tabs a[aria-current] {
+  background: var(--brand-ink);
+  color: var(--brand-surface);
+}
+
+body .setup-tab-preview .app-tabs-floating {
+  background: var(--brand-ink);
+  color: var(--brand-background);
+}
+
+body .setup-tab-preview a[aria-current] {
+  background: var(--brand-highlight);
+  color: var(--brand-ink);
+  outline: 3px solid var(--brand-background);
+  box-shadow: none;
+}
+
+body.setup-spotlight::before { background: #0f143366; }
+
+body :is(.setup-spotlight-card, .setup-culture, .team-panel .card, .report-overview .report-card) {
+  border-color: var(--brand-line);
+  background: var(--brand-surface);
+}
+
+body.dashboard-sign-in {
+  background: var(--brand-background);
+}
+
+body.dashboard-sign-in .login {
+  padding: clamp(20px, 5vw, 36px);
+  width: min(100%, 420px);
+  background: var(--brand-surface);
+  border: 1px solid var(--brand-line);
+  border-radius: 16px;
+}
+
+body.dashboard-sign-in .brand { width: 136px; }
+body.dashboard-sign-in .submit:hover { background: #293353; }
+
+body :is(.overview-total, .trend-card, .month-setup, .metric, .workspace .sheet, .guide-card) {
+  background: var(--brand-surface);
+  border-color: var(--brand-line);
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+body :is(.overview-total, .metric) .metric-icon {
+  background: #e9edf4;
+  color: var(--brand-ink);
+}
+
+body.team-panel .card {
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+body :is(.setup-spotlight-card, .setup-culture) {
+  box-shadow: 0 12px 36px #0f143322;
+}
+
+body.team-panel .member-table {
+  font-size: 14px;
+}
+
+body.team-panel :is(.card input, .card select, .card textarea),
+body .setup-spotlight-card input {
+  color: var(--brand-ink);
+  background: var(--brand-surface);
+}
+
+body.team-panel .card a { color: var(--brand-focus); }
+
+/* The team workspace uses a floating dock and lightweight, grouped controls. */
+body.team-panel {
+  background: radial-gradient(ellipse at 85% 0%, #e9edf5 0, transparent 34rem), #f6f7f9;
+}
+
+body.team-panel > .page {
+  padding-inline: clamp(16px, 4vw, 34px);
+}
+
+body.team-panel .app-header {
+  border-bottom-color: #dce1eb;
+  padding-block-end: 14px;
+  margin-block-end: 24px;
+}
+
+body.team-panel .app-header :is(.app-button, .team-menu-toggle) {
+  border: 1px solid #dfe4ed;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 2px 5px #0f14330a;
+}
+
+body.team-panel .card {
+  border-color: #e0e4ec;
+  border-radius: 20px;
+  padding: clamp(16px, 4vw, 27px);
+  box-shadow: 0 3px 12px #0f143306;
+}
+
+body.team-panel :is(h1, h2) { line-height: 1.45; }
+body.team-panel h1 { font-size: clamp(24px, 4vw, 32px); }
+
+body.team-panel .app-tabs {
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  width: min(calc(100% - 32px), 438px);
+  padding: 5px;
+  border: 1px solid #fff;
+  border-radius: 999px;
+  background: #fdfdfeef;
+  backdrop-filter: blur(14px);
+  box-shadow: 0 7px 24px #0f143321;
+}
+
+body.team-panel .app-tabs a {
+  min-height: 46px;
+  border-radius: 999px;
+}
+
+body.team-panel .app-tabs a[aria-current] {
+  background: #e9edf5;
+  color: #0f1433;
+}
+
+body.team-panel .team-menu {
+  background: #f6f7fa;
+}
+
+body.team-panel .team-menu .team-menu-links a {
+  padding-block: 9px;
+  border-color: #e4e8f0;
+  border-radius: 13px;
+}
+
+body.team-panel .team-menu .team-menu-group h2 {
+  padding-inline: 4px;
+  font-weight: 600;
+}
+
+body.team-panel .member-table thead th {
+  font-weight: 600;
+  color: var(--brand-muted);
+}

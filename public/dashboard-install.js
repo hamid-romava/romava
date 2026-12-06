@@ -3,7 +3,18 @@ const button = install.querySelector("button");
 const instructions = install.querySelector("p");
 const appleMobile = /iPad|iPhone|iPod/.test(navigator.userAgent)
   || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-const installed = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+let installed = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+try { installed ||= localStorage.getItem("romava-app-installed") === "1"; } catch {}
+
+function showInstalled() {
+  try { localStorage.setItem("romava-app-installed", "1"); } catch {}
+  if (install.hasAttribute("data-first-step")) {
+    button.hidden = true;
+    instructions.hidden = false;
+    instructions.textContent = "اپ روماوا نصبه. می‌تونی ادامه بدی.";
+  } else install.hidden = true;
+}
+if (installed) showInstalled();
 let installPrompt;
 
 if (!installed) {
@@ -25,10 +36,10 @@ if (!installed) {
     instructions.hidden = false;
     try {
       const { outcome } = await prompt.prompt();
-      if (outcome === "accepted") install.hidden = true;
+      if (outcome === "accepted") showInstalled();
     } catch {
       instructions.hidden = false;
     }
   });
-  window.addEventListener("appinstalled", () => { install.hidden = true; });
+  window.addEventListener("appinstalled", showInstalled);
 }

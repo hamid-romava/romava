@@ -89,7 +89,16 @@ async function call(route, path, { method = 'GET', username, password, cookie, o
   assert.equal(firstCookie.split('=')[0], secondCookie.split('=')[0]);
   assert.equal((await call(dashboard, `/r/${tokenA}`, { cookie: secondCookie })).status, 303);
   assert.equal((await call(dashboard, `/r/${tokenB}`, { cookie: secondCookie })).status, 200);
-  assert.equal((await call(admin, '/admin', { method: 'POST', username: reportA.data.name, password: 'test-a-strong-password', omitCsrf: true })).status, 403);
+  const staleLogin = await call(admin, '/admin', { method: 'POST', omitCsrf: true });
+  assert.equal(staleLogin.status, 403);
+  const renewedCsrf = (await staleLogin.text()).match(/name="csrf" value="([a-f0-9]{48})"/)[1];
+  assert.match(staleLogin.headers.get('set-cookie'), new RegExp('romava_report_login_csrf=' + renewedCsrf));
+  const retriedLogin = await admin.POST(new Request('https://example.com/admin', {
+    method: 'POST',
+    headers: { cookie: staleLogin.headers.get('set-cookie').split(';')[0] },
+    body: new URLSearchParams({ csrf: renewedCsrf, username: reportA.data.name, password: 'test-a-strong-password' }),
+  }));
+  assert.equal(retriedLogin.status, 303);
   assert.equal((await call(admin, '/admin', { method: 'POST', username: reportA.data.name, password: 'test-a-strong-password', origin: 'null' })).status, 303);
   assert.equal((await call(dashboard, `/r/${'c'.repeat(48)}`)).status, 404);
   assert.equal((await meeting.GET(new Request('https://example.com/r/meeting'))).status, 303);
@@ -128,12 +137,21 @@ async function call(route, path, { method = 'GET', username, password, cookie, o
   });
   const setupUrl = 'https://example.com/r/onboarding';
   const setupRequest = new Request(setupUrl, {headers:{cookie:monthCookie}});
+  const installHtml = await (await onboarding.GET(setupRequest)).text();
+  assert.match(installHtml, /<h1>نصب اپ روماوا<\/h1>/);
+  const installCsrf = installHtml.match(/name="csrf" value="([a-f0-9]+)"/)[1];
+  const installNext = await onboarding.POST(new Request(setupUrl, {
+    method: 'POST', headers: { cookie: monthCookie },
+    body: new URLSearchParams({ csrf: installCsrf, step: '0' }),
+  }));
+  assert.equal(installNext.headers.get('location'), '/r/onboarding');
   const setupHtml = await (await onboarding.GET(setupRequest)).text();
+  assert.match(setupHtml, /id="dashboard-install" hidden/);
   assert.match(setupHtml,/name="new-password"/);
   const csrf = setupHtml.match(/name="csrf" value="([a-f0-9]+)"/)[1];
   const password = 'رمزtest۱';
   const rotate = (overrides={}) => onboarding.POST(new Request(setupUrl,{method:'POST',headers:{cookie:monthCookie},body:new URLSearchParams({
-    csrf,step:'0','current-password':'test-a-strong-password','new-password':password,'confirm-password':password,...overrides,
+    csrf,step:'1','current-password':'test-a-strong-password','new-password':password,'confirm-password':password,...overrides,
   })}));
   assert.equal((await rotate({csrf:'wrong'})).status,403);
   assert.equal((await rotate({'confirm-password':'wrong'})).status,400);

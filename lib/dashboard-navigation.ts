@@ -1,4 +1,6 @@
-export const dashboardLogo = "/studio/assets/romava-earth-logo.svg";
+import { applyDashboardBrand, dashboardLogo, dashboardSymbol } from "./dashboard-brand";
+
+export { dashboardLogo };
 
 const paths = {
  home:'M3 10l9-7 9 7v10H3zM9 20v-7h6v7',
@@ -87,31 +89,44 @@ body:has(.app-tabs):not(:has(.app-tabs-floating)){padding-bottom:calc(80px + env
 
 `;
 const tabs = (items: Tab[], current: string, floating = false) =>`<nav class="app-tabs${floating ? " app-tabs-floating" : ""}" aria-label="منوی اصلی داشبورد">${items.map(([href,label,glyph])=>`<a href="${href}"${href===current?' aria-current="page"':''}>${icon(glyph)}<span>${label}</span></a>`).join('')}</nav>`;
+const clientTabs = (home: string): Tab[] => [
+  [home + "?view=monthly", "گزارش ماهانه", "chart"],
+  [home, "گزارش عملکرد", "home"],
+  ["/r/preparation", "آمادگی ضبط", "prep"],
+  ["/r/meeting", "بررسی و تمدید", "renewal"],
+];
+
+export function clientTabSpotlight(home: string, target: "monthly" | "preparation") {
+  const href = target === "monthly" ? home + "?view=monthly" : "/r/preparation";
+  return {
+    styles: css,
+    navigation: `<div class="setup-tab-preview" inert aria-hidden="true">${tabs(clientTabs(home), href, true)}</div>`,
+  };
+}
 export const dashboardBackIcon = icon("back");
 const back = (href: string, label: string) =>`<a class="app-button app-back" href="${href}" aria-label="${label}">${dashboardBackIcon}</a>`;
-export const dashboardVersion = "1.24";
+export const dashboardVersion = "1.25";
 const dashboardVersionLabel = `<p class="dashboard-version">نسخهٔ داشبورد <bdi dir="ltr">${dashboardVersion}</bdi></p>`;
 
 export function clientNavigation(html: string, token: string, current: string) {
   const hero=html.match(/<header[^>]*>([\s\S]*?)<\/header>/);
   if(!hero)return html;
   const home='/r/'+token;
-  const monthly=home+'?view=monthly';
   const isMeeting=current==='/r/meeting';
   const archived=isMeeting?html.match(/<details class="history">[\s\S]*?<\/details>/)?.[0]:null;
   const context=isMeeting?html.match(/<p class="meeting-context" id="meeting-context">([\s\S]*?)<\/p>/):null;
   const picker=hero[1].match(/<form class="month-picker"[\s\S]*?<\/form>/)?.[0]??'';
   const title=context?.[1]??(current===home+'?view=monthly'?'گزارش ماهانه':null)??(({ '/r/collaboration':'شناخت و اصول همکاری','/r/feedback':'انتقادات و پیشنهادات','/r/preparation':'آمادگی ضبط','/r/plans':'طرح‌های پیشنهادی تولید محتوا','/r/meeting':'جلسه ماهانه' } as Record<string, string>)[current]??'گزارش عملکرد');
-  const header=`<header class="topbar app-header"><div class="app-brand"><button class="app-button" type="button" popovertarget="client-drawer" aria-label="منوی بیشتر">${icon('menu')}</button></div><p class="app-title"${isMeeting?' id="meeting-context"':''}>${title}</p>${current===home?'':back(home,'بازگشت به داشبورد')}${current.startsWith(home)?'<span id="accountName" hidden></span>':''}${picker}</header>`;
-  const drawer=`<div id="client-drawer" class="app-drawer" popover><div class="app-drawer-head"><img class="drawer-logo" src="${dashboardLogo}" alt="روماوا"><button class="app-button" type="button" popovertarget="client-drawer" popovertargetaction="hide" aria-label="بستن منو">×</button></div><nav class="app-drawer-links" aria-label="بخش‌های داشبورد">${archived??''}<a class="app-link" href="/r/plans">طرح‌های پیشنهادی تولید محتوا</a><a class="app-link" href="/r/collaboration"${current==="/r/collaboration"?' aria-current="page"':""}>شناخت و اصول همکاری</a><a class="app-link" href="/r/feedback"${current==="/r/feedback"?' aria-current="page"':""}>انتقادات و پیشنهادات</a><a class="app-link" href="/r/onboarding?view=password">تغییر رمز</a><a class="app-link" href="/">سایت روماوا</a></nav><form method="post" action="${home}"><input type="hidden" name="action" value="logout"><button class="app-link">خروج از حساب</button></form>${dashboardVersionLabel}</div>`;
+  const header=`<header class="topbar app-header"><div class="app-brand"><button class="app-button" type="button" popovertarget="client-drawer" aria-label="منوی بیشتر">${icon('menu')}</button><img class="dashboard-mark" src="${dashboardSymbol}" alt="روماوا"></div><p class="app-title"${isMeeting?' id="meeting-context"':''}>${title}</p>${current===home?'':back(home,'بازگشت به داشبورد')}${current.startsWith(home)?'<span id="accountName" hidden></span>':''}${picker}</header>`;
+  const drawer=`<div id="client-drawer" class="app-drawer" popover><div class="app-drawer-head"><img class="drawer-logo" src="${dashboardLogo}" alt="روماوا"><button class="app-button" type="button" popovertarget="client-drawer" popovertargetaction="hide" aria-label="بستن منو">×</button></div><nav class="app-drawer-links" aria-label="بخش‌های داشبورد">${archived??''}<a class="app-link" href="/r/plans">طرح‌های پیشنهادی تولید محتوا</a><a class="app-link" href="/r/collaboration"${current==="/r/collaboration"?' aria-current="page"':""}>شناخت و اصول همکاری</a><a class="app-link" href="/r/feedback"${current==="/r/feedback"?' aria-current="page"':""}>انتقادات و پیشنهادات</a><a class="app-link" href="/r/onboarding?view=replay">مرور دوبارهٔ آنبوردینگ</a><a class="app-link" href="/r/onboarding?view=password">تغییر رمز</a><a class="app-link" href="/">سایت روماوا</a></nav><form method="post" action="${home}"><input type="hidden" name="action" value="logout"><button class="app-link">خروج از حساب</button></form>${dashboardVersionLabel}</div>`;
   html=html.replace(hero[0],()=>header);
   if(archived)html=html.replace(archived,'');
   if(context)html=html.replace(context[0],'');
-  return html.replace('</head>',`<style>${css}</style></head>`).replace('</body>',()=>drawer+tabs([[monthly,'گزارش ماهانه','chart'],[home,'گزارش عملکرد','home'],['/r/preparation','آمادگی ضبط','prep'],['/r/meeting','بررسی و تمدید','renewal']],current, true)+'</body>');
+  return applyDashboardBrand(html.replace('</head>',`<style>${css}</style></head>`).replace('</body>',()=>drawer+tabs(clientTabs(home),current, true)+'</body>'));
 }
 
 export function teamNavigationLayout(html: string, view: string, backToShoots: boolean) {
-  if (!html.includes('id="team-menu"')) return html;
+  if (!html.includes('id="team-menu"')) return applyDashboardBrand(html);
   const active = html.match(/href="\/blackhorse\?view=([a-z-]+)" aria-current="page"/)?.[1] ?? view;
   const team='/blackhorse';
   const creator = html.includes('data-team-role="creator"');
@@ -150,5 +165,5 @@ export function teamNavigationLayout(html: string, view: string, backToShoots: b
   const notificationButton = creator ? "" : `<button id="team-notification-toggle" class="app-button" type="button" popovertarget="team-notifications" aria-label="نوتیفیکیشن‌ها">${icon('bell')}<span class="team-notification-count" id="team-notification-count" hidden></span></button>`;
   html=html.replace('</header>',()=>`<div class="team-header-actions">${notificationButton}${backToShoots ? back(team+'?view=shoots','برگشت به آفیش‌ها') : ''}</div></header>`);
   const notifications = creator ? '' : '<section class="team-notifications" id="team-notifications" popover aria-labelledby="team-notification-title"><h2 id="team-notification-title">نوتیفیکیشن‌ها</h2><p id="team-notification-status" role="status">در حال دریافت…</p><ul id="team-notification-list"></ul></section><script src="/team-notifications.js" defer></script>';
-  return html.replace('</head>',`<style>${css}</style></head>`).replace('</body>',()=>notifications+tabs(bottomTabs,active?team+'?view='+active:team)+'</body>');
+  return applyDashboardBrand(html.replace('</head>',`<style>${css}</style></head>`).replace('</body>',()=>notifications+tabs(bottomTabs,active?team+'?view='+active:team)+'</body>'));
 }
