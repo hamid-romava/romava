@@ -226,7 +226,7 @@ assert.equal((await managerRoute.GET(memberRequest('pricing'))).status, 403);
 assert.equal((await managerRoute.GET(memberRequest('qc'))).status, 200);
 const optionsUrl = 'https://example.com/blackhorse?view=onboarding-options';
 const memberOptions = await managerRoute.GET(memberRequest('onboarding-options'));
-const memberCsrf = (await memberOptions.text()).match(/name="csrf" value="([a-f0-9]+)"/)[1];
+const memberCsrf = (await memberOptions.text()).split('<main class="card">').pop().match(/name="csrf" value="([a-f0-9]+)"/)[1];
 const restart = action => managerRoute.POST(new Request(optionsUrl, {method:'POST', headers:{cookie:memberCookie}, body:new URLSearchParams({csrf:memberCsrf,action})}));
 assert.equal((await restart('team-onboarding-reset')).status, 303);
 assert.equal(await onboarding.requireOnboarding('team',member.id), null);
@@ -240,7 +240,7 @@ const adminPage = await managerRoute.GET(new Request('https://example.com/blackh
 const adminHtml = await adminPage.text();
 assert.match(adminHtml, /حساب‌های فعال/);
 assert.match(adminHtml, /حذف حساب کاربر نمونه/);
-const deletionCsrf = adminHtml.match(/name="csrf" value="([a-f0-9]+)"/)[1];
+const deletionCsrf = adminHtml.split('<main class="card">').pop().match(/name="csrf" value="([a-f0-9]+)"/)[1];
 const remove = (cookie, confirmation) => managerRoute.POST(new Request('https://example.com/blackhorse',{
   method:'POST',headers:{cookie},body:new URLSearchParams({action:'team-member-delete',csrf:deletionCsrf,'member-name':'کاربر نمونه','confirm-delete':confirmation}),
 }));

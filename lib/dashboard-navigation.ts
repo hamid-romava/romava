@@ -105,7 +105,7 @@ export function clientTabSpotlight(home: string, target: "monthly" | "preparatio
 }
 export const dashboardBackIcon = icon("back");
 const back = (href: string, label: string) =>`<a class="app-button app-back" href="${href}" aria-label="${label}">${dashboardBackIcon}</a>`;
-export const dashboardVersion = "1.26";
+export const dashboardVersion = "1.27";
 const dashboardVersionLabel = `<p class="dashboard-version">نسخهٔ داشبورد <bdi dir="ltr">${dashboardVersion}</bdi></p>`;
 
 export function clientNavigation(html: string, token: string, current: string) {
@@ -162,6 +162,11 @@ export function teamNavigationLayout(html: string, view: string, backToShoots: b
   });
   html=html.replace(/<header[^>]*>/,'<header class="app-header">')
     .replace(/<p><a href="\/blackhorse\?view=shoots">← برگشت به آفیش‌ها<\/a><\/p>/,'');
+  const header = html.match(/<header class="app-header">[\s\S]*?<\/header>/)?.[0];
+  const pageTitle = html.match(/<h1(?:\s[^>]*)?>[\s\S]*?<\/h1>/)?.[0];
+  if (header && pageTitle && !header.includes("<h1")) {
+    html = html.replace(pageTitle, "").replace("</header>", () => pageTitle + "</header>");
+  }
   const notificationButton = creator ? "" : `<button id="team-notification-toggle" class="app-button" type="button" popovertarget="team-notifications" aria-label="نوتیفیکیشن‌ها">${icon('bell')}<span class="team-notification-count" id="team-notification-count" hidden></span></button>`;
   html=html.replace('</header>',()=>`<div class="team-header-actions">${notificationButton}${backToShoots ? back(team+'?view=shoots','برگشت به آفیش‌ها') : ''}</div></header>`);
   const notifications = creator ? '' : '<section class="team-notifications" id="team-notifications" popover aria-labelledby="team-notification-title"><h2 id="team-notification-title">نوتیفیکیشن‌ها</h2><p id="team-notification-status" role="status">در حال دریافت…</p><ul id="team-notification-list"></ul></section><script src="/team-notifications.js" defer></script>';

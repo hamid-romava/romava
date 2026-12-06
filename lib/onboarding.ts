@@ -79,7 +79,14 @@ function screen(step: SetupStep, index: number, total: number, action: string, c
   .password-form label{display:grid;gap:4px}.setup-error{color:#9a302a;margin:0}
   button{min-height:46px;border:0;border-radius:11px;background:#2855f5;color:#fff;font:inherit;cursor:pointer}button:disabled{opacity:.45;cursor:default}
   #dashboard-install button{padding:0 14px;margin-top:10px}
-  body>main:has(.collaboration-wizard){width:min(100%,850px);padding:16px}
+  body>main.setup-collaboration{width:min(100%,850px);height:100dvh;min-height:0;display:flex;flex-direction:column;padding:8px 12px max(8px,env(safe-area-inset-bottom));gap:6px}
+  .setup-collaboration>header{display:flex;align-items:center;justify-content:space-between;margin:0;flex:none}
+  .setup-collaboration>header h1{font-size:18px}
+  .setup-collaboration>header small{margin:0}
+  .setup-collaboration>header :is(img,p){display:none}
+  .setup-collaboration>.collaboration-wizard{flex:1;min-height:0;height:auto}
+  .setup-collaboration>#setup-form{flex:none;margin:0;padding:8px 12px;gap:4px}
+  .setup-collaboration>#dashboard-install{flex:none;margin:0;padding:4px 12px;max-height:22dvh;overflow:auto}
   .setup-collaboration:not(:has(.collaboration-calculator:not([hidden]))) > #setup-form{display:none}
   .setup-culture{position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,850px);height:92dvh;max-width:none;max-height:none;padding:0;border:0;border-radius:20px 20px 0 0}
   .setup-culture[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}

@@ -37,7 +37,7 @@ function login(request: Request, error = "") {
 }
 const analyticsTestCookie = "romava_ga_test";
 
-async function teamNavigation(request: Request, active: "meetings" | "requests" | "analytics" | "qc" | "shoots" | "pricing" | "feedback" | "culture-addendum" | "project-shares" | "collaboration" | "client-accounts") {
+async function teamNavigation(request: Request, active: "meetings" | "requests" | "analytics" | "qc" | "shoots" | "pricing" | "feedback" | "culture-addendum" | "project-shares" | "collaboration" | "client-accounts" | "team-members" | "onboarding-options") {
   return `<header>
     <div class="team-brand"${(await teamRole(request)) !== "manager" ? ' data-team-role="creator"' : ""}>
       <button type="button" class="team-menu-toggle" popovertarget="team-menu" aria-label="منوی پنل تیم">
@@ -277,7 +277,7 @@ export async function GET(request: Request) {
   }
   if (view === "onboarding-options") {
     const csrf = hash(readCookie(request, "romava_team_session") + ":team-onboarding");
-    return new Response(page(`<main class="card"><a href="/blackhorse" aria-label="برگشت به داشبورد" style="float:left">${dashboardBackIcon}</a><h1>آنبوردینگ تیم</h1>
+    return new Response(page(`${await teamNavigation(request, "onboarding-options")}<main class="card"><h1>آنبوردینگ تیم</h1>
       ${url.searchParams.has("saved") ? '<p role="status">آنبوردینگ برای ورود بعدی ریست شد.</p>' : ""}
       <form method="post" action="/blackhorse"><input type="hidden" name="csrf" value="${csrf}">
       <button name="action" value="team-onboarding-replay">مرور دوبارهٔ آنبوردینگ</button>
@@ -337,7 +337,7 @@ export async function GET(request: Request) {
         </form>
       </details></td>
     </tr>`).join("");
-    return new Response(page(`<main class="card"><a href="/blackhorse" aria-label="برگشت به داشبورد" style="float:left">${dashboardBackIcon}</a><h1>حساب‌های تیم</h1>
+    return new Response(page(`${await teamNavigation(request, "team-members")}<main class="card"><h1>حساب‌های تیم</h1>
       ${url.searchParams.has("deleted") ? '<p role="status">حساب حذف شد.</p>' : url.searchParams.has("not-found") ? '<p role="alert">حسابی با این اسم پیدا نشد.</p>' : url.searchParams.has("saved") ? '<p role="status">حساب ذخیره شد.</p>' : url.searchParams.has("invalid") ? '<p role="alert">اطلاعات رو چک کن. ممکنه این نام قبلاً ثبت شده باشه.</p>' : ""}
       <h2 id="active-team-accounts">حساب‌های فعال</h2>
       ${accountTableStyles}
@@ -372,7 +372,7 @@ export async function GET(request: Request) {
     return new Response(book, { headers: { ...headers, ...(view === "brandbook" ? { "X-Frame-Options": "SAMEORIGIN" } : {}), "Content-Security-Policy": headers["Content-Security-Policy"].replace("frame-ancestors 'none'", "frame-ancestors 'self'").replace("style-src 'unsafe-inline'", "style-src 'self' 'unsafe-inline'") } });
   }
   if (view === "collaboration") {
-    const navigation = (await teamNavigation(request, view)).replace("</header>", "<p>مدل همکاری و درآمد</p></header>");
+    const navigation = (await teamNavigation(request, view)).replace("</header>", "<h1>مدل همکاری و درآمد</h1></header>");
     const roleSlug = url.searchParams.get("role");
     if (roleSlug !== null) {
       const detail = teamCollaborationRole(roleSlug);
