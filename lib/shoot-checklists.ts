@@ -9,18 +9,50 @@ const arrivalItems = [
   ["background", "بررسی پس‌زمینه و حذف عناصر مزاحم از کادر"],
   ["presenter-appearance", "گریم و لباس مجری"],
   ["phones", "تحویل گرفتن گوشی‌ها و درخواست برای سایلنت کردن گوشی‌ها"],
+  ["one-companion", "همراه صرفاً یک نفر"],
   ["water", "قرار دادن آب ولرم کنار مجری"],
   ["clickup", "چک کردن کلیک‌اپ"],
   ["no-hard-feelings", "توضیح عدم دلخوری"],
   ["doctor-honesty-letter", "گرفتن صداقت‌نامه"],
 ] as const;
+const equipmentGroups = [
+  { name: "کیف دوربین", items: [
+  ["camera", "دوربین"], ["camera-battery", "باتری دوربین"], ["memory-card", "کارت حافظه"],
+  ["battery-charger", "شارژر باتری دوربین"], ["camera-mount", "نگهدارندهٔ دوربین روی سه‌پایه"],
+  ["gimbal-mount", "نگهدارندهٔ گیمبال"], ["hub", "هاب"],
+  ] },
+  { name: "باکس تجهیزات میکروفون", items: [
+  ["mic", "میکروفون"],
+  ["mic-phone", "سیم اتصال میکروفون به گوشی"], ["mic-camera", "سیم اتصال میکروفون به دوربین"],
+  ] },
+  { name: null, items: [
+  ["cob", "کوب"], ["cob-cable", "سیم کوب"], ["cob-screws", "پیچ‌های نگهدارندهٔ کوب"],
+  ["light-remote", "کنترل نور"], ["gimbal", "گیمبال"],
+  ["hair-clip", "گیرهٔ سر"], ["marker", "ماژیک"], ["power-strip", "سه‌راهی"], ["chocolate", "شکلات"],
+  ] },
+  { name: "بیرون چمدون", outsideSuitcase: true, items: [
+  ["camera-tripod", "سه‌پایه دوربین"],
+  ["cob-tripod", "سه‌پایه کوب"], ["fill-light", "نور پنلی"], ["soft-light", "لنترن"],
+  ] },
+] as const;
+const equipmentChecklist = (direction: "in" | "out") => equipmentGroups.map(group => ({
+  name: group.name,
+  outsideSuitcase: "outsideSuitcase" in group,
+  items: group.items.map(([id, label]) => [`equipment-${direction}-${id}`, label] as const),
+}));
+const incomingEquipment = equipmentChecklist("in");
+const outgoingEquipment = equipmentChecklist("out");
+const equipmentItems = incomingEquipment.flatMap(group => group.items);
+const returnEquipmentItems = outgoingEquipment.flatMap(group => group.items);
 const departureItems = [["packing", "چک کردن چک‌لیست وسایل"], ["file-transfer", "انتقال فایل‌ها"]] as const;
-const notionScriptItem = ["notion-script-key-lines", "چک کردن سناریو نوشن و گرفتن جملات کلیدی"] as const;
+const notionScriptItem = ["notion-script-key-lines", "باز بودن مک و چک کردن سناریو نوشن و گرفتن جملات کلیدی"] as const;
+const ambientLightItem = ["ambient-lights-off", "خاموش کردن نورهای محیطی"] as const;
 const recordingItems = [
   ["framing", "کادربندی · تنفس یک‌پنجم بالایی"],
   ["safe-area", "کادربندی · رعایت Safe Zone اینستاگرام"],
   ["script-framing", "کادربندی بر اساس فرم اسکریپت"],
   ["osta-level", "اوستا تراز"],
+  ambientLightItem,
   ["presenter-lighting", "نورپردازی بر اساس مجری"],
   ["camera", "تنظیمات دوربین (رزولوشن و فوکوس)"],
   ["microphone", "تست مایک - وصل بودن صدا"],
@@ -39,8 +71,8 @@ const beforePreparationItems = [
 const beforeItems = [
   ["before-photo", "عکس قبل با اکت Model Face"],
   ["before-act", "ویدئو اکت قبل"],
-  notionScriptItem,
   ["before-interview", "ویدئو مصاحبه قبل"],
+  notionScriptItem,
 ] as const;
 const afterItems = [
   ["after-photo", "عکس بعد با رضایت"],
@@ -59,17 +91,21 @@ type RecordingType = "interview" | "before-after";
 type Recording = Checklist & { id: string; name: string; type?: RecordingType; setupRequired?: boolean };
 type Shoot = {
   _id: string; name: string; client: keyof typeof clients; contract: string; number: string;
-  createdAt: Date; closedAt?: Date; general: GeneralChecklist; recordings: Recording[];
+  createdAt: Date; equipmentRequired?: boolean; closedAt?: Date; general: GeneralChecklist; recordings: Recording[];
 };
 
 const allChecked = (items: ReadonlyArray<readonly [string, string]>, checked: readonly string[]) =>
   items.every(([id]) => checked.includes(id));
-const applicableArrivalItems = (shoot: Shoot) => arrivalItems.filter(([id]) =>
-  (id !== "no-hard-feelings" && id !== "doctor-honesty-letter") || !shoot.closedAt || shoot.general.checked.includes(id),
-);
-const arrivalComplete = (shoot: Shoot) => Boolean(shoot.general.arrivalTime) && allChecked(applicableArrivalItems(shoot), shoot.general.checked);
+const applicableArrivalItems = (shoot: Shoot) => arrivalItems.filter(([id]) => {
+  if (id === "one-companion") return Boolean(shoot.equipmentRequired) || shoot.general.checked.includes(id) || (!shoot.closedAt && !shoot.general.arrivalTime);
+  return (id !== "no-hard-feelings" && id !== "doctor-honesty-letter") || !shoot.closedAt || shoot.general.checked.includes(id);
+});
+const equipmentComplete = (shoot: Shoot) => allChecked(equipmentItems, shoot.general.checked);
+const arrivalComplete = (shoot: Shoot) => (!shoot.equipmentRequired || equipmentComplete(shoot)) &&
+  Boolean(shoot.general.arrivalTime) && allChecked(applicableArrivalItems(shoot), shoot.general.checked);
 const microphoneCharge = "microphone-tx-charge";
-const previousRecordingItems = recordingItems.filter(([id]) => id !== microphoneCharge);
+const previousRecordingItems = recordingItems.filter(([id]) => id !== microphoneCharge && id !== ambientLightItem[0]);
+const includeAmbientLights = (row: Recording) => !row.revision || row.checked.includes(ambientLightItem[0]);
 const applicableRecordingItems = (shoot: Shoot, row: Recording) => {
   const includeNotionScript = row.checked.includes(notionScriptItem[0]) || (!shoot.closedAt && !row.revision);
   if (row.type === "before-after") {
@@ -77,22 +113,24 @@ const applicableRecordingItems = (shoot: Shoot, row: Recording) => {
       return [...beforePreparationItems.filter(([id]) => row.checked.includes(id)),
         ...beforeItems.filter(item => item !== notionScriptItem || includeNotionScript), ...afterItems];
     }
-    return [...beforeDraftItems, ...afterItems].filter(item => item !== notionScriptItem || includeNotionScript);
+    return [...beforeDraftItems, ...afterItems].filter(item => (item !== notionScriptItem || includeNotionScript) && (item !== ambientLightItem || includeAmbientLights(row)));
   }
   const needsCharge = row.checked.includes(microphoneCharge)
     || (!shoot.closedAt && !allChecked(previousRecordingItems, row.checked));
-  const interviewItems = includeNotionScript ? [notionScriptItem, ...recordingItems] : recordingItems;
+  const interviewItems = includeNotionScript ? [...recordingItems, notionScriptItem] : recordingItems;
   return interviewItems.filter(([id]) =>
     (id !== "osta-level" || !shoot.closedAt || row.checked.includes(id))
-    && (id !== microphoneCharge || needsCharge),
+    && (id !== microphoneCharge || needsCharge)
+    && (id !== ambientLightItem[0] || includeAmbientLights(row)),
   );
 };
 const recordingComplete = (shoot: Shoot, row: Recording) => allChecked(applicableRecordingItems(shoot, row), row.checked);
-const recordingDraft = (row: Recording) => row.type === "before-after" && allChecked(row.checked.includes(notionScriptItem[0]) ? beforeDraftItems : beforeDraftItems.filter(item => item !== notionScriptItem), row.checked);
+const recordingDraft = (row: Recording) => row.type === "before-after" && allChecked(beforeDraftItems.filter(item => (item !== notionScriptItem || row.checked.includes(notionScriptItem[0])) && (item !== ambientLightItem || includeAmbientLights(row))), row.checked);
 const firstBlockingRecording = (shoot: Shoot) => shoot.recordings.find(row => !recordingComplete(shoot, row) && !recordingDraft(row));
-const applicableDepartureItems = (shoot: Shoot) => departureItems.filter(([id]) =>
-  id !== "file-transfer" || !shoot.closedAt || shoot.general.checked.includes(id),
-);
+const applicableDepartureItems = (shoot: Shoot) => [
+  ...departureItems.filter(([id]) => id === "packing" ? Boolean(shoot.closedAt && shoot.general.checked.includes(id)) : !shoot.closedAt || shoot.general.checked.includes(id)),
+  ...returnEquipmentItems.filter(([id]) => !shoot.closedAt || shoot.general.checked.includes(id)),
+];
 const canLeave = (shoot: Shoot) => arrivalComplete(shoot) && shoot.recordings.length > 0 && shoot.recordings.every(row => recordingComplete(shoot, row));
 
 const path = "/blackhorse?view=shoots";
@@ -153,19 +191,34 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId }: R
     const checklist: Checklist = selected ?? shoot.general;
     const newRecording = !locked && wantsNew;
     const departure = !locked && !selected && wantsDeparture;
-    const section = departure ? "departure" : "arrival";
-    const items = selected ? applicableRecordingItems(shoot, selected) : departure ? applicableDepartureItems(shoot) : applicableArrivalItems(shoot);
-    const title = departure ? "چک‌لیست خروج" : "چک‌لیست ورود";
+    const equipmentStep = !locked && !selected && !newRecording && !departure &&
+      (url.searchParams.get("checklist") === "equipment" || Boolean(shoot.equipmentRequired && !equipmentComplete(shoot)));
+    const section = equipmentStep ? "equipment" : departure ? "departure" : "arrival";
+    const items = selected ? applicableRecordingItems(shoot, selected) : equipmentStep ? equipmentItems : departure ? applicableDepartureItems(shoot) : applicableArrivalItems(shoot);
+    const title = equipmentStep ? "چک‌لیست تجهیزات" : departure ? "چک‌لیست خروج" : "چک‌لیست ورود";
     const checked = new Set(checklist.checked);
     const status = url.searchParams.get("status");
     const renderItems = (group: ReadonlyArray<readonly [string, string]>) =>
       group.map(([id, label]) => `<label><input type="checkbox" name="checked"${shoot.closedAt ? " disabled" : selected?.type === "before-after" ? "" : " required"} value="${id}"${checked.has(id) ? " checked" : ""}> ${label}</label>`).join("");
-    const checklistItems = selected?.type === "before-after"
-      ? `${items.some(([id]) => id === "mark-camera-chair") ? `<fieldset><legend>ستاپ اولیه</legend><div class="shoot-items">${renderItems(setupItems)}</div></fieldset>` : ""}<fieldset><legend>قبل</legend><div class="shoot-items">${renderItems(items.filter(([id]) => id.startsWith("before-") || id === notionScriptItem[0]))}</div></fieldset>
+    const renderEquipment = (groups: typeof incomingEquipment) => {
+      const renderGroup = (group: typeof groups[number]) => {
+        const visibleItems = group.items.filter(([id]) => items.some(([itemId]) => itemId === id));
+        if (!visibleItems.length) return "";
+        const checklist = `<div class="shoot-items">${renderItems(visibleItems)}</div>`;
+        return group.name ? `<fieldset><legend>${group.name}</legend>${checklist}</fieldset>` : checklist;
+      };
+      const inside = groups.filter(group => !group.outsideSuitcase).map(renderGroup).join("");
+      const outside = groups.filter(group => group.outsideSuitcase).map(renderGroup).join("");
+      return (inside ? `<fieldset><legend>چمدون</legend>${inside}</fieldset>` : "") + outside;
+    };
+    const checklistItems = equipmentStep ? renderEquipment(incomingEquipment)
+      : departure ? `<div class="shoot-items">${renderItems(items.filter(([id]) => !id.startsWith("equipment-out-")))}</div>${renderEquipment(outgoingEquipment)}`
+      : selected?.type === "before-after"
+      ? `${items.some(([id]) => id === "mark-camera-chair") ? `<fieldset><legend>ستاپ اولیه</legend><div class="shoot-items">${renderItems(setupItems.filter(([id]) => items.some(([itemId]) => itemId === id)))}</div></fieldset>` : ""}<fieldset><legend>قبل</legend><div class="shoot-items">${renderItems(items.filter(([id]) => id.startsWith("before-") || id === notionScriptItem[0]))}</div></fieldset>
          <fieldset><legend>بعد</legend><div class="shoot-items">${renderItems(afterItems)}</div></fieldset>`
       : `<div class="shoot-items">${renderItems(items)}</div>`;
     const timeField = departure ? "departureTime" : "arrivalTime";
-    const timeInput = selected ? "" : `<label>${departure ? "ساعت خروج" : "ساعت ورود"}<input type="time" name="${timeField}"${shoot.closedAt ? " disabled" : " required"} value="${escape(shoot.general[timeField])}"></label>`;
+    const timeInput = selected || equipmentStep ? "" : `<label>${departure ? "ساعت خروج" : "ساعت ورود"}<input type="time" name="${timeField}"${shoot.closedAt ? " disabled" : " required"} value="${escape(shoot.general[timeField])}"></label>`;
     const noteInput = departure ? `<label>یادداشت (اختیاری)<textarea name="departureNote" rows="4" maxlength="2000"${shoot.closedAt ? " readonly" : ""}>${escape(shoot.general.departureNote)}</textarea></label>` : "";
     const lostTimeInput = departure ? `<fieldset><legend>تایم پرتی ضبط (اختیاری)</legend>
       <label>میزان تایم پرتی (دقیقه)<input name="lostMinutes" inputmode="numeric" maxlength="4" value="${escape(shoot.general.lostMinutes)}"${shoot.closedAt ? " readonly" : ""}></label>
@@ -210,9 +263,10 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId }: R
       done: recordingComplete(shoot, row),
       locked: !arrivalDone || index > pendingIndex,
     }));
-    const arrival = { url: link(shoot._id), label: "چک‌لیست ورود", active: !selected && !departure && !newRecording, done: arrivalDone, locked: false };
+    const equipmentStage = { url: link(shoot._id) + "&checklist=equipment", label: "چک‌لیست تجهیزات", active: equipmentStep, done: equipmentComplete(shoot), locked: false };
+    const arrival = { url: link(shoot._id), label: "چک‌لیست ورود", active: !selected && !departure && !newRecording && !equipmentStep, done: arrivalDone, locked: Boolean(shoot.equipmentRequired && !equipmentComplete(shoot)) };
     const exit = { url: link(shoot._id) + "&checklist=departure", label: "چک‌لیست خروج", active: departure && !newRecording, done: departureDone, locked: !canLeave(shoot) };
-    const stages = [arrival, ...recordings, exit];
+    const stages = [equipmentStage, arrival, ...recordings, exit];
     const finished = stages.filter(stage => stage.done).length;
     const focusAdd = newRecording && (status === "arrival-saved" || status === "recording-saved");
     const disabledStage = (label: string) => `<span class="stage-locked" aria-disabled="true">${escape(label)}<span class="sr-only">، مرحله قفل است</span></span>`;
@@ -228,6 +282,7 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId }: R
         <div class="shoot-progress-label"><strong>پیشرفت آفیش</strong><span>${format.format(finished)} از ${format.format(stages.length)} مرحله تکمیل شده</span></div>
         <progress aria-label="پیشرفت آفیش" value="${finished}" max="${stages.length}"></progress>
         <nav class="team-nav shoot-stages" aria-label="چک‌لیست‌های آفیش">
+          ${stageLink(equipmentStage)}
           ${stageLink(arrival)}
           ${recordings.map(stageLink).join("")}
           ${shoot.closedAt ? "" : arrivalDone && !pendingRecording ? `<a class="stage-add" href="${escape(link(shoot._id, "new"))}"${newRecording ? ' aria-current="step"' : ""}${focusAdd ? " autofocus" : ""}>ضبط جدید +</a>` : disabledStage("ضبط جدید +")}
@@ -263,7 +318,7 @@ export async function changeShootChecklist(action: string, form: FormData) {
     if (!Object.hasOwn(clients, client) || !contract || contract.length > 40 || !/^\d{1,12}$/.test(number)) return null;
     const collection = await shoots();
     await collection.updateOne({ _id: shoot }, { $setOnInsert: {
-      name: shootName(client as keyof typeof clients, contract, number), client: client as keyof typeof clients, contract, number, createdAt: new Date(), general: blank(), recordings: [],
+      name: shootName(client as keyof typeof clients, contract, number), client: client as keyof typeof clients, contract, number, createdAt: new Date(), equipmentRequired: true, general: blank(), recordings: [],
     } }, { upsert: true });
     return link(shoot);
   }
@@ -321,7 +376,7 @@ export async function changeShootChecklist(action: string, form: FormData) {
     return link(shoot, next?.id ?? "new") + "&status=recording-saved";
   }
   const section = field(form, "section");
-  if (section !== "arrival" && section !== "departure") return null;
+  if (section !== "arrival" && section !== "departure" && section !== "equipment") return null;
   const departure = section === "departure";
   const timeField = departure ? "departureTime" : "arrivalTime";
   const time = field(form, timeField);
@@ -332,21 +387,24 @@ export async function changeShootChecklist(action: string, form: FormData) {
     || (lostMinutes && !/^\d{1,4}$/.test(lostMinutes))) return null;
   const collection = await shoots();
   const current = await collection.findOne({ _id: shoot });
-  const sectionUrl = link(shoot) + (departure ? "&checklist=departure" : "");
+  const equipmentStep = section === "equipment";
+  const sectionUrl = link(shoot) + (section === "arrival" ? "" : "&checklist=" + section);
   if (current?.closedAt) return sectionUrl + "&status=closed";
   if (!current || current.general.revision !== revision) return sectionUrl + "&status=conflict";
   if (departure && !canLeave(current)) return sectionUrl + "&status=locked";
-  const own = new Set<string>((departure ? departureItems : arrivalItems).map(([id]) => id));
-  if (!time || [...own].some(id => !requested.has(id))) return sectionUrl + "&status=incomplete";
+  if (section === "arrival" && current.equipmentRequired && !equipmentComplete(current)) return link(shoot) + "&checklist=equipment&status=locked";
+  const own = new Set<string>((equipmentStep ? equipmentItems : departure ? applicableDepartureItems(current) : applicableArrivalItems(current)).map(([id]) => id));
+  if ((!equipmentStep && !time) || [...own].some(id => !requested.has(id))) return sectionUrl + "&status=incomplete";
   const checked = current.general.checked.filter(id => !own.has(id));
   checked.push(...[...own].filter(id => requested.has(id)));
   const result = await collection.updateOne({
     _id: shoot, closedAt: { $exists: false }, "general.revision": revision,
     ...(departure ? { recordings: current.recordings } : {}),
   }, {
-    $set: { "general.checked": checked, [`general.${timeField}`]: time, ...(departure ? { closedAt: new Date(), "general.departureNote": departureNote, "general.lostMinutes": lostMinutes === "" ? null : Number(lostMinutes), "general.lostTimeDetails": lostTimeDetails } : {}) },
+    $set: { "general.checked": checked, ...(!equipmentStep ? { [`general.${timeField}`]: time } : {}), ...(departure ? { closedAt: new Date(), "general.departureNote": departureNote, "general.lostMinutes": lostMinutes === "" ? null : Number(lostMinutes), "general.lostTimeDetails": lostTimeDetails } : {}) },
     $inc: { "general.revision": 1 },
   });
+  if (result.matchedCount && equipmentStep) return link(shoot) + "&status=saved";
   if (result.matchedCount && departure) return path + "&status=closed";
   if (result.matchedCount && !departure) {
     const next = firstBlockingRecording(current);
