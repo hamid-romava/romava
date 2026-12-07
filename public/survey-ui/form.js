@@ -175,7 +175,13 @@
         return;
       }
       if (![200,201].includes(response.status) || (await response.json()).saved !== true) throw Error();
-      end('پاسخت ثبت شد');
+      title.closest('main').classList.add('survey-complete');
+      const heart = element('span', '♥︎');
+      heart.className = 'thanks-heart';
+      heart.setAttribute('aria-hidden', 'true');
+      end('ممنون از وقتی که گذاشتی');
+      title.prepend(heart);
+      notice.textContent = 'پاسخت ثبت شد.';
     } catch {
       notice.textContent = 'تأیید ثبت نرسید. جواب‌هات همین‌جا هستن؛ دوباره تلاش کن.';
       submit.textContent = 'تلاش دوباره برای ثبت';
