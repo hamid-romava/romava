@@ -9,6 +9,7 @@ function card(q: Question, i: number) {
     <input type="hidden" name="questionKey" value="${i}">
     <label>متن سؤال<input name="label-${i}" value="${esc(q.label)}" maxlength="400" required></label>
     <label>نوع پاسخ<select name="type-${i}" data-type>${[["text","متن آزاد"],["single","انتخاب یک گزینه"],["multiple","انتخاب چند گزینه"]].map(([value,label])=>`<option value="${value}" ${value===type?"selected":""}>${label}</option>`).join("")}</select></label>
+    <div data-example ${type==="text"?"":"hidden"}><label>پاسخ نمونه (اختیاری)<input name="placeholder-${i}" value="${esc(q.placeholder ?? "")}" maxlength="400" ${type==="text"?"":"disabled"}></label></div>
     <fieldset data-choices ${type==="text"?"hidden disabled":""}><legend>گزینه‌ها</legend><div data-options>${(q.options.length?q.options:["",""]).map((o,j)=>`<div data-option><input aria-label="گزینهٔ ${fa(j+1)}" required maxlength="120" name="option-${i}" value="${esc(o)}"><button type="button" data-remove-option>حذف گزینه</button></div>`).join("")}</div><button type="button" data-add-option>افزودن گزینه</button></fieldset>
     <button type="button" data-up>↑ بالاتر</button> <button type="button" data-down>↓ پایین‌تر</button>
     <button type="button" data-remove>حذف سؤال</button></fieldset>`;

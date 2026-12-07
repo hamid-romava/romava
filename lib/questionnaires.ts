@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { ObjectId, type MongoClient } from "mongodb";
 import { dashboardSetup } from "./dashboard-password";
 
-export type Question = { type?: "text" | "single" | "multiple"; label: string; options: string[] };
+export type Question = { placeholder?: string; type?: "text" | "single" | "multiple"; label: string; options: string[] };
 export type Survey = { _id: string; clientId: string; owner?: string; group: string; revision: number; questions: Question[] };
 type Submission = { _id: ObjectId; token: string; requestId: string; revision: number; created: Date; answers: { label: string; value: string | string[] }[] };
 
@@ -37,7 +37,9 @@ export function editorQuestions(form: FormData): Question[] | null {
     if (!label || label.length > 400 || (type !== "text" && type !== "single" && type !== "multiple")) return null;
     const options = type === "text" ? [] : form.getAll("option-" + key).map(o => String(o).trim());
     if (type !== "text" && (options.length < 2 || options.length > 20 || options.some(o => !o || o.length > 120) || new Set(options).size !== options.length)) return null;
-    questions.push({type,label,options});
+    const placeholder = type === "text" ? String(form.get("placeholder-" + key) ?? "").trim() : "";
+    if (placeholder.length > 400) return null;
+    questions.push({type,label,options,...(placeholder ? {placeholder} : {})});
   }
   return questions;
 }

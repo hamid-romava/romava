@@ -21,6 +21,8 @@ if (editor) {
   editor.addEventListener("change", e=>{
     if (!e.target.matches("[data-type]")) return;
     const choices=e.target.closest("[data-question]").querySelector("[data-choices]");
+    const example = e.target.closest("[data-question]").querySelector("[data-example]");
+    example.hidden = example.querySelector("input").disabled = e.target.value !== "text";
     choices.hidden = choices.disabled = e.target.value === "text";
   });
   editor.addEventListener("click", e=>{
