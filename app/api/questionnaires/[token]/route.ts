@@ -6,7 +6,7 @@ const reply = (data: object,status=200) => Response.json(data,{status,headers:{"
 export async function GET(_: Request, context: Context) {
   try {
     const form = await publicForm((await context.params).token);
-    return form ? reply({group:form.group,revision:form.revision,questions:form.questions}) : reply({error:"not_found"},404);
+    return form ? reply({group:form.group,revision:form.revision,questions:form.questions.map(q=>({...q,type:q.type ?? (q.options.length ? "multiple" : "text")}))}) : reply({error:"not_found"},404);
   } catch { return reply({error:"unavailable"},503); }
 }
 

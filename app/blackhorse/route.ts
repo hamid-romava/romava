@@ -285,31 +285,31 @@ export async function GET(request: Request) {
   }
   if (view === "questionnaires" && role === "manager") {
     const { listClientAccounts } = await import("../../lib/client-accounts");
-    const { listForms, responsePage, abdiTemplate } = await import("../../lib/questionnaires");
+    const { listForms, responsePage, abdiTemplate, parseQuestions } = await import("../../lib/questionnaires");
     try {
       const client = (await listClientAccounts()).find(c => c.id === url.searchParams.get("client"));
       if (!client) return new Response("کلاینت پیدا نشد.", {status:404,headers});
       const forms = await listForms(client.id);
       const base = "/blackhorse?view=questionnaires&amp;client=" + encodeURIComponent(client.id);
-      const selected = forms.find(f => f._id === url.searchParams.get("form"));
+      const selected = url.searchParams.has("form") ? forms.find(f => f._id === url.searchParams.get("form")) : forms[0];
       if (url.searchParams.has("form") && !selected) return new Response("فرم پیدا نشد.", {status:404,headers});
       const entries = selected ? await responsePage(selected._id,url.searchParams.get("before") ?? "") : [];
-      const source = selected ? selected.questions.map(q=>[q.label,...q.options].join(" | ")).join("\n") : client.name.includes("عبدی") ? abdiTemplate : "";
+      const questions = selected?.questions ?? (client.name.includes("عبدی") ? parseQuestions(abdiTemplate)! : []);
+      const { questionBuilder, answerTable } = await import("../../lib/questionnaire-editor");
       const share = selected ? new URL("/survey/"+selected._id,url.origin).href : "";
+      const qr = share ? await (await import("qrcode")).toString(share,{type:"svg",width:192,margin:4,errorCorrectionLevel:"M"}) : "";
       const navigation = await teamNavigation(request,"client-accounts");
       const csrf = hash(readCookie(request,"romava_team_session")+":survey");
       return new Response(page(`${navigation}<h1>پرسشنامه‌های ${escape(client.name)}</h1>
         <a href="/blackhorse?view=client-accounts">حساب‌های کلاینت‌ها</a>
-        <section class="card"><h2>گروه‌های مخاطب</h2>${forms.map(f=>`<p><a href="${base}&amp;form=${f._id}">${escape(f.group)}</a></p>`).join("") || "<p>هنوز پرسشنامه‌ای ذخیره نشده.</p>"}<a href="${base}">پرسشنامهٔ جدید</a></section>
         <section class="card"><h2>${selected ? "ویرایش پرسشنامه" : "ساخت پرسشنامه"}</h2>
         ${url.searchParams.has("saved") ? '<p role="status">پرسشنامه ذخیره شد.</p>' : ""}
         <form method="post" action="/blackhorse"><input type="hidden" name="csrf" value="${csrf}"><input type="hidden" name="client" value="${escape(client.id)}"><input type="hidden" name="token" value="${selected?._id ?? ""}"><input type="hidden" name="revision" value="${selected?.revision ?? 0}">
-        <label>گروه مخاطب<input name="group" maxlength="100" required value="${escape(selected?.group ?? (source ? "مراجعان مطب" : ""))}"></label>
-        <label>سؤال‌ها<textarea name="questions" rows="9" required aria-describedby="question-help">${escape(source)}</textarea></label>
-        <p id="question-help">هر سؤال رو توی یک خط بنویس. برای چندانتخابی، گزینه‌ها رو با | جدا کن. مثلاً «چطور آشنا شدی؟ | اینستاگرام | معرفی دوستان».</p>
+        <label>گروه مخاطب<input name="group" maxlength="100" required value="${escape(selected?.group ?? (questions.length ? "مراجعان مطب" : ""))}"></label>
+        ${questionBuilder(questions)}
         <button name="action" value="survey-save">ذخیرهٔ پرسشنامه</button></form></section>
-        ${selected ? `<section class="card"><h2>لینک فرم مشتری</h2><input readonly dir="ltr" aria-label="لینک فرم مشتری" value="${escape(share)}"></section>
-        <section class="card"><h2>پاسخ‌های ${escape(selected.group)}</h2>${entries.slice(0,20).map(entry=>`<details><summary>${escape(entry.created.toLocaleString("fa-IR",{timeZone:"Asia/Tehran"}))}</summary><dl>${entry.answers.map(a=>`<dt>${escape(a.label)}</dt><dd>${escape(Array.isArray(a.value)?a.value.join("، "):a.value)}</dd>`).join("")}</dl></details>`).join("") || "<p>هنوز پاسخی ثبت نشده.</p>"}${entries.length>20?`<a href="${base}&amp;form=${selected._id}&amp;before=${entries[19]._id}">پاسخ‌های قدیمی‌تر</a>`:""}</section>` : ""}`, "client-accounts"),{headers});
+        ${selected ? `<section class="card"><h2>لینک فرم مشتری</h2><p dir="ltr" style="overflow-wrap:anywhere"><a href="${escape(share)}">${escape(share)}</a></p><div role="img" aria-label="کد QR همین پرسشنامه">${qr}</div><a download="romava-survey-qr.svg" href="data:image/svg+xml;charset=utf-8,${encodeURIComponent(qr)}">ذخیرهٔ QR برای چاپ</a></section>
+        <section class="card"><h2>پاسخ‌های ${escape(selected.group)}</h2>${answerTable(entries.slice(0,20),selected.questions)}${entries.length>20?`<a href="${base}&amp;form=${selected._id}&amp;before=${entries[19]._id}">پاسخ‌های قدیمی‌تر</a>`:""}</section>` : ""}`, "client-accounts"),{headers});
     } catch { return new Response("دریافت پرسشنامه‌ها فعلاً ممکن نیست.",{status:503,headers}); }
   }
   if (view === "client-accounts" && role === "manager") {
@@ -470,15 +470,15 @@ export async function POST(request: Request) {
   if (action === "survey-save") {
     if (roleForSetup !== "manager" || form.get("csrf") !== hash(readCookie(request,"romava_team_session")+":survey")) return new Response("Forbidden",{status:403,headers});
     const { listClientAccounts } = await import("../../lib/client-accounts");
-    const { parseQuestions,saveForm } = await import("../../lib/questionnaires");
+    const { editorQuestions,saveForm } = await import("../../lib/questionnaires");
     const clientId = String(form.get("client") ?? "");
     const group = String(form.get("group") ?? "").trim();
-    const questions = parseQuestions(String(form.get("questions") ?? ""));
+    const questions = editorQuestions(form);
     if (!group || group.length>100 || !questions) return new Response("نام گروه و سؤال‌ها رو بررسی کن. برای سؤال چندانتخابی حداقل دو گزینه بنویس.",{status:422,headers});
     try {
       if (!(await listClientAccounts()).some(c=>c.id===clientId)) return new Response("کلاینت پیدا نشد.",{status:404,headers});
       const id = await saveForm(clientId,group,questions,String(form.get("token") ?? ""),Number(form.get("revision")));
-      if (!id) return new Response("نام گروه تکراریه یا فرم تغییر کرده. صفحه رو دوباره باز کن.",{status:409,headers});
+      if (!id) return new Response("برای این کلاینت پرسشنامه ثبت شده یا هم‌زمان ویرایش شده. صفحه رو دوباره باز کن.",{status:409,headers});
       return new Response(null,{status:303,headers:{...headers,Location:"/blackhorse?"+new URLSearchParams({view:"questionnaires",client:clientId,form:id,saved:"1"})}});
     } catch { return new Response("ذخیره انجام نشد. دوباره تلاش کن.",{status:503,headers}); }
   }

@@ -2,8 +2,8 @@ import { randomBytes } from "node:crypto";
 import { ObjectId, type MongoClient } from "mongodb";
 import { dashboardSetup } from "./dashboard-password";
 
-export type Question = { label: string; options: string[] };
-export type Survey = { _id: string; clientId: string; group: string; revision: number; questions: Question[] };
+export type Question = { type?: "text" | "single" | "multiple"; label: string; options: string[] };
+export type Survey = { _id: string; clientId: string; owner?: string; group: string; revision: number; questions: Question[] };
 type Submission = { _id: ObjectId; token: string; requestId: string; revision: number; created: Date; answers: { label: string; value: string | string[] }[] };
 
 export const abdiTemplate = [
@@ -26,6 +26,22 @@ export function parseQuestions(source: string): Question[] | null {
     q.options.every(o => o && o.length <= 120) && new Set(q.options).size === q.options.length) ? questions : null;
 }
 
+export function editorQuestions(form: FormData): Question[] | null {
+  const keys = form.getAll("questionKey");
+  if (!keys.length || keys.length > 30 || new Set(keys).size !== keys.length) return null;
+  const questions: Question[] = [];
+  for (const key of keys) {
+    if (typeof key !== "string" || !/^\d+$/.test(key)) return null;
+    const label = String(form.get("label-" + key) ?? "").trim();
+    const type = form.get("type-" + key);
+    if (!label || label.length > 400 || (type !== "text" && type !== "single" && type !== "multiple")) return null;
+    const options = type === "text" ? [] : form.getAll("option-" + key).map(o => String(o).trim());
+    if (type !== "text" && (options.length < 2 || options.length > 20 || options.some(o => !o || o.length > 120) || new Set(options).size !== options.length)) return null;
+    questions.push({type,label,options});
+  }
+  return questions;
+}
+
 async function collections() {
   const { default: connection } = await import("@/lib/mongodb") as { default: Promise<MongoClient> | null };
   if (!connection) throw Error("Storage unavailable");
@@ -42,8 +58,10 @@ export async function saveForm(clientId: string, group: string, questions: Quest
   await forms.createIndex({clientId:1,group:1}, {unique:true});
   try {
     if (token) return (await forms.updateOne({_id:token, clientId, revision}, {$set:{group,questions},$inc:{revision:1}})).matchedCount ? token : null;
+    if (await forms.findOne({clientId},{projection:{_id:1}})) return null;
+    await forms.createIndex({owner:1},{unique:true,partialFilterExpression:{owner:{$type:"string"}}});
     const id = randomBytes(24).toString("hex");
-    await forms.insertOne({_id:id,clientId,group,revision:1,questions});
+    await forms.insertOne({_id:id,clientId,owner:clientId,group,revision:1,questions});
     return id;
   } catch (e) {
     if ((e as {code?:number}).code === 11000) return null;
@@ -64,6 +82,7 @@ export function normalizeAnswers(questions: Question[], input: unknown): Submiss
   for (const [i,q] of questions.entries()) {
     const value = input[i];
     if (q.options.length) {
+      if (q.type === "single" && (!Array.isArray(value) || value.length !== 1)) return null;
       if (!Array.isArray(value) || !value.length || value.length > q.options.length || new Set(value).size !== value.length || !value.every(v => q.options.includes(v))) return null;
       answers.push({label:q.label,value:q.options.filter(o=>value.includes(o))});
     } else {
