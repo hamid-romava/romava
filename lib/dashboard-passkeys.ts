@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { generateAuthenticationOptions, generateRegistrationOptions, verifyAuthenticationResponse, verifyRegistrationResponse } from "@simplewebauthn/server";
 import type { AuthenticationResponseJSON, RegistrationResponseJSON, WebAuthnCredential } from "@simplewebauthn/server";
-import { createDashboardPassword, dashboardSetup } from "./dashboard-password";
+import { createDashboardPassword, dashboardSetup, type DashboardSetup } from "./dashboard-password";
 import { hash, normalize, reports, username } from "./report-auth";
 
 export type DashboardPasskey = Omit<WebAuthnCredential, "publicKey"> & { publicKey: string };
@@ -26,9 +26,22 @@ function activeInvite(token: string) {
   return { "activation.digest": hash(token), "activation.expiresAt": { $gt: new Date() }, clientDeleted: { $ne: true } };
 }
 
-export async function registrationOptions(token: string, rpID: string) {
+export class ActivationInputError extends Error {}
+
+function validateActivationProfile(account: DashboardSetup, name: string, phone: string) {
+  const report = account._id.startsWith("client:") ? reports()[account._id.slice("client:".length)] : undefined;
+  const configuredName = report ? username(report) : undefined;
+  const expectedName = account.member?.name ?? account.clientLogin ?? configuredName;
+  if (!expectedName || normalize(expectedName) !== normalize(name)) {
+    throw new ActivationInputError("اسم و فامیل رو دقیقاً مثل اسم حساب در جدول مدیر وارد کن.");
+  }
+  if (!/^09[0-9]{9}$/.test(phone)) throw new ActivationInputError("شمارهٔ موبایل رو ۱۱ رقمی و با ۰۹ وارد کن.");
+}
+
+export async function registrationOptions(token: string, rpID: string, name: string, phone: string) {
   const account = await (await dashboardSetup()).findOne(activeInvite(token));
   if (!account) return null;
+  validateActivationProfile(account, name, phone);
   return generateRegistrationOptions({
     rpName: "Romava", rpID, userID: Buffer.from(hash(account._id), "hex"),
     userName: account._id,
@@ -43,10 +56,7 @@ export async function registerPasskey(token: string, name: string, phone: string
   const collection = await dashboardSetup();
   const account = await collection.findOne(activeInvite(token));
   if (!account) return null;
-  const report = account._id.startsWith("client:") ? reports()[account._id.slice("client:".length)] : undefined;
-  const configuredName = report ? username(report) : undefined;
-  const expectedName = account.member?.name ?? account.clientLogin ?? configuredName;
-  if (!expectedName || normalize(expectedName) !== normalize(name) || !/^09[0-9]{9}$/.test(phone)) return null;
+  validateActivationProfile(account, name, phone);
   const result = await verifyRegistrationResponse({
     response, expectedChallenge: challenge, expectedOrigin: origin,
     expectedRPID: new URL(origin).hostname, requireUserVerification: true,

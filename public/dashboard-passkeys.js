@@ -58,12 +58,12 @@
     button.disabled = true;
     status.textContent = "";
     try {
-      const options = await send({ action: "options" });
+      const data = new FormData(form);
+      const phone = String(data.get("phone") ?? "").replace(/[۰-۹٠-٩]/g, digit => String(digit.charCodeAt(0) - (digit >= "۰" ? 1776 : 1632))).replace(/[\s-]/g, "");
+      const options = await send({ action: "options", name: data.get("name"), phone });
       const credential = token
         ? await navigator.credentials.create({ publicKey: publicKeyOptions(options) })
         : await navigator.credentials.get({ publicKey: publicKeyOptions(options) });
-      const data = new FormData(form);
-      const phone = String(data.get("phone") ?? "").replace(/[۰-۹٠-٩]/g, digit => String(digit.charCodeAt(0) - (digit >= "۰" ? 1776 : 1632))).replace(/[\s-]/g, "");
       const result = await send({ action: "verify", response: credentialJSON(credential), name: data.get("name"), phone });
       location.replace(result.destination);
     } catch (error) {
