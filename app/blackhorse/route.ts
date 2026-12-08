@@ -359,8 +359,9 @@ export async function GET(request: Request) {
       return new Response(page('<main class="card"><p role="alert">فهرست حساب‌های تیم فعلاً در دسترس نیست.</p></main>'), { status: 503, headers });
     }
     const access = Object.values(memberDashboardSections).join("، ");
+    const percent = new Intl.NumberFormat("fa-IR", { style: "percent", maximumFractionDigits: 2 });
     const rows = members.map(member => `<tr>
-      <th scope="row">${escape(member.name)}</th><td>${escape(teamMemberRoles[member.role])}</td><td>${access}</td>
+      <th scope="row">${escape(member.name)}</th><td>${escape(teamMemberRoles[member.role])}</td><td>${access}</td><td>${percent.format((member.romavaPercent ?? 0) / 100)}</td>
       <td><details><summary aria-label="حذف حساب ${escape(member.name)}">حذف</summary>
         <form method="post" action="/blackhorse">
           <input type="hidden" name="csrf" value="${csrf}">
@@ -376,7 +377,7 @@ export async function GET(request: Request) {
       ${accountTableStyles}
 
       ${rows ? `<div class="member-table-wrap"><table class="member-table" aria-labelledby="active-team-accounts">
-        <thead><tr><th scope="col">اسم و فامیل</th><th scope="col">نقش</th><th scope="col">دسترسی‌ها</th><th scope="col">عملیات</th></tr></thead>
+        <thead><tr><th scope="col">اسم و فامیل</th><th scope="col">نقش</th><th scope="col">دسترسی‌ها</th><th scope="col">درصد از سهم روماوا</th><th scope="col">عملیات</th></tr></thead>
         <tbody>${rows}</tbody></table></div>` : "<p>هنوز حساب نام‌داری برای اعضای تیم ثبت نشده.</p>"}
       <h2>ساخت حساب</h2>
       <form method="post" action="/blackhorse"><input type="hidden" name="csrf" value="${csrf}">

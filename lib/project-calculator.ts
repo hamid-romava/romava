@@ -74,7 +74,6 @@ export function projectCalculator(plans: ReturnType<typeof pricedPlans>, persona
 [data-calculator-stage] [data-field="project-personal"]{display:none}
 [data-calculator-stage]:not([data-calculator-stage="settings"]) [data-project-start],
 [data-calculator-stage] .project-month-view,
-[data-calculator-stage] [data-project-add],
 [data-calculator-stage] .project-month-entry-header{display:none}
 [data-calculator-stage] .card,[data-calculator-stage] .project-month-entry{margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
 [data-calculator-stage] .project-month-tabs{position:sticky;top:0;z-index:2;background:#fff;margin:0 0 12px;padding:4px 0}

@@ -119,6 +119,10 @@ export function teamCollaboration(plans: Parameters<typeof projectCalculator>[0]
       </div>
       <p class="collaboration-role-count" data-role-count aria-live="polite"></p>
     </section>
+    <section class="collaboration-section collaboration-calculator" data-collaboration-step hidden aria-labelledby="collaboration-calculation">
+      <h2 id="collaboration-calculation" tabindex="-1">حالا سهم خودت رو حساب کن.</h2>
+      ${projectCalculator(plans, true, settings, romavaPercent)}
+    </section>
     <section class="collaboration-section" data-collaboration-step hidden aria-labelledby="collaboration-terms-prompt">
       <h2 id="collaboration-terms-prompt" tabindex="-1">شرایط همکاری رو بخون</h2>
       <button type="button" popovertarget="collaboration-terms-sheet">مشاهدهٔ شرایط همکاری</button>
@@ -128,19 +132,15 @@ export function teamCollaboration(plans: Parameters<typeof projectCalculator>[0]
           <button type="button" popovertarget="collaboration-terms-sheet" popovertargetaction="hide" aria-label="بستن">×</button>
         </header>
         <ol>
-          <li><strong>مادهٔ ۱. نوع و موضوع قرارداد</strong><p>نوع قرارداد «آموزش و همکاری» است. موضوع قرارداد، آموزش تولید محتوا و برندینگ از سوی کارفرما و انجام فعالیت‌های محوله در زمینهٔ تولید محتوا از سوی همکار، از جمله تدوین، تصویربرداری یا سایر وظایف مورد توافق است.</p></li>
-          <li><strong>مادهٔ ۲. اطلاع پیش از خاتمهٔ همکاری</strong><p>پایان همکاری تابع قرارداد و مقررات لازم‌الاجراست. در موارد خاتمه با توافق طرفین، بازه‌ای دست‌کم دوهفته‌ای برای اطلاع‌رسانی و تحویل کار در نظر گرفته می‌شود.</p></li>
-          <li><strong>مادهٔ ۳. تحویل فایل‌ها</strong><p>همکار باید در همین بازهٔ دو هفته‌ای، فایل‌های مربوط به پروژه‌های تحت مسئولیت خود را به روماوا تحویل دهد. فایل‌های نهایی، نسخه‌های کاری و پیش‌نویس‌های لازم برای ادامهٔ کار باید مرتب و همراه با توضیح وضعیتشان تحویل داده شوند.</p></li>
-          <li><strong>مادهٔ ۴. تحویل کار و آموزش روال به همکار جایگزین</strong><p>پیش از پایان همکاری، همکار باید وضعیت کارهای در جریان، موارد باقی‌مانده و قدم‌های بعدی را به همکار جایگزین منتقل کند و روال انجام کار را به او آموزش دهد تا بتواند مسئولیت را به عهده بگیرد.</p></li>
-          <li><strong>مادهٔ ۵. محرمانگی</strong><p>در طول همکاری و پس از پایان آن، همکار باید مفاد توافق‌نامهٔ محرمانگی (NDA) را رعایت کند. نگهداری، استفاده و به‌اشتراک‌گذاری اطلاعات و فایل‌های محرمانهٔ روماوا و مشتریان تابع مفاد همان توافق‌نامه است.</p></li>
-          <li><strong>مادهٔ ۶. مبنا و زمان پرداخت سهم پروژه‌ای</strong><p>سهم پروژه‌ای بر اساس مبنای توافق‌شده در قرارداد، پس از انجام وظایف همان ماه محاسبه و پرداخت می‌شود.</p></li>
+          <li><strong>۱. موضوع و محدودهٔ همکاری</strong><p>همکاری برای انجام خدمات تولید محتوا در محدودهٔ قرارداد هر پروژه است. شرح خدمات، تعداد جلسات، زمان تحویل و مسئولیت تجهیزات و رفت‌وآمد در قرارداد پروژه مشخص می‌شود. کار خارج از این محدوده نیاز به توافق جداگانه دارد.</p></li>
+          <li><strong>۲. هماهنگی، تحویل و اصلاح</strong><p>برنامهٔ ضبط، مشخصات خروجی و موعد تحویل به‌صورت مکتوب هماهنگ می‌شود. خروجی نهایی و فایل‌های قابل‌ویرایش مطابق قرارداد تحویل داده می‌شوند و همکار ایرادهای مربوط به شرح کار توافق‌شده را برطرف می‌کند.</p></li>
+          <li><strong>۳. مبلغ و تسویه</strong><p>مبلغ و زمان پرداخت طبق قرارداد هر پروژه و پس از انجام و تحویل خدمات توافق‌شده تعیین می‌شود. تغییر مبلغ یا هزینهٔ اضافی به توافق جداگانه نیاز دارد.</p></li>
+          <li><strong>۴. محرمانگی، دسترسی و حقوق آثار</strong><p>اطلاعات غیرعمومی، فایل‌ها و دسترسی‌ها فقط برای اجرای پروژه استفاده می‌شوند. واگذاری کار یا دسترسی، نمایش نمونه‌کار یا بارگذاری فایل در ابزار بیرونی، از جمله ابزار هوش مصنوعی، نیاز به اجازهٔ کتبی دارد. رخداد امنیتی باید سریع گزارش شود. واگذاری حقوق مادی آثار طبق قرارداد و پس از تسویه انجام می‌شود.</p></li>
+          <li><strong>۵. خاتمه و تحویل کار</strong><p>اعلام فسخ باید کتبی و قابل اثبات و دست‌کم ۱۴ روز تقویمی پیش از تاریخ مؤثر باشد. تا آن تاریخ تعهدات برقرارند. همکار فایل‌ها، دسترسی‌ها و گزارش کار ناتمام را تحویل می‌دهد. تسویهٔ کار انجام‌شده طبق قرارداد محاسبه می‌شود.</p></li>
+          <li><strong>۶. مکاتبات و اختلاف</strong><p>اعلام‌ها و تأییدهای پروژه از طریق راه ارتباطی تعیین‌شده در قرارداد انجام می‌شوند. اختلاف در مرجع قانونی صالح رسیدگی می‌شود.</p></li>
         </ol>
-        <label><input type="checkbox" data-collaboration-read> خوندم</label>
+        ${onboarding ? '<label><input type="checkbox" form="setup-form" name="confirmed" value="1" required data-collaboration-read> با انتخاب این گزینه، تأیید می‌کنم که شرایط همکاری را خوانده‌ام و با آن موافقم.</label><button type="submit" form="setup-form" data-collaboration-register disabled>ثبت موافقت</button>' : ''}
       </section>
-    </section>
-    <section class="collaboration-section collaboration-calculator" data-collaboration-step hidden aria-labelledby="collaboration-calculation">
-      <h2 id="collaboration-calculation" tabindex="-1">حالا سهم خودت رو حساب کن.</h2>
-      ${projectCalculator(plans, true, settings, romavaPercent)}
     </section>
     </div>
     <footer class="collaboration-step-actions">

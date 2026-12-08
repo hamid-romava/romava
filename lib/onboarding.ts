@@ -21,7 +21,7 @@ const steps: Record<Audience, readonly SetupStep[]> = {
     { title: "فرهنگ‌نامهٔ روماوا", text: "فرهنگ‌نامهٔ سایت رو باز کن و تا انتها بخون.", culture: true, check: "فرهنگ‌نامه رو خوندم." },
     { title: "متمم فرهنگ‌نامه", text: "حالا متمم فرهنگ‌نامهٔ تیم رو بخون.", details: cultureIntroduction, check: "متمم فرهنگ‌نامه رو خوندم." },
     { title: "برندبوک روماوا", text: "برندبوک رو باز کن و با هویت بصری و لحن روماوا آشنا شو.", brandbook: true, check: "برندبوک رو خوندم." },
-    { title: "مدل همکاری و درآمد", text: "نقش‌ها، شرایط همکاری و مدل محاسبهٔ سهم رو ببین.", collaboration: true, check: "مدل همکاری و درآمد رو دیدم." },
+    { title: "مدل همکاری و درآمد", text: "نقش‌ها رو ببین، سهمت رو حساب کن و بعد شرایط همکاری رو مرور کن.", collaboration: true, check: "مدل همکاری و درآمد رو دیدم." },
   ],
 };
 
@@ -113,7 +113,7 @@ function screen(step: SetupStep, index: number, total: number, action: string, c
   .setup-collaboration>.collaboration-wizard{flex:1;min-height:0;height:auto}
   .setup-collaboration>#setup-form{flex:none;margin:0;padding:8px 12px;gap:4px}
   .setup-collaboration>#dashboard-install{flex:none;margin:0;padding:4px 12px;max-height:22dvh;overflow:auto}
-  .setup-collaboration:not(:has(.collaboration-calculator:not([hidden]))) > #setup-form{display:none}
+  .setup-collaboration > #setup-form{display:none}
   .setup-culture{position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,850px);height:92dvh;max-width:none;max-height:none;padding:0;border:0;border-radius:20px 20px 0 0}
   .setup-culture[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
   .setup-culture::backdrop{background:#26324a80}
@@ -157,7 +157,7 @@ function screen(step: SetupStep, index: number, total: number, action: string, c
     <button type="button" hidden>نصب اپ روماوا</button>
     <p>از منوی مرورگر، گزینهٔ نصب برنامه یا افزودن به صفحهٔ اصلی رو انتخاب کن.</p>
   </div>` : ""}
-  <form id="setup-form"${guideSheet ? " hidden" : ""}${passwordForm || step.inputs ? ' class="password-form"' : ""} method="post" action="${action.replaceAll("&","&amp;")}"><input type="hidden" name="csrf" value="${csrf}"><input type="hidden" name="step" value="${index}">${error ? `<p role="alert" class="setup-error">${error}</p>` : ""}${replay || installFirst ? "" : fields}<button${!passwordForm && !step.inputs && !replay && !installFirst ? " disabled" : ""}>${replay ? "شروع مرور" : backTo ? "ذخیرهٔ رمز جدید" : index+1 === total ? "ورود به داشبورد" : "ادامه"}</button></form>
+  <form id="setup-form"${guideSheet ? " hidden" : ""}${passwordForm || step.inputs ? ' class="password-form"' : ""} method="post" action="${action.replaceAll("&","&amp;")}"><input type="hidden" name="csrf" value="${csrf}"><input type="hidden" name="step" value="${index}">${error ? `<p role="alert" class="setup-error">${error}</p>` : ""}${replay || installFirst || step.collaboration ? "" : fields}<button${!passwordForm && !step.inputs && !replay && !installFirst ? " disabled" : ""}>${replay ? "شروع مرور" : backTo ? "ذخیرهٔ رمز جدید" : index+1 === total ? "ورود به داشبورد" : "ادامه"}</button></form>
   ${showInstall && !installFirst ? `<details id="dashboard-install" hidden><summary>نصب اپ روماوا</summary><button type="button" hidden>نصب اپ</button><p>از منوی مرورگر، گزینهٔ نصب برنامه یا افزودن به صفحهٔ اصلی رو انتخاب کن.</p></details>` : ""}
   ${spotlight ? "</section>" : ""}
   </main>${spotlight?.navigation ?? ""}<script src="/dashboard-onboarding.js" defer></script></body></html>`), { status: error ? 400 : 200, headers: htmlHeaders });
@@ -272,7 +272,7 @@ export async function dashboardOnboarding(
     }
 
     if (form.get("confirmed") !== "1") return setupRedirect(path);
-    const result = await collection.updateOne({ _id: id, [progressField]: setup?.[progressField] ?? { $exists: false } }, { $set: { [progressField]: completed + 1, updatedAt: new Date() } });
+    const result = await collection.updateOne({ _id: id, [progressField]: setup?.[progressField] ?? { $exists: false } }, { $set: { [progressField]: completed + 1, ...(current.collaboration ? {collaborationAcceptance:{version:"hr-001-summary-v1",acceptedAt:new Date()}} : {}), updatedAt: new Date() } });
     return setupRedirect(result.matchedCount === 1 && completed + 1 === flow.length ? destination : path);
   } catch { return unavailable(); }
 }

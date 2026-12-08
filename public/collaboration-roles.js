@@ -9,6 +9,8 @@ if (wizard) {
   const next = wizard.querySelector("[data-collaboration-next]");
   const calculator = wizard.querySelector("#project-calculator");
   const readTerms = wizard.querySelector("[data-collaboration-read]");
+  const register = wizard.querySelector("[data-collaboration-register]");
+  const calculatorStep = steps.findIndex(panel => panel.contains(calculator));
   const roles = [...wizard.querySelectorAll("[data-collaboration-role]")];
   const roleCount = wizard.querySelector("[data-role-count]");
   const previousRole = wizard.querySelector("[data-role-prev]");
@@ -23,8 +25,9 @@ if (wizard) {
     progress.value = step + 1;
     previous.disabled = step === 0;
     next.textContent = "ادامه ←";
-    next.disabled = step === 2 && !readTerms.checked;
-    if (step === steps.length - 1) calculator.dispatchEvent(new Event("calculator-enter"));
+    next.disabled = false;
+    next.hidden = step === steps.length - 1;
+    if (step === calculatorStep) calculator.dispatchEvent(new Event("calculator-enter"));
     pane.scrollTop = 0;
     if (focus) steps[step].querySelector("h1, h2").focus({ preventScroll: true });
   }
@@ -37,7 +40,7 @@ if (wizard) {
   }
 
   previous.addEventListener("click", () => {
-    if (step === steps.length - 1 && calculator.dataset.calculatorStage !== "settings") {
+    if (step === calculatorStep && calculator.dataset.calculatorStage !== "settings") {
       calculator.dispatchEvent(new Event("calculator-previous"));
       return;
     }
@@ -45,19 +48,14 @@ if (wizard) {
     renderStep(true);
   });
   next.addEventListener("click", () => {
-    if (step === steps.length - 1) {
+    if (step === calculatorStep && calculator.dataset.calculatorStage !== "result") {
       calculator.dispatchEvent(new Event("calculator-next"));
       return;
     }
     step++;
     renderStep(true);
   });
-  readTerms.addEventListener("change", () => {
-    if (!readTerms.checked || step !== 2) return;
-    readTerms.closest("[popover]").hidePopover();
-    step++;
-    renderStep(true);
-  });
+  readTerms?.addEventListener("change", () => { register.disabled = !readTerms.checked; });
   previousRole.addEventListener("click", () => { role--; renderRole(); });
   nextRole.addEventListener("click", () => { role++; renderRole(); });
   renderRole();

@@ -272,7 +272,7 @@ if (monthlyCalculator) {
       settings: "ایجاد پروژه ←",
       amount: "انتخاب نقش‌ها ←",
       roles: "دیدن نتیجه ←",
-      result: "افزودن پروژه +",
+      result: "شرایط همکاری ←",
     }[stage];
     forward.disabled = stage === "settings" ? !validSettings : stage !== "result" && !hasShare;
   }
