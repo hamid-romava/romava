@@ -45,7 +45,7 @@ export function loginTemplate(csrfToken: string, error: boolean | "expired" = fa
         <img class="brand" src="/brand/romava-logo-focus.svg" alt="روماوا">
         <h1 id="login-title">ورود به داشبورد</h1>
       </header>
-      <form method="post" id="login-form">
+      <p><a href="/access?for=client">ورود با گوشی</a></p><form method="post" id="login-form">
         <input type="hidden" name="csrf" value="${csrfToken}">
         ${error ? `<p class="error" role="alert">${error === "expired" ? "فرم ورود قدیمی شده. دوباره نام کاربری و رمزت رو وارد کن." : "نام کاربری یا رمز عبور درست نیست."}</p>` : ''}
         <div>

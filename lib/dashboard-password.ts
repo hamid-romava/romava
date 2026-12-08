@@ -1,11 +1,12 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import type { DashboardActivation, DashboardPasskey } from "./dashboard-passkeys";
 import type { MongoClient } from "mongodb";
 
 export type DashboardPassword = { salt: string; digest: string; sessionKey: string };
 export const teamMemberRoles = { discovery: "کاوشگر", director: "کارگردان", writer: "سناریونویس" } as const;
 export type TeamMemberRole = keyof typeof teamMemberRoles;
 export type ClientProfile = { nationalId?: string; address?: string; email?: string; birthday?: string };
-export type DashboardSetup = { clientProfile?: ClientProfile; _id: string; step: number; teamStep?: number; clientLogin?: string; clientToken?: string; clientDeleted?: boolean; installStepSeen?: boolean; restartTeamOnLogin?: boolean; member?: { name: string; role: TeamMemberRole; romavaPercent?: number }; updatedAt: Date; password?: DashboardPassword; requirePasswordChange?: boolean; testOnboardingReset?: boolean; testRecoveryUsed?: boolean };
+export type DashboardSetup = { activation?: DashboardActivation; passkey?: DashboardPasskey; activationPhone?: string; clientProfile?: ClientProfile; _id: string; step: number; teamStep?: number; clientLogin?: string; clientToken?: string; clientDeleted?: boolean; installStepSeen?: boolean; restartTeamOnLogin?: boolean; member?: { name: string; role: TeamMemberRole; romavaPercent?: number }; updatedAt: Date; password?: DashboardPassword; requirePasswordChange?: boolean; testOnboardingReset?: boolean; testRecoveryUsed?: boolean };
 
 export async function dashboardSetup() {
   const { default: connection } = await import("@/lib/mongodb") as { default: Promise<MongoClient> | null };
