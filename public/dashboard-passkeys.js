@@ -5,10 +5,11 @@
   const status = document.querySelector("[role=status]");
   const token = new URLSearchParams(location.hash.slice(1)).get("invite");
   const audience = new URLSearchParams(location.search).get("for") || "client";
+  let profile;
   if (token) {
     fields.hidden = fields.disabled = false;
     document.querySelector("#access-title").textContent = "فعال‌سازی حساب روماوا";
-    button.textContent = "فعال‌کردن ورود با گوشی";
+    button.textContent = "ادامه";
   }
   async function send(body) {
     const response = await fetch("/access", {
@@ -51,20 +52,32 @@
   }
   form.addEventListener("submit", async event => {
     event.preventDefault();
-    if (!window.PublicKeyCredential || !navigator.credentials) {
-      status.textContent = "برای ورود با گوشی، صفحه رو در نسخهٔ به‌روز Safari یا Chrome باز کن.";
+    const collectingProfile = token && !profile;
+    if (!collectingProfile && (!window.PublicKeyCredential || !navigator.credentials)) {
+      status.textContent = "برای ورود با گوشی، صفحه رو مستقیم در Safari یا Chrome باز کن.";
       return;
     }
     button.disabled = true;
     status.textContent = "";
     try {
-      const data = new FormData(form);
-      const phone = String(data.get("phone") ?? "").replace(/[۰-۹٠-٩]/g, digit => String(digit.charCodeAt(0) - (digit >= "۰" ? 1776 : 1632))).replace(/[\s-]/g, "");
-      const options = await send({ action: "options", name: data.get("name"), phone });
+      if (collectingProfile) {
+        const data = new FormData(form);
+        const phone = String(data.get("phone") ?? "").replace(/[۰-۹٠-٩]/g, digit => String(digit.charCodeAt(0) - (digit >= "۰" ? 1776 : 1632))).replace(/[\s-]/g, "");
+        const details = { name: data.get("name"), phone };
+        await send({ action: "profile", ...details });
+        profile = details;
+        fields.hidden = fields.disabled = true;
+        document.querySelector("#access-title").textContent = "ورود با گوشی رو فعال کن";
+        document.querySelector("#device-setup-help").hidden = false;
+        button.textContent = "فعال‌کردن ورود با گوشی";
+        button.focus();
+        return;
+      }
+      const options = await send({ action: "options", ...profile });
       const credential = token
         ? await navigator.credentials.create({ publicKey: publicKeyOptions(options) })
         : await navigator.credentials.get({ publicKey: publicKeyOptions(options) });
-      const result = await send({ action: "verify", response: credentialJSON(credential), name: data.get("name"), phone });
+      const result = await send({ action: "verify", response: credentialJSON(credential), ...profile });
       location.replace(result.destination);
     } catch (error) {
       status.textContent = error.name === "NotAllowedError" ? "گوشی تأیید ورود رو کامل نکرد. قفل صفحه رو چک کن و دوباره امتحان کن." : error.message;

@@ -38,10 +38,16 @@ function validateActivationProfile(account: DashboardSetup, name: string, phone:
   if (!/^09[0-9]{9}$/.test(phone)) throw new ActivationInputError("شمارهٔ موبایل رو ۱۱ رقمی و با ۰۹ وارد کن.");
 }
 
-export async function registrationOptions(token: string, rpID: string, name: string, phone: string) {
+export async function activationProfile(token: string, name: string, phone: string) {
   const account = await (await dashboardSetup()).findOne(activeInvite(token));
   if (!account) return null;
   validateActivationProfile(account, name, phone);
+  return account;
+}
+
+export async function registrationOptions(token: string, rpID: string, name: string, phone: string) {
+  const account = await activationProfile(token, name, phone);
+  if (!account) return null;
   return generateRegistrationOptions({
     rpName: "Romava", rpID, userID: Buffer.from(hash(account._id), "hex"),
     userName: account._id,

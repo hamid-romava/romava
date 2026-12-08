@@ -1,6 +1,6 @@
 import type { MongoClient } from "mongodb";
 import { randomBytes } from "node:crypto";
-import { ActivationInputError, authenticatePasskey, authenticationOptions, registrationOptions, registerPasskey } from "@/lib/dashboard-passkeys";
+import { activationProfile, ActivationInputError, authenticatePasskey, authenticationOptions, registrationOptions, registerPasskey } from "@/lib/dashboard-passkeys";
 import { createSession, findReportByToken, reports } from "@/lib/report-auth";
 import { readCookie, teamMemberCookie } from "@/lib/team-auth";
 import type { DashboardSetup } from "@/lib/dashboard-password";
@@ -23,7 +23,7 @@ async function challenges() {
 export async function GET() {
   return new Response(`<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ورود روماوا</title>
   <style>body{margin:0;display:grid;min-height:100dvh;place-items:center;background:#f4f4ef;color:#161a25;font:16px system-ui}main{width:min(85vw,380px)}form,label{display:grid;gap:12px}input,button{box-sizing:border-box;width:100%;padding:12px;border:1px solid #b9bcae;border-radius:12px;font:inherit}button{background:#373d30;color:white;cursor:pointer}button:disabled{opacity:.55} [hidden]{display:none}</style>
-  <main><h1 id="access-title">ورود به روماوا</h1><form id="device-login"><fieldset hidden disabled><legend>مشخصات حساب</legend><label>اسم و فامیل<input name="name" maxlength="100" autocomplete="name" required></label><label>شمارهٔ تماس<input name="phone" maxlength="20" type="tel" autocomplete="tel" required></label></fieldset><button>ورود با گوشی</button></form><p role="status"></p></main><script src="/dashboard-passkeys.js?v=2" defer></script></html>`,
+  <main><h1 id="access-title">ورود به روماوا</h1><p id="device-setup-help" hidden>با قفل گوشی ورودت رو فعال کن تا دفعهٔ بعد مستقیم وارد داشبورد بشی.</p><form id="device-login"><fieldset hidden disabled><legend>مشخصات حساب</legend><label>اسم و فامیل<input name="name" maxlength="100" autocomplete="name" required></label><label>شمارهٔ تماس<input name="phone" maxlength="20" type="tel" autocomplete="tel" required></label></fieldset><button>ورود با گوشی</button></form><p role="status"></p></main><script src="/dashboard-passkeys.js?v=3" defer></script></html>`,
   { headers: { ...headers, "Content-Type": "text/html; charset=utf-8" } });
 }
 
@@ -46,9 +46,13 @@ export async function POST(request: Request) {
       request.headers.get("origin") !== origin || !request.headers.get("content-type")?.startsWith("application/json")) return invalid();
   try {
     const { action, audience, token, name, phone, response } = await request.json();
-    if (!["options", "verify"].includes(action) ||
+    if (!["profile", "options", "verify"].includes(action) || (action === "profile" && !token) ||
         (token ? typeof token !== "string" || !/^[\w-]{43}$/.test(token) : !["team", "client"].includes(audience))) return invalid();
     if (token && (typeof phone !== "string" || typeof name !== "string" || name.length > 100)) return invalid();
+    if (action === "profile") {
+      return await activationProfile(token, name, phone) ? json({ ok: true })
+        : json({ error: "لینک فعال‌سازی منقضی یا مصرف شده. از مدیر لینک تازه بگیر." }, 400);
+    }
     const scope = token || audience;
     const collection = await challenges();
     if (action === "options") {

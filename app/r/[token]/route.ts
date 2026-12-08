@@ -1,9 +1,10 @@
+import { dashboardSetup } from "@/lib/dashboard-password";
 import { requireOnboarding } from "@/lib/onboarding";
 import { reportSheet } from "../../../lib/report-sheet";
 import { reportOverview } from "../../../lib/report-trends";
 import { clientNavigation } from "../../../lib/dashboard-navigation";
 import { reportTemplate } from "@/lib/report-template";
-import { reportDisplayName, authenticated, findReportByToken, hash, htmlHeaders, reportHeaders, sessionCookie } from "@/lib/report-auth";
+import { reportDisplayName, authenticated, findReportByToken, hash, reportAccountId, htmlHeaders, reportHeaders, sessionCookie } from "@/lib/report-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -82,5 +83,7 @@ export async function POST(request: Request, { params }: Context) {
   if (!request.headers.get("content-type")?.startsWith("application/x-www-form-urlencoded")) return new Response("Unsupported form", { status: 415, headers: reportHeaders });
   const form = await request.formData().catch(() => null);
   if (form?.get("action") !== "logout") return new Response("Bad request", { status: 400, headers: reportHeaders });
-  return new Response(null, { status: 303, headers: { ...reportHeaders, Location: "/admin", "Set-Cookie": sessionCookie(request, report, "", 0) } });
+  const account = await (await dashboardSetup()).findOne({ _id: reportAccountId(report) }, { projection: { "passkey.id": 1 } }).catch(() => null);
+  const destination = account?.passkey ? "/access?for=client" : "/admin";
+  return new Response(null, { status: 303, headers: { ...reportHeaders, Location: destination, "Set-Cookie": sessionCookie(request, report, "", 0) } });
 }

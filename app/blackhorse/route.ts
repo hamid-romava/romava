@@ -573,7 +573,13 @@ export async function POST(request: Request) {
     const cookie = `${analyticsTestCookie}=${enabled}; Path=/; Max-Age=${enabled === "1" ? 31536000 : 0}; SameSite=Lax${secure}`;
     return new Response(null, { status: 303, headers: { ...headers, Location: "/blackhorse?view=qc", "Set-Cookie": cookie } });
   }
-  if (form.get("action") === "logout" && roleForSetup && form.get("csrf") === hash(readCookie(request, "romava_team_session") + ":logout")) return new Response(null, { status: 303, headers: { ...headers, Location: "/blackhorse", "Set-Cookie": teamCookie(request, true) } });
+  if (action === "logout" && account && form.get("csrf") === hash(readCookie(request, "romava_team_session") + ":logout")) {
+    const member = account.id.startsWith("team-member:") ? await (await dashboardSetup()).findOne(
+      { _id: account.id }, { projection: { "passkey.id": 1 } },
+    ).catch(() => null) : null;
+    const destination = member?.passkey ? "/access?for=team" : "/blackhorse";
+    return new Response(null, { status: 303, headers: { ...headers, Location: destination, "Set-Cookie": teamCookie(request, true) } });
+  }
   const csrf = readCookie(request, "romava_team_csrf");
   if (!/^[a-f0-9]{48}$/.test(csrf) || form.get("csrf") !== csrf) return login(request, "فرم ورود منقضی شده. دوباره وارد شو.");
   const password = form.get("password");
