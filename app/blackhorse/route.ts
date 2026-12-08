@@ -76,6 +76,9 @@ const accountTableStyles = `<style>
         .member-table-wrap{overflow-x:auto}
         .member-table{width:100%;border-collapse:collapse;text-align:right}
         .member-table :is(th,td){padding:10px;vertical-align:top;border-bottom:1px solid #e1e6ef}
+        .member-table .account-actions>summary{list-style:none;display:grid;place-items:center;width:36px;height:36px;border:1px solid #e1e6ef;border-radius:10px;cursor:pointer;font-size:20px}
+        .member-table .account-actions>summary::-webkit-details-marker{display:none}
+        .member-table .account-actions-list{display:grid;gap:8px;margin-top:10px;min-width:170px}
         .member-table details form{min-width:170px;margin-top:8px}
         .member-table details label{display:flex;align-items:flex-start;gap:8px}
         .member-table details input[type=checkbox]{width:auto;margin:5px 0 0}
@@ -324,15 +327,15 @@ export async function GET(request: Request) {
       const rows = clients.map(client => `<tr><th scope="row">${escape(client.name)}</th><td>${client.managed ? "بدون گزارش" : "گزارش دارد"}</td>
         <td>${client.onboardingDone ? "تکمیل شده" : "تکمیل نشده"}</td>
         <td><bdi>${escape(client.profile?.nationalId ?? "—")}</bdi></td><td>${escape(client.profile?.address ?? "—")}</td><td><bdi>${escape(client.profile?.email ?? "—")}</bdi></td><td><bdi>${escape(client.profile?.birthday ?? "—")}</bdi></td>
-        <td><a href="/blackhorse?view=questionnaires&amp;client=${encodeURIComponent(client.id)}">پرسشنامه‌ها و پاسخ‌ها</a><form method="post" action="/blackhorse/activation"><input type="hidden" name="csrf" value="${hash(readCookie(request, "romava_team_session") + ":dashboard-activation")}"><button name="account" value="${escape(client.id)}">ساخت لینک فعال‌سازی</button></form><details><summary>تغییر رمز</summary><form method="post" action="/blackhorse">${fields(client.id)}
+        <td><details class="account-actions"><summary aria-label="عملیات حساب ${escape(client.name)}">⋯</summary><div class="account-actions-list"><a href="/blackhorse?view=questionnaires&amp;client=${encodeURIComponent(client.id)}">پرسشنامه‌ها و پاسخ‌ها</a><form method="post" action="/blackhorse/activation"><input type="hidden" name="csrf" value="${hash(readCookie(request, "romava_team_session") + ":dashboard-activation")}"><button name="account" value="${escape(client.id)}">ساخت لینک فعال‌سازی</button></form><details><summary>تغییر رمز</summary><form method="post" action="/blackhorse">${fields(client.id)}
           <label>رمز موقت جدید<input name="temporary-password" type="password" autocomplete="new-password" minlength="8" maxlength="256" required></label>
           <button name="action" value="client-account-password">ذخیرهٔ رمز</button></form></details>
         <details><summary>حذف حساب</summary><form method="post" action="/blackhorse">${fields(client.id)}
           <label><input type="checkbox" name="confirm-delete" value="1" required>قطع دسترسی ${escape(client.name)} رو تأیید می‌کنم.</label>
-          <button name="action" value="client-account-delete">حذف حساب</button></form></details></td></tr>`).join("");
+          <button name="action" value="client-account-delete">حذف حساب</button></form></details></div></details></td></tr>`).join("");
       return new Response(page(`${navigation}<main class="card"><a href="/blackhorse" aria-label="برگشت به داشبورد" style="float:left">${dashboardBackIcon}</a>
         <h1>حساب‌های کلاینت‌ها</h1>
-        ${url.searchParams.has("saved") ? '<p role="status">حساب ساخته شد. کلاینت می‌تونه از صفحهٔ ورود وارد بشه.</p>' : url.searchParams.has("invalid") ? '<p role="alert">اسم و فامیل کامل و رمز موقت حداقل ۸ نویسه‌ای وارد کن. اسم باید تکراری نباشه.</p>' : ""}
+        ${url.searchParams.has("saved") ? '<p role="status">حساب ساخته شد. از منوی عملیات همون حساب، لینک فعال‌سازی بساز.</p>' : url.searchParams.has("invalid") ? '<p role="alert">اسم و فامیل کامل وارد کن. اسم باید تکراری نباشه.</p>' : ""}
         ${url.searchParams.has("deleted") ? '<p role="status">حساب حذف شد و دسترسی کلاینت قطع شد.</p>' : url.searchParams.has("password-reset") ? '<p role="status">رمز موقت ذخیره شد. کلاینت در ورود بعدی باید رمز دلخواهش رو بذاره.</p>' : url.searchParams.has("not-found") ? '<p role="alert">حساب پیدا نشد.</p>' : url.searchParams.has("invalid-password") ? '<p role="alert">رمز موقت باید حداقل ۸ نویسه داشته باشه.</p>' : ""}
         <h2 id="existing-client-accounts">حساب‌های موجود</h2>
         ${accountTableStyles}
@@ -342,7 +345,7 @@ export async function GET(request: Request) {
         <h2>ساخت حساب جدید</h2>
         <form method="post" action="/blackhorse"><input type="hidden" name="csrf" value="${csrf}">
           <label>اسم و فامیل<input name="client-name" maxlength="100" required></label>
-          <label>رمز موقت<input name="temporary-password" type="password" autocomplete="new-password" minlength="8" maxlength="256" required></label>
+
           <button name="action" value="client-account-create">ساخت حساب</button>
         </form></main>`, "client-accounts"), { headers });
     } catch {
@@ -362,14 +365,21 @@ export async function GET(request: Request) {
     const percent = new Intl.NumberFormat("fa-IR", { style: "percent", maximumFractionDigits: 2 });
     const rows = members.map(member => `<tr>
       <th scope="row">${escape(member.name)}</th><td>${escape(teamMemberRoles[member.role])}</td><td>${access}</td><td>${percent.format((member.romavaPercent ?? 0) / 100)}</td>
-      <td><form method="post" action="/blackhorse/activation"><input type="hidden" name="csrf" value="${hash(readCookie(request, "romava_team_session") + ":dashboard-activation")}"><button name="account" value="${escape(member.id)}">ساخت لینک فعال‌سازی</button></form><details><summary aria-label="حذف حساب ${escape(member.name)}">حذف</summary>
+      <td><details class="account-actions"><summary aria-label="عملیات حساب ${escape(member.name)}">⋯</summary><div class="account-actions-list"><form method="post" action="/blackhorse/activation"><input type="hidden" name="csrf" value="${hash(readCookie(request, "romava_team_session") + ":dashboard-activation")}"><button name="account" value="${escape(member.id)}">ساخت لینک فعال‌سازی</button></form><details><summary aria-label="حذف حساب ${escape(member.name)}">حذف</summary>
         <form method="post" action="/blackhorse">
           <input type="hidden" name="csrf" value="${csrf}">
           <input type="hidden" name="member-name" value="${escape(member.name)}">
           <label><input type="checkbox" name="confirm-delete" value="1" required>حذف دائمی حساب ${escape(member.name)} رو تأیید می‌کنم.</label>
           <button name="action" value="team-member-delete">حذف حساب</button>
         </form>
-      </details></td>
+      </details><details><summary>تغییر سهم روماوا</summary>
+        <form method="post" action="/blackhorse">
+          <input type="hidden" name="csrf" value="${csrf}">
+          <input type="hidden" name="member-name" value="${escape(member.name)}">
+          ${percentField.replace('value="0"', `value="${escape(member.romavaPercent ?? 0)}"`)}
+          <button name="action" value="team-member-share">ذخیرهٔ سهم</button>
+        </form>
+      </details></div></details></td>
     </tr>`).join("");
     return new Response(page(`${await teamNavigation(request, "team-members")}<main class="card"><h1>حساب‌های تیم</h1>
       ${url.searchParams.has("deleted") ? '<p role="status">حساب حذف شد.</p>' : url.searchParams.has("not-found") ? '<p role="alert">حسابی با این اسم پیدا نشد.</p>' : url.searchParams.has("saved") ? '<p role="status">حساب ذخیره شد.</p>' : url.searchParams.has("invalid") ? '<p role="alert">اطلاعات رو چک کن. ممکنه این نام قبلاً ثبت شده باشه.</p>' : ""}
@@ -382,15 +392,10 @@ export async function GET(request: Request) {
       <h2>ساخت حساب</h2>
       <form method="post" action="/blackhorse"><input type="hidden" name="csrf" value="${csrf}">
       <label>اسم و فامیل<input name="member-name" maxlength="100" required></label>
-      <label>نقش<select name="member-role">${Object.entries(teamMemberRoles).map(([id, name]) => `<option value="${id}">${name}</option>`).join("")}</select></label>
-      <label>رمز موقت<input name="temporary-password" type="password" autocomplete="new-password" required minlength="7" maxlength="256"></label>
-      ${percentField}
+      <details><summary>نقش و سهم (اختیاری)</summary><label>نقش<select name="member-role">${Object.entries(teamMemberRoles).map(([id, name]) => `<option value="${id}">${name}</option>`).join("")}</select></label>
+
+      ${percentField}</details>
       <button name="action" value="team-member-create">ساخت حساب</button></form>
-      <h2>تغییر سهم حساب موجود</h2>
-      <form method="post" action="/blackhorse"><input type="hidden" name="csrf" value="${csrf}">
-      <label>اسم و فامیل<input name="member-name" maxlength="100" required></label>
-      ${percentField}
-      <button name="action" value="team-member-share">ذخیرهٔ سهم</button></form>
 </main>`), { headers });
   }
   if (view === "brandbook" || view === "brandbook-archive") {
@@ -520,7 +525,7 @@ export async function POST(request: Request) {
         return new Response(null, { status: 303, headers: { ...headers, Location: "/blackhorse?view=client-accounts&" + (result === "invalid" ? "invalid-password" : result) + "=1" } });
       }
       const { createClientAccount } = await import("../../lib/client-accounts");
-      const created = await createClientAccount(String(form.get("client-name") ?? ""), String(form.get("temporary-password") ?? ""));
+      const created = await createClientAccount(String(form.get("client-name") ?? ""), loginNonce());
       return new Response(null, { status: 303, headers: { ...headers, Location: "/blackhorse?view=client-accounts&" + (created ? "saved=1" : "invalid=1") } });
     } catch {
       return new Response(page('<main class="card"><p role="alert">ذخیرهٔ حساب فعلاً ممکن نیست.</p><a href="/blackhorse?view=client-accounts">حساب‌های کلاینت‌ها</a></main>'), { status: 503, headers });
@@ -546,7 +551,7 @@ export async function POST(request: Request) {
     const name = String(form.get("member-name") ?? "");
     const percent = Number(form.get("romava-percent") ?? 0);
     const created = action === "team-member-create"
-      ? await createTeamMember(name, String(form.get("member-role") ?? ""), String(form.get("temporary-password") ?? ""), percent)
+      ? await createTeamMember(name, String(form.get("member-role") ?? "discovery"), loginNonce(), percent)
       : await setTeamMemberRomavaPercent(name, percent);
     return new Response(null, { status: 303, headers: { ...headers, Location: "/blackhorse?view=team-members&" + (created ? "saved=1" : "invalid=1") } });
   }
