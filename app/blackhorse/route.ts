@@ -297,7 +297,10 @@ export async function GET(request: Request) {
       const questions = selected?.questions ?? (client.name.includes("عبدی") ? parseQuestions(abdiTemplate)! : []);
       const { questionBuilder, answerTable } = await import("../../lib/questionnaire-editor");
       const share = selected ? new URL("/survey/"+selected._id,url.origin).href : "";
-      const qr = share ? await (await import("qrcode")).toString(share,{type:"svg",width:192,margin:4,errorCorrectionLevel:"M"}) : "";
+      const [qr, qrPng] = share ? await import("qrcode").then(qrcode => Promise.all([
+        qrcode.toString(share, {type:"svg", width:192, margin:4, errorCorrectionLevel:"M"}),
+        qrcode.toDataURL(share, {type:"image/png", width:1024, margin:4, errorCorrectionLevel:"M"})
+      ])) : ["", ""];
       const navigation = await teamNavigation(request,"client-accounts");
       const csrf = hash(readCookie(request,"romava_team_session")+":survey");
       return new Response(page(`${navigation}<h1>پرسشنامه‌های ${escape(client.name)}</h1>
@@ -308,7 +311,7 @@ export async function GET(request: Request) {
         <label>گروه مخاطب<input name="group" maxlength="100" required value="${escape(selected?.group ?? (questions.length ? "مراجعان مطب" : ""))}"></label>
         ${questionBuilder(questions)}
         <button name="action" value="survey-save">ذخیرهٔ پرسشنامه</button></form></section>
-        ${selected ? `<section class="card"><h2>لینک فرم مشتری</h2><p dir="ltr" style="overflow-wrap:anywhere"><a href="${escape(share)}">${escape(share)}</a></p><div role="img" aria-label="کد QR همین پرسشنامه">${qr}</div><a download="romava-survey-qr.svg" href="data:image/svg+xml;charset=utf-8,${encodeURIComponent(qr)}">ذخیرهٔ QR برای چاپ</a></section>
+        ${selected ? `<section class="card"><h2>لینک فرم مشتری</h2><p dir="ltr" style="overflow-wrap:anywhere"><a href="${escape(share)}">${escape(share)}</a></p><div role="img" aria-label="کد QR همین پرسشنامه">${qr}</div><p><a download="romava-survey-${escape(selected._id)}.png" href="${qrPng}">دانلود QR به‌صورت PNG</a></p><a download="romava-survey-qr.svg" href="data:image/svg+xml;charset=utf-8,${encodeURIComponent(qr)}">ذخیرهٔ QR برای چاپ</a></section>
         <section class="card"><h2>پاسخ‌های ${escape(selected.group)}</h2>${answerTable(entries.slice(0,20),selected.questions)}${entries.length>20?`<a href="${base}&amp;form=${selected._id}&amp;before=${entries[19]._id}">پاسخ‌های قدیمی‌تر</a>`:""}</section>` : ""}`, "client-accounts"),{headers});
     } catch { return new Response("دریافت پرسشنامه‌ها فعلاً ممکن نیست.",{status:503,headers}); }
   }
@@ -316,10 +319,11 @@ export async function GET(request: Request) {
     const csrf = hash(readCookie(request, "romava_team_session") + ":client-account-create");
     try {
       const { listClientAccounts } = await import("../../lib/client-accounts");
-      const [clients, navigation] = await Promise.all([listClientAccounts(), teamNavigation(request, "client-accounts")]);
+      const [clients, navigation] = await Promise.all([listClientAccounts(true), teamNavigation(request, "client-accounts")]);
       const fields = (id: string) => `<input type="hidden" name="csrf" value="${csrf}"><input type="hidden" name="client-id" value="${escape(id)}">`;
       const rows = clients.map(client => `<tr><th scope="row">${escape(client.name)}</th><td>${client.managed ? "بدون گزارش" : "گزارش دارد"}</td>
         <td>${client.onboardingDone ? "تکمیل شده" : "تکمیل نشده"}</td>
+        <td><bdi>${escape(client.profile?.nationalId ?? "—")}</bdi></td><td>${escape(client.profile?.address ?? "—")}</td><td><bdi>${escape(client.profile?.email ?? "—")}</bdi></td><td><bdi>${escape(client.profile?.birthday ?? "—")}</bdi></td>
         <td><a href="/blackhorse?view=questionnaires&amp;client=${encodeURIComponent(client.id)}">پرسشنامه‌ها و پاسخ‌ها</a><details><summary>تغییر رمز</summary><form method="post" action="/blackhorse">${fields(client.id)}
           <label>رمز موقت جدید<input name="temporary-password" type="password" autocomplete="new-password" minlength="8" maxlength="256" required></label>
           <button name="action" value="client-account-password">ذخیرهٔ رمز</button></form></details>
@@ -333,7 +337,7 @@ export async function GET(request: Request) {
         <h2 id="existing-client-accounts">حساب‌های موجود</h2>
         ${accountTableStyles}
         ${rows ? `<div class="member-table-wrap"><table class="member-table" aria-labelledby="existing-client-accounts">
-          <thead><tr><th scope="col">اسم و فامیل</th><th scope="col">وضعیت گزارش</th><th scope="col">آنبوردینگ</th><th scope="col">عملیات</th></tr></thead>
+          <thead><tr><th scope="col">اسم و فامیل</th><th scope="col">وضعیت گزارش</th><th scope="col">آنبوردینگ</th><th scope="col">کد ملی</th><th scope="col">آدرس</th><th scope="col">ایمیل جلسات</th><th scope="col">تاریخ تولد (شمسی)</th><th scope="col">عملیات</th></tr></thead>
           <tbody>${rows}</tbody></table></div>` : "<p>هنوز حسابی برای کلاینت‌ها ثبت نشده.</p>"}
         <h2>ساخت حساب جدید</h2>
         <form method="post" action="/blackhorse"><input type="hidden" name="csrf" value="${csrf}">

@@ -3,18 +3,19 @@ import { createDashboardPassword, dashboardSetup } from "./dashboard-password";
 import { onboardingComplete } from "./onboarding";
 import { hash, normalize, reports, username } from "./report-auth";
 
-export async function listClientAccounts() {
+export async function listClientAccounts(includeProfile = false) {
   const configured = Object.values(reports()).map(report => ({ id: "client:" + hash(report.token), name: username(report), managed: false }));
   const rows = await (await dashboardSetup()).find(
     { $or: [{ _id: { $in: configured.map(client => client.id) } }, { clientLogin: { $type: "string" } }] },
-    { projection: { _id: 1, clientLogin: 1, clientDeleted: 1, step: 1, requirePasswordChange: 1, "password.sessionKey": 1 } },
+    { projection: { ...(includeProfile ? {clientProfile:1} : {}), _id: 1, clientLogin: 1, clientDeleted: 1, step: 1, requirePasswordChange: 1, "password.sessionKey": 1 } },
   ).toArray();
   const deleted = new Set(rows.filter(row => row.clientDeleted).map(row => row._id));
   const managed = rows.flatMap(row => row.clientLogin && !row.clientDeleted
     ? [{ id: row._id, name: row.clientLogin, managed: true }] : []);
+  const profiles = new Map(rows.map(row => [row._id,row.clientProfile]));
   const progress = new Map(rows.map(row => [row._id, onboardingComplete("client", row)]));
   return [...configured.filter(client => !deleted.has(client.id)), ...managed]
-    .map(client => ({ ...client, onboardingDone: progress.get(client.id) ?? false }))
+    .map(client => ({ ...client, profile: profiles.get(client.id), onboardingDone: progress.get(client.id) ?? false }))
     .sort((a, b) => a.name.localeCompare(b.name, "fa"));
 }
 

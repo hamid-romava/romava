@@ -19,23 +19,35 @@ let installPrompt;
 
 if (!installed) {
   install.hidden = false;
+  const firstStep = install.hasAttribute("data-first-step");
+  if (firstStep) {
+    button.textContent = "راهنمای نصب اپ";
+    button.hidden = false;
+    instructions.hidden = true;
+  }
   if (appleMobile) {
-    instructions.textContent = "از منوی اشتراک‌گذاری مرورگر، «Add to Home Screen» رو بزن.";
+    instructions.textContent = "از منوی اشتراک‌گذاری مرورگر، «Add to Home Screen» و بعد «Add» رو بزن.";
   }
   window.addEventListener("beforeinstallprompt", event => {
     event.preventDefault();
     installPrompt = event;
+    button.textContent = "نصب اپ روماوا";
     button.hidden = false;
     instructions.hidden = true;
   });
   button.addEventListener("click", async () => {
     const prompt = installPrompt;
-    if (!prompt) return;
+    if (!prompt) {
+      instructions.hidden = false;
+      button.hidden = true;
+      return;
+    }
     installPrompt = null;
     button.hidden = true;
     instructions.hidden = false;
     try {
-      const { outcome } = await prompt.prompt();
+      await prompt.prompt();
+      const { outcome } = await prompt.userChoice;
       if (outcome === "accepted") showInstalled();
     } catch {
       instructions.hidden = false;

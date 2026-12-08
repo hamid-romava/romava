@@ -9,11 +9,11 @@ import { guideSections } from "./client-guides-content";
 import { cultureIntroduction } from "./team-culture-content";
 
 type Audience = "client" | "team";
-type SetupStep = { title: string; text: string; details?: string; check: string; culture?: boolean; brandbook?: boolean; collaboration?: boolean; spotlight?: "monthly" | "preparation" };
+type SetupStep = { inputs?: string; title: string; text: string; details?: string; check: string; culture?: boolean; brandbook?: boolean; collaboration?: boolean; spotlight?: "monthly" | "preparation" };
 
 const steps: Record<Audience, readonly SetupStep[]> = {
   client: [
-    { title: "شناخت و اصول همکاری", text: "اول با هم مرور کنیم سر ضبط چطور کار می‌کنیم و توی همکاری چه چیزهایی رو رعایت می‌کنیم.", details: guideSections(), check: "شناخت و اصول همکاری رو خوندم." },
+    { title: "شناخت و اصول همکاری", text: "برای اینکه بیشتر با تیم و روال ما آشنا بشی، چند مورد رو برات اینجا آوردیم که خوندنش به همکاری بهتر کمک می‌کنه.", details: guideSections(), check: "شناخت و اصول همکاری رو خوندم." },
     { title: "گزارش ماهانه", text: "از این دکمه می‌تونی ماه موردنظرت رو انتخاب کنی و گزارش همون ماه رو ببینی.", spotlight: "monthly", check: "راهنمای دیدن گزارش ماهانه رو خوندم." },
     { title: "آمادگی ضبط", text: "قبل از روز ضبط، روی این بخش کلیک کن و چک‌لیست رو چک کن تا برای روز ضبط آماده باشی.", spotlight: "preparation", check: "راهنمای آمادگی ضبط رو خوندم." },
   ],
@@ -24,6 +24,31 @@ const steps: Record<Audience, readonly SetupStep[]> = {
     { title: "مدل همکاری و درآمد", text: "نقش‌ها، شرایط همکاری و مدل محاسبهٔ سهم رو ببین.", collaboration: true, check: "مدل همکاری و درآمد رو دیدم." },
   ],
 };
+
+const profileSteps: SetupStep[] = [
+  { title: "اطلاعات قرارداد", text: "برای تنظیم قرارداد، کد ملی و آدرس پستی‌ات رو وارد کن.", check: "", inputs: '<label>کد ملی<input name="nationalId" dir="ltr" inputmode="numeric" minlength="10" maxlength="10" required></label><label>آدرس پستی<textarea name="address" maxlength="600" autocomplete="street-address" rows="3" required></textarea></label>' },
+  { title: "ایمیل جلسات آنلاین", text: "دعوت‌نامهٔ جلسه‌های آنلاین رو به این ایمیل می‌فرستیم.", check: "", inputs: '<label>ایمیل<input type="email" name="email" dir="ltr" autocomplete="email" maxlength="254" required></label>' },
+  { title: "تاریخ تولد", text: "تاریخ تولدت رو برای برنامه‌ریزی مناسبت‌ها می‌پرسیم.", check: "", inputs: '<label>تاریخ تولد (شمسی)<input name="birthday" dir="ltr" placeholder="۱۳۷۰/۰۶/۱۵" maxlength="10" required></label>' },
+];
+
+function digits(value: string) {
+  return value.replace(/[۰-۹٠-٩]/g, c => String(c.charCodeAt(0) - (c >= "۰" ? 1776 : 1632)));
+}
+
+function validBirthday(value: string) {
+  if (!/^1[34]\d{2}\/\d{2}\/\d{2}$/.test(value)) return false;
+  const [y,m,d] = value.split("/").map(Number);
+  if (m < 1 || m > 12 || d < 1 || d > (m <= 6 ? 31 : 30)) return false;
+  const formatter = new Intl.DateTimeFormat("en-US-u-ca-persian", {year:"numeric",month:"numeric",day:"numeric",timeZone:"Asia/Tehran"});
+  const offset = (m-1)*30 + Math.min(m-1,6) + d-1;
+  for (const start of [19,20,21,22]) {
+    const date = new Date(Date.UTC(y+621,2,start+offset));
+    const parts = formatter.formatToParts(date);
+    const part = (key: string) => Number(parts.find(p => p.type === key)?.value);
+    if (date <= new Date() && part("year") === y && part("month") === m && part("day") === d) return true;
+  }
+  return false;
+}
 
 export function setupRedirect(location: string) {
   return new Response(null, { status: 303, headers: { ...htmlHeaders, Location: location } });
@@ -56,7 +81,7 @@ function screen(step: SetupStep, index: number, total: number, action: string, c
   const fields = passwordForm ? `<label>رمز فعلی<input type="password" name="current-password" autocomplete="current-password" maxlength="256" required></label>
   <label>رمز جدید<input type="password" name="new-password" autocomplete="new-password" minlength="8" maxlength="256" required></label>
   <label>تکرار رمز جدید<input type="password" name="confirm-password" autocomplete="new-password" minlength="8" maxlength="256" required></label>` :
-    `<label><input type="checkbox" name="confirmed" value="1" required${step.culture ? " disabled" : ""}>${step.check}</label>`;
+    step.inputs ?? `<label><input type="checkbox" name="confirmed" value="1" required${step.culture ? " disabled" : ""}>${step.check}</label>`;
   const spotlight = step.spotlight && /^\/r\/[a-f0-9]{48}\?view=monthly$/.test(destination)
     ? clientTabSpotlight(destination.split("?")[0], step.spotlight)
     : undefined;
@@ -76,6 +101,7 @@ function screen(step: SetupStep, index: number, total: number, action: string, c
   summary{cursor:pointer;color:#234fea}h2,h3,h4{margin-bottom:4px}
   form{display:grid;gap:14px}label{display:flex;gap:10px;align-items:center}input[type=checkbox]{width:19px;height:19px;accent-color:#2855f5}
   input[type=password]{width:100%;padding:10px;border:1px solid #dce3ef;border-radius:10px;font:inherit}
+  .password-form :is(input:not([type=password]),textarea){width:100%;padding:10px;border:1px solid #dce3ef;border-radius:10px;font:inherit}
   .password-form label{display:grid;gap:4px}.setup-error{color:#9a302a;margin:0}
   button{min-height:46px;border:0;border-radius:11px;background:#2855f5;color:#fff;font:inherit;cursor:pointer}button:disabled{opacity:.45;cursor:default}
   #dashboard-install button{padding:0 14px;margin-top:10px}
@@ -131,7 +157,7 @@ function screen(step: SetupStep, index: number, total: number, action: string, c
     <button type="button" hidden>نصب اپ روماوا</button>
     <p>از منوی مرورگر، گزینهٔ نصب برنامه یا افزودن به صفحهٔ اصلی رو انتخاب کن.</p>
   </div>` : ""}
-  <form id="setup-form"${guideSheet ? " hidden" : ""}${passwordForm ? ' class="password-form"' : ""} method="post" action="${action.replaceAll("&","&amp;")}"><input type="hidden" name="csrf" value="${csrf}"><input type="hidden" name="step" value="${index}">${error ? `<p role="alert" class="setup-error">${error}</p>` : ""}${replay || installFirst ? "" : fields}<button${!passwordForm && !replay && !installFirst ? " disabled" : ""}>${replay ? "شروع مرور" : backTo ? "ذخیرهٔ رمز جدید" : index+1 === total ? "ورود به داشبورد" : "ادامه"}</button></form>
+  <form id="setup-form"${guideSheet ? " hidden" : ""}${passwordForm || step.inputs ? ' class="password-form"' : ""} method="post" action="${action.replaceAll("&","&amp;")}"><input type="hidden" name="csrf" value="${csrf}"><input type="hidden" name="step" value="${index}">${error ? `<p role="alert" class="setup-error">${error}</p>` : ""}${replay || installFirst ? "" : fields}<button${!passwordForm && !step.inputs && !replay && !installFirst ? " disabled" : ""}>${replay ? "شروع مرور" : backTo ? "ذخیرهٔ رمز جدید" : index+1 === total ? "ورود به داشبورد" : "ادامه"}</button></form>
   ${showInstall && !installFirst ? `<details id="dashboard-install" hidden><summary>نصب اپ روماوا</summary><button type="button" hidden>نصب اپ</button><p>از منوی مرورگر، گزینهٔ نصب برنامه یا افزودن به صفحهٔ اصلی رو انتخاب کن.</p></details>` : ""}
   ${spotlight ? "</section>" : ""}
   </main>${spotlight?.navigation ?? ""}<script src="/dashboard-onboarding.js" defer></script></body></html>`), { status: error ? 400 : 200, headers: htmlHeaders });
@@ -173,17 +199,21 @@ export async function dashboardOnboarding(
     const installFirst = audience === "client" && !changing && needsPassword && completed === 0 && !setup?.installStepSeen;
     const offset = audience === "client" ? 1 : 0;
     const passwordForm = !installFirst && (needsPassword || changing);
-    const index = installFirst ? 0 : offset + (passwordForm ? 0 : completed + 1);
+    const profile = setup?.clientProfile;
+    const profileEnabled = audience === "client" && !changing && (profile !== undefined || needsPassword && completed === 0);
+    const profileIndex = !profile?.nationalId ? 0 : !profile.email ? 1 : !profile.birthday ? 2 : 3;
+    const collecting = profileEnabled && !installFirst && !passwordForm && profileIndex < 3;
+    const index = installFirst ? 0 : offset + (passwordForm ? 0 : completed + 1 + (profileEnabled ? profileIndex : 0));
     const current: SetupStep = installFirst
       ? { title: "نصب اپ روماوا", text: "اگه دوست داری، روماوا رو به صفحهٔ اصلی گوشیت اضافه کن تا راحت‌تر وارد پنل بشی.", check: "" }
-      : changing ? { ...passwordStep, title: "تغییر رمز عبور" } : needsPassword ? passwordStep : flow[completed];
+      : changing ? { ...passwordStep, title: "تغییر رمز عبور" } : needsPassword ? passwordStep : collecting ? profileSteps[profileIndex] : flow[completed];
     const render = async (error = "") => {
       let collaboration = "";
       if (current.collaboration) {
         const { pricing, calculator } = await getStudioPricing();
         collaboration = teamCollaboration(pricedPlans(pricing), calculator, true, setup?.member?.romavaPercent);
       }
-      return screen(current, index, flow.length + 1 + offset, path, csrf, passwordForm, error, changing ? destination : undefined, audience, collaboration, destination, false, installFirst);
+      return screen(current, index, flow.length + 1 + offset + (profileEnabled ? 3 : 0), path, csrf, passwordForm, error, changing ? destination : undefined, audience, collaboration, destination, false, installFirst);
     };
     if (request.method !== "POST") return await render();
     if (!request.headers.get("content-type")?.startsWith("application/x-www-form-urlencoded")) return new Response(null, { status: 415, headers: htmlHeaders });
@@ -213,13 +243,32 @@ export async function dashboardOnboarding(
       const credential = await createDashboardPassword(password);
       const filter = previous ? { _id: id, "password.sessionKey": previous.sessionKey } : { _id: id, password: { $exists: false } };
       const saved = await collection.updateOne(filter,
-        { $set: { password: credential, requirePasswordChange: false, updatedAt: new Date() }, $setOnInsert: { step: 0 } }, { upsert: !previous })
+        { $set: { password: credential, ...(profileEnabled && !profile ? {clientProfile:{}} : {}), requirePasswordChange: false, updatedAt: new Date() }, $setOnInsert: { step: 0 } }, { upsert: !previous })
         .catch(error => { if (error?.code === 11000) return null; throw error; });
       if (!saved || saved.matchedCount + saved.upsertedCount !== 1) return setupRedirect(path);
       return new Response(null, { status: 303, headers: { ...htmlHeaders,
         Location: completed >= flow.length ? destination : path,
         "Set-Cookie": createCookie(credential.sessionKey),
       } });
+    }
+
+    if (collecting) {
+      const field = (name: string) => String(form.get(name) ?? "").trim();
+      const next = {...profile};
+      if (profileIndex === 0) {
+        next.nationalId = digits(field("nationalId"));
+        next.address = field("address");
+        if (!/^\d{10}$/.test(next.nationalId) || !next.address || next.address.length > 600) return render("کد ملی ۱۰ رقمی و آدرس پستی رو وارد کن.");
+      } else if (profileIndex === 1) {
+        next.email = field("email");
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(next.email) || next.email.length > 254) return render("آدرس ایمیل رو کامل بنویس.");
+      } else {
+        next.birthday = digits(field("birthday")).replace(/-/g,"/");
+        if (!validBirthday(next.birthday)) return render("تاریخ تولد شمسی رو مثل ۱۳۷۰/۰۶/۱۵ وارد کن.");
+      }
+      await collection.updateOne({_id:id, clientDeleted:{$ne:true},clientProfile:profile,"password.sessionKey":setup?.password?.sessionKey},
+        {$set:{clientProfile:next,updatedAt:new Date()}});
+      return setupRedirect(path);
     }
 
     if (form.get("confirmed") !== "1") return setupRedirect(path);
