@@ -137,8 +137,8 @@ export const memberDashboardSections = {
 export async function listTeamMembers() {
   const rows = await (await dashboardSetup()).find(
     { _id: /^team-member:/, member: { $exists: true }, password: { $exists: true } },
-    { projection: { member: 1 } },
+    { projection: { _id: 0, member: 1 } },
   ).toArray();
-  return rows.flatMap(row => row.member ? [{ ...row.member, id: row._id }] : [])
+  return rows.flatMap(row => row.member ? [row.member] : [])
     .sort((a, b) => a.name.localeCompare(b.name, "fa"));
 }

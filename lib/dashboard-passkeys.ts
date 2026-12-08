@@ -6,13 +6,14 @@ import { hash, normalize, reports, username } from "./report-auth";
 
 export type DashboardPasskey = Omit<WebAuthnCredential, "publicKey"> & { publicKey: string };
 export type DashboardActivation = { digest: string; expiresAt: Date };
-type Audience = "team" | "client";
+
 
 export async function issueDashboardActivation(accountId: string) {
+  if (!/^client:[a-f0-9]{64}$/.test(accountId)) return null;
   const collection = await dashboardSetup();
   const account = await collection.findOne({ _id: accountId });
   const configuredClient = Boolean(reports()[accountId.slice("client:".length)]) && accountId.startsWith("client:");
-  if (account?.clientDeleted || !(configuredClient || account?.clientToken || account?.member)) return null;
+  if (account?.clientDeleted || !(configuredClient || account?.clientToken)) return null;
 
   const token = randomBytes(32).toString("base64url");
   const activation = { digest: hash(token), expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000) };
@@ -23,7 +24,7 @@ export async function issueDashboardActivation(accountId: string) {
 }
 
 function activeInvite(token: string) {
-  return { "activation.digest": hash(token), "activation.expiresAt": { $gt: new Date() }, clientDeleted: { $ne: true } };
+  return { _id: /^client:/, "activation.digest": hash(token), "activation.expiresAt": { $gt: new Date() }, clientDeleted: { $ne: true } };
 }
 
 export async function registrationOptions(token: string, rpID: string) {
@@ -53,7 +54,7 @@ export async function registerPasskey(token: string, name: string, phone: string
   if (!result.verified) return null;
   const credential = result.registrationInfo.credential;
   const password = await createDashboardPassword(randomBytes(32).toString("hex"));
-  return collection.findOneAndUpdate({ _id: account._id, ...activeInvite(token) }, {
+  return collection.findOneAndUpdate({ ...activeInvite(token), _id: account._id }, {
     $set: {
       passkey: { ...credential, publicKey: Buffer.from(credential.publicKey).toString("base64url") },
       activationPhone: phone, password, requirePasswordChange: false, updatedAt: new Date(),
@@ -66,10 +67,9 @@ export function authenticationOptions(rpID: string) {
   return generateAuthenticationOptions({ rpID, userVerification: "required" });
 }
 
-export async function authenticatePasskey(audience: Audience, response: AuthenticationResponseJSON, challenge: string, origin: string) {
+export async function authenticatePasskey(response: AuthenticationResponseJSON, challenge: string, origin: string) {
   const collection = await dashboardSetup();
-  const prefix = audience === "team" ? /^team-member:/ : /^client:/;
-  const account = await collection.findOne({ _id: prefix, "passkey.id": response.id, clientDeleted: { $ne: true } });
+  const account = await collection.findOne({ _id: /^client:/, "passkey.id": response.id, clientDeleted: { $ne: true } });
   const passkey = account?.passkey;
   if (!account || !passkey || !account.password) return null;
   const result = await verifyAuthenticationResponse({
@@ -82,6 +82,5 @@ export async function authenticatePasskey(audience: Audience, response: Authenti
     _id: account._id, "passkey.id": passkey.id, "passkey.counter": passkey.counter,
     "password.sessionKey": account.password.sessionKey, clientDeleted: { $ne: true },
   }, { $set: { "passkey.counter": result.authenticationInfo.newCounter,
-    ...(account.restartTeamOnLogin && audience === "team" ? { teamStep: 0, restartTeamOnLogin: false } : {}),
   } }, { returnDocument: "after" });
 }
