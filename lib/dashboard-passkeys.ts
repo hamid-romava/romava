@@ -34,7 +34,8 @@ export async function registrationOptions(token: string, rpID: string) {
     userName: account._id,
     userDisplayName: account.member?.name ?? account.clientLogin ?? "روماوا",
     attestationType: "none",
-    authenticatorSelection: { residentKey: "required", userVerification: "required" },
+    preferredAuthenticatorType: "localDevice",
+    authenticatorSelection: { authenticatorAttachment: "platform", residentKey: "required", userVerification: "required" },
   });
 }
 
@@ -62,8 +63,9 @@ export async function registerPasskey(token: string, name: string, phone: string
   }, { returnDocument: "after" });
 }
 
-export function authenticationOptions(rpID: string) {
-  return generateAuthenticationOptions({ rpID, userVerification: "required" });
+export async function authenticationOptions(rpID: string) {
+  const options = await generateAuthenticationOptions({ rpID, userVerification: "required" });
+  return { ...options, hints: ["client-device"] };
 }
 
 export async function authenticatePasskey(audience: Audience, response: AuthenticationResponseJSON, challenge: string, origin: string) {

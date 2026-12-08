@@ -67,7 +67,7 @@
       const result = await send({ action: "verify", response: credentialJSON(credential), name: data.get("name"), phone });
       location.replace(result.destination);
     } catch (error) {
-      status.textContent = error.name === "NotAllowedError" ? "درخواست لغو شد. دوباره امتحان کن." : error.message;
+      status.textContent = error.name === "NotAllowedError" ? "گوشی تأیید ورود رو کامل نکرد. قفل صفحه رو چک کن و دوباره امتحان کن." : error.message;
     } finally { button.disabled = false; }
   });
 })();
