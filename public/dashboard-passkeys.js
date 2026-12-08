@@ -62,8 +62,7 @@
     try {
       if (collectingProfile) {
         const data = new FormData(form);
-        const phone = String(data.get("phone") ?? "").replace(/[۰-۹٠-٩]/g, digit => String(digit.charCodeAt(0) - (digit >= "۰" ? 1776 : 1632))).replace(/[\s-]/g, "");
-        const details = { name: data.get("name"), phone };
+        const details = { name: data.get("name") };
         await send({ action: "profile", ...details });
         profile = details;
         fields.hidden = fields.disabled = true;

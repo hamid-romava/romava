@@ -28,25 +28,24 @@ function activeInvite(token: string) {
 
 export class ActivationInputError extends Error {}
 
-function validateActivationProfile(account: DashboardSetup, name: string, phone: string) {
+function validateActivationProfile(account: DashboardSetup, name: string) {
   const report = account._id.startsWith("client:") ? reports()[account._id.slice("client:".length)] : undefined;
   const configuredName = report ? username(report) : undefined;
   const expectedName = account.member?.name ?? account.clientLogin ?? configuredName;
   if (!expectedName || normalize(expectedName) !== normalize(name)) {
     throw new ActivationInputError("اسم و فامیل رو دقیقاً مثل اسم حساب در جدول مدیر وارد کن.");
   }
-  if (!/^09[0-9]{9}$/.test(phone)) throw new ActivationInputError("شمارهٔ موبایل رو ۱۱ رقمی و با ۰۹ وارد کن.");
 }
 
-export async function activationProfile(token: string, name: string, phone: string) {
+export async function activationProfile(token: string, name: string) {
   const account = await (await dashboardSetup()).findOne(activeInvite(token));
   if (!account) return null;
-  validateActivationProfile(account, name, phone);
+  validateActivationProfile(account, name);
   return account;
 }
 
-export async function registrationOptions(token: string, rpID: string, name: string, phone: string) {
-  const account = await activationProfile(token, name, phone);
+export async function registrationOptions(token: string, rpID: string, name: string) {
+  const account = await activationProfile(token, name);
   if (!account) return null;
   return generateRegistrationOptions({
     rpName: "Romava", rpID, userID: Buffer.from(hash(account._id), "hex"),
@@ -58,11 +57,11 @@ export async function registrationOptions(token: string, rpID: string, name: str
   });
 }
 
-export async function registerPasskey(token: string, name: string, phone: string, response: RegistrationResponseJSON, challenge: string, origin: string) {
+export async function registerPasskey(token: string, name: string, response: RegistrationResponseJSON, challenge: string, origin: string) {
   const collection = await dashboardSetup();
   const account = await collection.findOne(activeInvite(token));
   if (!account) return null;
-  validateActivationProfile(account, name, phone);
+  validateActivationProfile(account, name);
   const result = await verifyRegistrationResponse({
     response, expectedChallenge: challenge, expectedOrigin: origin,
     expectedRPID: new URL(origin).hostname, requireUserVerification: true,
@@ -73,7 +72,7 @@ export async function registerPasskey(token: string, name: string, phone: string
   return collection.findOneAndUpdate({ _id: account._id, ...activeInvite(token) }, {
     $set: {
       passkey: { ...credential, publicKey: Buffer.from(credential.publicKey).toString("base64url") },
-      activationPhone: phone, password, requirePasswordChange: false, updatedAt: new Date(),
+      password, requirePasswordChange: false, updatedAt: new Date(),
     },
     $unset: { activation: "" },
   }, { returnDocument: "after" });
