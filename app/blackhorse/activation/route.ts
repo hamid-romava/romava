@@ -1,15 +1,22 @@
 import { issueDashboardActivation } from "@/lib/dashboard-passkeys";
-import { teamRole } from "@/lib/team-auth";
+import { equal, hash } from "@/lib/report-auth";
+import { readCookie, teamRole } from "@/lib/team-auth";
 
 const headers = { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" };
 
 export async function POST(request: Request) {
   const origin = new URL(request.url).origin;
   if (!["https://www.romavastudio.ir", "http://localhost:3000"].includes(origin) ||
-      request.headers.get("origin") !== origin || await teamRole(request) !== "manager") {
+      await teamRole(request) !== "manager") {
     return new Response("دسترسی مجاز نیست.", { status: 403, headers });
   }
-  const id = (await request.formData()).get("account");
+  const form = await request.formData().catch(() => null);
+  const csrf = form?.get("csrf");
+  const expected = hash(readCookie(request, "romava_team_session") + ":dashboard-activation");
+  if (typeof csrf !== "string" || !/^[a-f0-9]{64}$/.test(csrf) || !equal(csrf, expected)) {
+    return new Response("صفحهٔ حساب‌ها رو تازه کن و دوباره لینک بساز.", { status: 403, headers });
+  }
+  const id = form?.get("account");
   if (typeof id !== "string" || !/^(client|team-member):[a-f0-9]{64}$/.test(id)) {
     return new Response("حساب معتبر نیست.", { status: 400, headers });
   }
