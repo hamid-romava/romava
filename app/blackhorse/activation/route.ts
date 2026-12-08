@@ -10,7 +10,7 @@ export async function POST(request: Request) {
     return new Response("دسترسی مجاز نیست.", { status: 403, headers });
   }
   const id = (await request.formData()).get("account");
-  if (typeof id !== "string" || !/^client:[a-f0-9]{64}$/.test(id)) {
+  if (typeof id !== "string" || !/^(client|team-member):[a-f0-9]{64}$/.test(id)) {
     return new Response("حساب معتبر نیست.", { status: 400, headers });
   }
   const token = await issueDashboardActivation(id);
@@ -19,6 +19,6 @@ export async function POST(request: Request) {
   return new Response(`<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>لینک فعال‌سازی روماوا</title><main>
   <h1>لینک یک‌بارمصرف فعال‌سازی</h1><p>این لینک تا ۲۴ ساعت اعتبار داره. فقط برای صاحب همین حساب بفرست.</p>
   <label>لینک فعال‌سازی <input dir="ltr" size="60" readonly value="${link}"></label>
-  <p><a href="/blackhorse?view=client-accounts">برگشت به حساب‌ها</a></p></main></html>`,
+  <p><a href="/blackhorse?view=${id.startsWith("client:") ? "client-accounts" : "team-members"}">برگشت به حساب‌ها</a></p></main></html>`,
   { headers: { ...headers, "Content-Type": "text/html; charset=utf-8" } });
 }

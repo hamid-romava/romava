@@ -33,7 +33,7 @@ function page(body: string, view = "", backToShoots = false) { return teamNaviga
 .card textarea{display:block;width:100%;font:inherit;color:inherit;border:1px solid #dce2ef;border-radius:10px;padding:12px;margin:8px 0 18px;resize:vertical}</style></head><body class="team-panel"><div class="page">${body}</div></body></html>`, view, backToShoots); }
 function login(request: Request, error = "") {
   const nonce = loginNonce();
-  return new Response(page(`<header><img src="${dashboardLogo}" alt="روماوا"><span>ورود تیم</span></header><form class="login" method="post"><h1>ورود به داشبورد تیم</h1>${error ? `<p role="alert">${escape(error)}</p>` : ""}<input type="hidden" name="csrf" value="${nonce}"><label>نام کاربری<input name="username" autocomplete="username" required></label><label>رمز عبور<input name="password" type="password" autocomplete="current-password" required></label><button>ورود به پنل تیم</button></form>`), { headers: { ...headers, "Set-Cookie": `romava_team_csrf=${nonce}; Path=/blackhorse; HttpOnly; SameSite=Strict; Max-Age=600${new URL(request.url).protocol === "https:" ? "; Secure" : ""}` } });
+  return new Response(page(`<header><img src="${dashboardLogo}" alt="روماوا"><span>ورود تیم</span></header><form class="login" method="post"><h1>ورود به داشبورد تیم</h1>${error ? `<p role="alert">${escape(error)}</p>` : ""}<input type="hidden" name="csrf" value="${nonce}"><label>نام کاربری<input name="username" autocomplete="username" required></label><label>رمز عبور<input name="password" type="password" autocomplete="current-password" required></label><button>ورود به پنل تیم</button></form><p><a href="/access?for=team">ورود با گوشی</a></p>`), { headers: { ...headers, "Set-Cookie": `romava_team_csrf=${nonce}; Path=/blackhorse; HttpOnly; SameSite=Strict; Max-Age=600${new URL(request.url).protocol === "https:" ? "; Secure" : ""}` } });
 }
 const analyticsTestCookie = "romava_ga_test";
 
@@ -362,7 +362,7 @@ export async function GET(request: Request) {
     const percent = new Intl.NumberFormat("fa-IR", { style: "percent", maximumFractionDigits: 2 });
     const rows = members.map(member => `<tr>
       <th scope="row">${escape(member.name)}</th><td>${escape(teamMemberRoles[member.role])}</td><td>${access}</td><td>${percent.format((member.romavaPercent ?? 0) / 100)}</td>
-      <td><details><summary aria-label="حذف حساب ${escape(member.name)}">حذف</summary>
+      <td><form method="post" action="/blackhorse/activation"><button name="account" value="${escape(member.id)}">ساخت لینک فعال‌سازی</button></form><details><summary aria-label="حذف حساب ${escape(member.name)}">حذف</summary>
         <form method="post" action="/blackhorse">
           <input type="hidden" name="csrf" value="${csrf}">
           <input type="hidden" name="member-name" value="${escape(member.name)}">

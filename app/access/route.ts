@@ -2,7 +2,7 @@ import type { MongoClient } from "mongodb";
 import { randomBytes } from "node:crypto";
 import { authenticatePasskey, authenticationOptions, registrationOptions, registerPasskey } from "@/lib/dashboard-passkeys";
 import { createSession, findReportByToken, reports } from "@/lib/report-auth";
-import { readCookie } from "@/lib/team-auth";
+import { readCookie, teamMemberCookie } from "@/lib/team-auth";
 import type { DashboardSetup } from "@/lib/dashboard-password";
 
 const headers = { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff" };
@@ -30,6 +30,9 @@ export async function GET() {
 async function session(request: Request, account: DashboardSetup) {
   if (!account.password) return invalid();
   const key = account.password.sessionKey;
+  if (account.member) return new Response(JSON.stringify({ destination: "/blackhorse" }), {
+    headers: { ...headers, "Content-Type": "application/json", "Set-Cookie": teamMemberCookie(request, account._id, key) },
+  });
   const report = account.clientToken ? await findReportByToken(account.clientToken) : reports()[account._id.slice("client:".length)];
   if (!report) return invalid();
   return new Response(JSON.stringify({ destination: "/r/" + report.token + "?view=monthly" }), {
@@ -44,7 +47,7 @@ export async function POST(request: Request) {
   try {
     const { action, audience, token, name, phone, response } = await request.json();
     if (!["options", "verify"].includes(action) ||
-        (token ? typeof token !== "string" || !/^[\w-]{43}$/.test(token) : audience !== "client")) return invalid();
+        (token ? typeof token !== "string" || !/^[\w-]{43}$/.test(token) : !["team", "client"].includes(audience))) return invalid();
     const scope = token || audience;
     const collection = await challenges();
     if (action === "options") {
@@ -60,7 +63,7 @@ export async function POST(request: Request) {
     if (!challenge) return invalid();
     if (token && (typeof phone !== "string" || typeof name !== "string" || name.length > 100)) return invalid();
     const account = token ? await registerPasskey(token, name, phone, response, challenge.challenge, origin)
-      : await authenticatePasskey(response, challenge.challenge, origin);
+      : await authenticatePasskey(audience, response, challenge.challenge, origin);
     return account ? session(request, account) : invalid();
   } catch { return invalid(); }
 }
