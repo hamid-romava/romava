@@ -78,7 +78,23 @@ const accountTableStyles = `<style>
         .member-table :is(th,td){padding:10px;vertical-align:top;border-bottom:1px solid #e1e6ef}
         .member-table .account-actions>summary{list-style:none;display:grid;place-items:center;width:36px;height:36px;border:1px solid #e1e6ef;border-radius:10px;cursor:pointer;font-size:20px}
         .member-table .account-actions>summary::-webkit-details-marker{display:none}
-        .member-table .account-actions-list{display:grid;gap:8px;margin-top:10px;min-width:170px}
+        .member-table .account-actions-list{display:grid;gap:2px;margin-top:8px;min-width:190px;padding:4px;border:1px solid #e1e6ef;border-radius:12px;background:#fff}
+        .member-table .account-actions-list>form{margin:0;min-width:0}
+        .member-table .account-actions-list>details{margin:0}
+        .member-table .account-actions-list>a,
+        .member-table .account-actions-list>details>summary,
+        .member-table .account-actions-list>form>button{
+          box-sizing:border-box;display:flex;align-items:center;width:100%;min-height:40px;
+          margin:0;padding:7px 10px;border:0;border-radius:7px;background:transparent;color:inherit;
+          font:inherit;text-align:start;text-decoration:none;cursor:pointer;list-style:none;white-space:nowrap
+        }
+        .member-table .account-actions-list>details>summary::-webkit-details-marker{display:none}
+        .member-table .account-actions-list>details>summary::after{content:"‹";margin-inline-start:auto;padding-inline-start:10px}
+        .member-table .account-actions-list>details[open]>summary::after{transform:rotate(-90deg)}
+        .member-table .account-actions-list>a:hover,
+        .member-table .account-actions-list>details>summary:hover,
+        .member-table .account-actions-list>form>button:hover{background:#f2f2ee}
+        .member-table .account-actions-list>details>form{padding:8px 10px;border-top:1px solid #e1e6ef}
         .member-table details form{min-width:170px;margin-top:8px}
         .member-table details label{display:flex;align-items:flex-start;gap:8px}
         .member-table details input[type=checkbox]{width:auto;margin:5px 0 0}
