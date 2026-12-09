@@ -2,7 +2,7 @@ import type { MongoClient } from "mongodb";
 import { randomBytes } from "node:crypto";
 import { activationProfile, ActivationInputError, authenticatePasskey, authenticationOptions, registrationOptions, registerPasskey } from "@/lib/dashboard-passkeys";
 import { createSession, findReportByToken, reports } from "@/lib/report-auth";
-import { readCookie, teamMemberCookie } from "@/lib/team-auth";
+import { readCookie, teamCookie, teamPasswordHash, teamMemberCookie } from "@/lib/team-auth";
 import type { DashboardSetup } from "@/lib/dashboard-password";
 
 const headers = { "Cache-Control": "no-store", "Referrer-Policy": "same-origin", "X-Content-Type-Options": "nosniff" };
@@ -28,6 +28,14 @@ export async function GET() {
 }
 
 async function session(request: Request, account: DashboardSetup) {
+  if (account._id === "team:manager") {
+    const initialKey = teamPasswordHash("manager");
+    if (!initialKey) return invalid();
+    return new Response(JSON.stringify({ destination: "/blackhorse" }), {
+      headers: { ...headers, "Content-Type": "application/json",
+        "Set-Cookie": teamCookie(request, false, "manager", account.password?.sessionKey ?? initialKey) },
+    });
+  }
   if (!account.password) return invalid();
   const key = account.password.sessionKey;
   if (account.member) return new Response(JSON.stringify({ destination: "/blackhorse" }), {

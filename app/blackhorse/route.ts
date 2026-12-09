@@ -379,6 +379,12 @@ export async function GET(request: Request) {
     }
     const access = Object.values(memberDashboardSections).join("، ");
     const percent = new Intl.NumberFormat("fa-IR", { style: "percent", maximumFractionDigits: 2 });
+    const managerRow = `<tr><th scope="row">روماوا</th><td>مدیر</td><td>مدیریت داشبورد</td><td>—</td>
+      <td><details class="account-actions"><summary aria-label="عملیات حساب مدیر روماوا">⋯</summary>
+      <div class="account-actions-list"><form method="post" action="/blackhorse/activation">
+        <input type="hidden" name="csrf" value="${hash(readCookie(request, "romava_team_session") + ":dashboard-activation")}">
+        <button name="account" value="team:manager">ساخت لینک فعال‌سازی</button>
+      </form></div></details></td></tr>`;
     const rows = members.map(member => `<tr>
       <th scope="row">${escape(member.name)}</th><td>${escape(teamMemberRoles[member.role])}</td><td>${access}</td><td>${percent.format((member.romavaPercent ?? 0) / 100)}</td>
       <td><details class="account-actions"><summary aria-label="عملیات حساب ${escape(member.name)}">⋯</summary><div class="account-actions-list"><form method="post" action="/blackhorse/activation"><input type="hidden" name="csrf" value="${hash(readCookie(request, "romava_team_session") + ":dashboard-activation")}"><button name="account" value="${escape(member.id)}">ساخت لینک فعال‌سازی</button></form><details><summary aria-label="حذف حساب ${escape(member.name)}">حذف</summary>
@@ -402,9 +408,9 @@ export async function GET(request: Request) {
       <h2 id="active-team-accounts">حساب‌های فعال</h2>
       ${accountTableStyles}
 
-      ${rows ? `<div class="member-table-wrap"><table class="member-table" aria-labelledby="active-team-accounts">
+      <div class="member-table-wrap"><table class="member-table" aria-labelledby="active-team-accounts">
         <thead><tr><th scope="col">اسم و فامیل</th><th scope="col">نقش</th><th scope="col">دسترسی‌ها</th><th scope="col">درصد از سهم روماوا</th><th scope="col">عملیات</th></tr></thead>
-        <tbody>${rows}</tbody></table></div>` : "<p>هنوز حساب نام‌داری برای اعضای تیم ثبت نشده.</p>"}
+        <tbody>${managerRow}${rows}</tbody></table></div>
       <h2>ساخت حساب</h2>
       <form method="post" action="/blackhorse"><input type="hidden" name="csrf" value="${csrf}">
       <label>اسم و فامیل<input name="member-name" maxlength="100" required></label>

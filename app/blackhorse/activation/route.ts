@@ -17,7 +17,7 @@ export async function POST(request: Request) {
     return new Response("صفحهٔ حساب‌ها رو تازه کن و دوباره لینک بساز.", { status: 403, headers });
   }
   const id = form?.get("account");
-  if (typeof id !== "string" || !/^(client|team-member):[a-f0-9]{64}$/.test(id)) {
+  if (typeof id !== "string" || (id !== "team:manager" && !/^(client|team-member):[a-f0-9]{64}$/.test(id))) {
     return new Response("حساب معتبر نیست.", { status: 400, headers });
   }
   const token = await issueDashboardActivation(id);
@@ -25,6 +25,7 @@ export async function POST(request: Request) {
   const link = origin + "/access#invite=" + token;
   return new Response(`<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>لینک فعال‌سازی روماوا</title><main>
   <h1>لینک یک‌بارمصرف فعال‌سازی</h1><p>این لینک تا ۲۴ ساعت اعتبار داره. فقط برای صاحب همین حساب بفرست.</p>
+  ${id === "team:manager" ? "<p>در فرم فعال‌سازی، اسم حساب «روماوا» است.</p>" : ""}
   <label>لینک فعال‌سازی <input dir="ltr" size="60" readonly value="${link}"></label>
   <p><a href="/blackhorse?view=${id.startsWith("client:") ? "client-accounts" : "team-members"}">برگشت به حساب‌ها</a></p></main></html>`,
   { headers: { ...headers, "Content-Type": "text/html; charset=utf-8" } });

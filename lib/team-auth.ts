@@ -5,6 +5,7 @@ const cookieName = "romava_team_session";
 const memberSessionLifetime = 30 * 24 * 60 * 60;
 
 export type TeamRole = "manager" | "creator";
+const roleSessionLifetime = { manager: 10 * 24 * 60 * 60, creator: 8 * 60 * 60 };
 
 export function teamPasswordHash(role: TeamRole) {
   const managerHash = process.env.ROMAVA_TEAM_PASSWORD_HASH;
@@ -49,8 +50,9 @@ async function resolveTeamAccount(request: Request): Promise<TeamAccount | null>
   }
   const [expiry, signature, ...extra] = readCookie(request, cookieName).split(".");
   const now = Math.floor(Date.now() / 1000);
-  if (extra.length || !/^\d{10}$/.test(expiry) || Number(expiry) <= now || Number(expiry) > now + 28800 || !/^[a-f0-9]{64}$/.test(signature || "")) return null;
+  if (extra.length || !/^\d{10}$/.test(expiry) || Number(expiry) <= now || !/^[a-f0-9]{64}$/.test(signature || "")) return null;
   for (const role of ["manager", "creator"] as const) {
+    if (Number(expiry) > now + roleSessionLifetime[role]) continue;
     const initialKey = teamPasswordHash(role);
     if (!initialKey) continue;
     const key = (await dashboardPassword("team:" + role))?.sessionKey ?? initialKey;
@@ -61,9 +63,9 @@ async function resolveTeamAccount(request: Request): Promise<TeamAccount | null>
 
 export function readCookie(request: Request, name: string) { return (request.headers.get("cookie") || "").split(";").map(x => x.trim()).find(x => x.startsWith(name + "="))?.slice(name.length + 1) || ""; }
 export function teamCookie(request: Request, logout = false, role: TeamRole = "manager", key = teamPasswordHash(role)) {
-  const expiry = String(Math.floor(Date.now() / 1000) + 28800);
+  const expiry = String(Math.floor(Date.now() / 1000) + roleSessionLifetime[role]);
   if (!logout && !key) throw new Error("Team role unavailable");
-  return `${cookieName}=${logout ? "" : `${expiry}.${mac(expiry, key!, role)}`}; Path=/blackhorse; HttpOnly; SameSite=Strict; Max-Age=${logout ? 0 : 28800}${new URL(request.url).protocol === "https:" ? "; Secure" : ""}`;
+  return `${cookieName}=${logout ? "" : `${expiry}.${mac(expiry, key!, role)}`}; Path=/blackhorse; HttpOnly; SameSite=Strict; Max-Age=${logout ? 0 : roleSessionLifetime[role]}${new URL(request.url).protocol === "https:" ? "; Secure" : ""}`;
 }
 export function loginNonce() { return randomBytes(24).toString("hex"); }
 
