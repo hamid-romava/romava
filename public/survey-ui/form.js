@@ -67,7 +67,8 @@
         input.required = true;
         input.setAttribute('aria-label', q.label);
         const example = q.placeholder?.trim().replace(/^مثلا[ً]?\s*(?:[:：،]\s*|\s+|$)/u, '');
-        input.placeholder = example ? 'مثلاً: ' + example : 'جوابت رو اینجا بنویس…';
+        input.placeholder = example ? 'مثلاً:\n«' + example + '»' : 'جوابت رو اینجا بنویس…';
+        if (example) input.classList.add('with-example');
         inputs.push(input);
         row.append(input);
       } else {
