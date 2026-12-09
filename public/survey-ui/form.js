@@ -66,7 +66,8 @@
         input.maxLength = 2000;
         input.required = true;
         input.setAttribute('aria-label', q.label);
-        input.placeholder = q.placeholder || 'جوابت رو اینجا بنویس…';
+        const example = q.placeholder?.trim().replace(/^مثلا[ً]?\s*(?:[:：،]\s*|\s+|$)/u, '');
+        input.placeholder = example ? 'مثلاً: ' + example : 'جوابت رو اینجا بنویس…';
         inputs.push(input);
         row.append(input);
       } else {

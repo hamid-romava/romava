@@ -20,6 +20,7 @@ legend{padding:0;margin-bottom:12px;font-size:clamp(23px,4vw,32px);line-height:1
 label,textarea{background:var(--card);border:1px solid var(--line);border-radius:8px}
 label{display:flex;align-items:center;gap:12px;margin:7px 0;padding:9px 14px;min-height:48px;cursor:pointer}label:has(input:checked){background:#e5e6db;border-color:var(--green)}
 input{accent-color:var(--green);flex:none;width:19px;height:19px;margin:0}textarea{width:100%;min-height:104px;resize:vertical;font:inherit;color:inherit;padding:12px;margin-top:8px}
+textarea::placeholder{color:#777469;opacity:1}
 button{background:var(--green);color:white;border:0;border-radius:8px;font:700 17px Yekan,sans-serif;min-height:50px;width:100%;cursor:pointer;margin-top:18px}button:disabled{opacity:.6}
 :focus-visible{outline:2px solid #795b36;outline-offset:3px}
 
