@@ -4,7 +4,7 @@
   "short_name": "روماوا",
   "lang": "fa",
   "dir": "rtl",
-  "start_url": "/admin",
+  "start_url": "/r/launch",
   "scope": "/",
   "display": "standalone",
   "background_color": "#f4f5f7",

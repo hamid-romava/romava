@@ -3,11 +3,12 @@ const button = install.querySelector("button");
 const instructions = install.querySelector("p");
 const appleMobile = /iPad|iPhone|iPod/.test(navigator.userAgent)
   || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const storageKey = "romava-app-installed:" + install.dataset.audience;
 let installed = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
-try { installed ||= localStorage.getItem("romava-app-installed") === "1"; } catch {}
+try { installed ||= localStorage.getItem(storageKey) === "1"; } catch {}
 
 function showInstalled() {
-  try { localStorage.setItem("romava-app-installed", "1"); } catch {}
+  try { localStorage.setItem(storageKey, "1"); } catch {}
   if (install.hasAttribute("data-first-step")) {
     button.hidden = true;
     instructions.hidden = false;
@@ -24,6 +25,9 @@ if (!installed) {
     button.textContent = "راهنمای نصب اپ";
     button.hidden = false;
     instructions.hidden = true;
+  }
+  if (!appleMobile) {
+    instructions.textContent = "از منوی سه‌نقطهٔ Chrome، «افزودن به صفحهٔ اصلی» یا «نصب برنامه» رو انتخاب کن.";
   }
   if (appleMobile) {
     instructions.textContent = "از منوی اشتراک‌گذاری مرورگر، «Add to Home Screen» و بعد «Add» رو بزن.";

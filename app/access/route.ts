@@ -27,23 +27,25 @@ export async function GET() {
   { headers: { ...headers, "Content-Type": "text/html; charset=utf-8" } });
 }
 
-async function session(request: Request, account: DashboardSetup) {
+async function session(request: Request, account: DashboardSetup, activating: boolean) {
+  const showInstall = activating && !account.installStepSeen;
+  const teamDestination = showInstall ? "/blackhorse?view=onboarding" : "/blackhorse";
   if (account._id === "team:manager") {
     const initialKey = teamPasswordHash("manager");
     if (!initialKey) return invalid();
-    return new Response(JSON.stringify({ destination: "/blackhorse" }), {
+    return new Response(JSON.stringify({ destination: teamDestination }), {
       headers: { ...headers, "Content-Type": "application/json",
         "Set-Cookie": teamCookie(request, false, "manager", account.password?.sessionKey ?? initialKey) },
     });
   }
   if (!account.password) return invalid();
   const key = account.password.sessionKey;
-  if (account.member) return new Response(JSON.stringify({ destination: "/blackhorse" }), {
+  if (account.member) return new Response(JSON.stringify({ destination: teamDestination }), {
     headers: { ...headers, "Content-Type": "application/json", "Set-Cookie": teamMemberCookie(request, account._id, key) },
   });
   const report = account.clientToken ? await findReportByToken(account.clientToken) : reports()[account._id.slice("client:".length)];
   if (!report) return invalid();
-  return new Response(JSON.stringify({ destination: "/r/" + report.token + "?view=monthly" }), {
+  return new Response(JSON.stringify({ destination: showInstall ? "/r/onboarding" : "/r/" + report.token + "?view=monthly" }), {
     headers: { ...headers, "Content-Type": "application/json", "Set-Cookie": createSession(request, report, key) },
   });
 }
@@ -76,7 +78,7 @@ export async function POST(request: Request) {
     if (!challenge) return json({ error: "زمان تأیید تموم شده یا مرورگر نشست رو نگه نداشته. همین صفحه رو رفرش کن و دوباره امتحان کن." }, 400);
     const account = token ? await registerPasskey(token, name, response, challenge.challenge, origin)
       : await authenticatePasskey(audience, response, challenge.challenge, origin);
-    return account ? session(request, account) : invalid();
+    return account ? session(request, account, Boolean(token)) : invalid();
   } catch (error) {
     if (error instanceof ActivationInputError) return json({ error: error.message }, 400);
     return invalid();

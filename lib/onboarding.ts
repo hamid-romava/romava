@@ -87,7 +87,7 @@ function screen(step: SetupStep, index: number, total: number, action: string, c
     : undefined;
   const guideSheet = audience === "client" && Boolean(step.details);
   const showInstall = !backTo && (!spotlight || audience === "client");
-  const appLinks = showInstall ? `<link rel="manifest" href="/romava-${audience}.webmanifest"><link rel="apple-touch-icon" href="/brand/dashboard-app-180.png"><script src="/dashboard-install.js" defer></script>` : "";
+  const appLinks = showInstall ? `<link rel="manifest" href="/romava-${audience}.webmanifest"><link rel="apple-touch-icon" href="/brand/dashboard-app-180.png"><script src="/dashboard-install.js?v=2" defer></script>` : "";
   const fa = new Intl.NumberFormat("fa-IR");
   return new Response(applyDashboardBrand(`<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${appLinks}<title>${step.title} | روماوا</title><style>
   @font-face{font-family:Yekan;src:url('/fonts/YekanBakh-Regular.ttf');font-display:swap}
@@ -153,12 +153,12 @@ function screen(step: SetupStep, index: number, total: number, action: string, c
       <footer><button type="button" data-culture-continue${step.culture ? " disabled" : ""}>خوندم، ادامه</button></footer>
     </dialog>` : ""}
   ${collaboration}
-  ${installFirst ? `<div id="dashboard-install" data-first-step>
+  ${installFirst ? `<div id="dashboard-install" data-audience="${audience}" data-first-step>
     <button type="button" hidden>نصب اپ روماوا</button>
     <p>از منوی مرورگر، گزینهٔ نصب برنامه یا افزودن به صفحهٔ اصلی رو انتخاب کن.</p>
   </div>` : ""}
   <form id="setup-form"${guideSheet ? " hidden" : ""}${passwordForm || step.inputs ? ' class="password-form"' : ""} method="post" action="${action.replaceAll("&","&amp;")}"><input type="hidden" name="csrf" value="${csrf}"><input type="hidden" name="step" value="${index}">${error ? `<p role="alert" class="setup-error">${error}</p>` : ""}${replay || installFirst || step.collaboration ? "" : fields}<button${!passwordForm && !step.inputs && !replay && !installFirst ? " disabled" : ""}>${replay ? "شروع مرور" : backTo ? "ذخیرهٔ رمز جدید" : index+1 === total ? "ورود به داشبورد" : "ادامه"}</button></form>
-  ${showInstall && !installFirst ? `<details id="dashboard-install" hidden><summary>نصب اپ روماوا</summary><button type="button" hidden>نصب اپ</button><p>از منوی مرورگر، گزینهٔ نصب برنامه یا افزودن به صفحهٔ اصلی رو انتخاب کن.</p></details>` : ""}
+  ${showInstall && !installFirst ? `<details id="dashboard-install" data-audience="${audience}" hidden><summary>نصب اپ روماوا</summary><button type="button" hidden>نصب اپ</button><p>از منوی مرورگر، گزینهٔ نصب برنامه یا افزودن به صفحهٔ اصلی رو انتخاب کن.</p></details>` : ""}
   ${spotlight ? "</section>" : ""}
   </main>${spotlight?.navigation ?? ""}<script src="/dashboard-onboarding.js" defer></script></body></html>`), { status: error ? 400 : 200, headers: htmlHeaders });
 }
@@ -195,9 +195,10 @@ export async function dashboardOnboarding(
       return setupRedirect(setupUrl);
     }
     if (changing && !finished) return setupRedirect(setupUrl);
-    if (!changing && finished) return setupRedirect(destination);
-    const installFirst = audience === "client" && !changing && needsPassword && completed === 0 && !setup?.installStepSeen;
-    const offset = audience === "client" ? 1 : 0;
+    const installFirst = !changing && !setup?.installStepSeen &&
+      (Boolean(setup?.passkey) || (audience === "client" && needsPassword && completed === 0));
+    if (!changing && finished && !installFirst) return setupRedirect(destination);
+    const offset = audience === "client" || setup?.passkey ? 1 : 0;
     const passwordForm = !installFirst && (needsPassword || changing);
     const profile = setup?.clientProfile;
     const profileEnabled = audience === "client" && !changing && (profile !== undefined || needsPassword && completed === 0);
