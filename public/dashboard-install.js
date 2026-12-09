@@ -7,25 +7,22 @@ const storageKey = "romava-app-installed:" + install.dataset.audience;
 let installed = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
 try { installed ||= localStorage.getItem(storageKey) === "1"; } catch {}
 
+const firstStep = install.hasAttribute("data-first-step");
+const setupForm = firstStep ? document.querySelector("#setup-form") : null;
+
 function showInstalled() {
+  if (installed && install.hidden) return;
+  installed = true;
   try { localStorage.setItem(storageKey, "1"); } catch {}
-  if (install.hasAttribute("data-first-step")) {
-    button.hidden = true;
-    instructions.hidden = false;
-    instructions.textContent = "اپ روماوا نصبه. می‌تونی ادامه بدی.";
-  } else install.hidden = true;
+  install.hidden = true;
+  setupForm?.requestSubmit();
 }
 if (installed) showInstalled();
 let installPrompt;
 
 if (!installed) {
   install.hidden = false;
-  const firstStep = install.hasAttribute("data-first-step");
-  if (firstStep) {
-    button.textContent = "راهنمای نصب اپ";
-    button.hidden = false;
-    instructions.hidden = true;
-  }
+  if (firstStep) instructions.hidden = true;
   if (!appleMobile) {
     instructions.textContent = "از منوی سه‌نقطهٔ Chrome، «افزودن به صفحهٔ اصلی» یا «نصب برنامه» رو انتخاب کن.";
   }
@@ -44,6 +41,7 @@ if (!installed) {
     if (!prompt) {
       instructions.hidden = false;
       button.hidden = true;
+      if (setupForm) setupForm.hidden = false;
       return;
     }
     installPrompt = null;
@@ -52,10 +50,10 @@ if (!installed) {
     try {
       await prompt.prompt();
       const { outcome } = await prompt.userChoice;
-      if (outcome === "accepted") showInstalled();
-    } catch {
-      instructions.hidden = false;
-    }
+      if (outcome === "accepted") { showInstalled(); return; }
+    } catch {}
+    button.hidden = false;
+    if (setupForm) setupForm.hidden = false;
   });
   window.addEventListener("appinstalled", showInstalled);
 }

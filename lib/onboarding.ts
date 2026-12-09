@@ -87,7 +87,7 @@ function screen(step: SetupStep, index: number, total: number, action: string, c
     : undefined;
   const guideSheet = audience === "client" && Boolean(step.details);
   const showInstall = !backTo && (!spotlight || audience === "client");
-  const appLinks = showInstall ? `<link rel="manifest" href="/romava-${audience}.webmanifest"><link rel="apple-touch-icon" href="/brand/dashboard-app-180.png"><script src="/dashboard-install.js?v=2" defer></script>` : "";
+  const appLinks = showInstall ? `<link rel="manifest" href="/romava-${audience}.webmanifest"><link rel="apple-touch-icon" href="/brand/dashboard-app-180.png"><script src="/dashboard-install.js?v=3" defer></script>` : "";
   const fa = new Intl.NumberFormat("fa-IR");
   return new Response(applyDashboardBrand(`<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${appLinks}<title>${step.title} | روماوا</title><style>
   @font-face{font-family:Yekan;src:url('/fonts/YekanBakh-Regular.ttf');font-display:swap}
@@ -105,6 +105,7 @@ function screen(step: SetupStep, index: number, total: number, action: string, c
   .password-form label{display:grid;gap:4px}.setup-error{color:#9a302a;margin:0}
   button{min-height:46px;border:0;border-radius:11px;background:#2855f5;color:#fff;font:inherit;cursor:pointer}button:disabled{opacity:.45;cursor:default}
   #dashboard-install button{padding:0 14px;margin-top:10px}
+  #dashboard-install[data-first-step] button{width:100%}
   body>main.setup-collaboration{width:min(100%,850px);height:100dvh;min-height:0;display:flex;flex-direction:column;padding:8px 12px max(8px,env(safe-area-inset-bottom));gap:6px}
   .setup-collaboration>header{display:flex;align-items:center;justify-content:space-between;margin:0;flex:none}
   .setup-collaboration>header h1{font-size:18px}
@@ -154,10 +155,10 @@ function screen(step: SetupStep, index: number, total: number, action: string, c
     </dialog>` : ""}
   ${collaboration}
   ${installFirst ? `<div id="dashboard-install" data-audience="${audience}" data-first-step>
-    <button type="button" hidden>نصب اپ روماوا</button>
+    <button type="button">نصب اپ روماوا</button>
     <p>از منوی مرورگر، گزینهٔ نصب برنامه یا افزودن به صفحهٔ اصلی رو انتخاب کن.</p>
   </div>` : ""}
-  <form id="setup-form"${guideSheet ? " hidden" : ""}${passwordForm || step.inputs ? ' class="password-form"' : ""} method="post" action="${action.replaceAll("&","&amp;")}"><input type="hidden" name="csrf" value="${csrf}"><input type="hidden" name="step" value="${index}">${error ? `<p role="alert" class="setup-error">${error}</p>` : ""}${replay || installFirst || step.collaboration ? "" : fields}<button${!passwordForm && !step.inputs && !replay && !installFirst ? " disabled" : ""}>${replay ? "شروع مرور" : backTo ? "ذخیرهٔ رمز جدید" : index+1 === total ? "ورود به داشبورد" : "ادامه"}</button></form>
+  <form id="setup-form"${guideSheet || installFirst ? " hidden" : ""}${passwordForm || step.inputs ? ' class="password-form"' : ""} method="post" action="${action.replaceAll("&","&amp;")}"><input type="hidden" name="csrf" value="${csrf}"><input type="hidden" name="step" value="${index}">${error ? `<p role="alert" class="setup-error">${error}</p>` : ""}${replay || installFirst || step.collaboration ? "" : fields}<button${!passwordForm && !step.inputs && !replay && !installFirst ? " disabled" : ""}>${replay ? "شروع مرور" : backTo ? "ذخیرهٔ رمز جدید" : index+1 === total ? "ورود به داشبورد" : "ادامه"}</button></form>
   ${showInstall && !installFirst ? `<details id="dashboard-install" data-audience="${audience}" hidden><summary>نصب اپ روماوا</summary><button type="button" hidden>نصب اپ</button><p>از منوی مرورگر، گزینهٔ نصب برنامه یا افزودن به صفحهٔ اصلی رو انتخاب کن.</p></details>` : ""}
   ${spotlight ? "</section>" : ""}
   </main>${spotlight?.navigation ?? ""}<script src="/dashboard-onboarding.js" defer></script></body></html>`), { status: error ? 400 : 200, headers: htmlHeaders });
