@@ -2,6 +2,8 @@ import { createDashboardPassword, dashboardPassword, dashboardSetup, teamMemberR
 import { createHmac, randomBytes } from "node:crypto";
 import { equal, hash } from "@/lib/report-auth";
 const cookieName = "romava_team_session";
+const memberSessionLifetime = 30 * 24 * 60 * 60;
+
 export type TeamRole = "manager" | "creator";
 
 export function teamPasswordHash(role: TeamRole) {
@@ -38,7 +40,7 @@ async function resolveTeamAccount(request: Request): Promise<TeamAccount | null>
   if (kind === "member") {
     const now = Math.floor(Date.now() / 1000);
     if (!/^[a-f0-9]{64}$/.test(id ?? "") || !/^\d{10}$/.test(expires ?? "") ||
-      Number(expires) <= now || Number(expires) > now + 28800 ||
+      Number(expires) <= now || Number(expires) > now + memberSessionLifetime ||
       !/^[a-f0-9]{64}$/.test(signaturePart ?? "") || raw.split(".").length !== 4) return null;
     const key = "team-member:" + id;
     const row = await (await dashboardSetup()).findOne({ _id: key });
@@ -80,8 +82,8 @@ function memberSignature(id: string, expiry: string, key: string) {
 
 export function teamMemberCookie(request: Request, accountId: string, key: string) {
   const id = accountId.slice("team-member:".length);
-  const expiry = String(Math.floor(Date.now() / 1000) + 28800);
-  return `${cookieName}=member.${id}.${expiry}.${memberSignature(id, expiry, key)}; Path=/blackhorse; HttpOnly; SameSite=Strict; Max-Age=28800${new URL(request.url).protocol === "https:" ? "; Secure" : ""}`;
+  const expiry = String(Math.floor(Date.now() / 1000) + memberSessionLifetime);
+  return `${cookieName}=member.${id}.${expiry}.${memberSignature(id, expiry, key)}; Path=/blackhorse; HttpOnly; SameSite=Strict; Max-Age=${memberSessionLifetime}${new URL(request.url).protocol === "https:" ? "; Secure" : ""}`;
 }
 
 export async function signInTeamMember(request: Request, username: string, password: string) {

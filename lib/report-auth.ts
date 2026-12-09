@@ -9,7 +9,7 @@ export const reportHeaders = {
   "X-Frame-Options": "DENY",
 };
 export const htmlHeaders = { ...reportHeaders, "Content-Type": "text/html; charset=utf-8" };
-export const lifetime = 8 * 60 * 60;
+export const lifetime = 30 * 24 * 60 * 60;
 export type ReportData = { name: string; [key: string]: unknown };
 export type Report = { token: string; passwordHash: string; data: ReportData; months?: Record<string, ReportData>; managed?: boolean };
 export const hash = (value: string) => createHash("sha256").update(value).digest("hex");
