@@ -68,8 +68,9 @@ function missingClientProfileStep(profile: DashboardSetup["clientProfile"]) {
 
 export function onboardingComplete(audience: Audience, setup?: Pick<DashboardSetup, "password" | "requirePasswordChange" | "step" | "teamStep" | "clientAccess" | "demoStep" | "clientToken" | "passkey" | "clientProfile"> | null) {
   return Boolean(setup?.password && !setup.requirePasswordChange &&
-    (audience !== "client" || setup.clientAccess === "demo" ||
-      !(setup.clientProfile || (setup.clientToken && setup.passkey)) || missingClientProfileStep(setup.clientProfile) === 3) &&
+    (audience !== "client" ||
+      !(setup.clientAccess === "demo" || setup.clientProfile || (setup.clientToken && setup.passkey)) ||
+      missingClientProfileStep(setup.clientProfile) === 3) &&
     (audience === "client" && setup.clientAccess === "demo"
       ? (setup.demoStep ?? 0) >= 1
       : (audience === "team" ? setup.teamStep ?? 0 : setup.step) >= steps[audience].length));
@@ -192,8 +193,8 @@ export async function dashboardOnboarding(
     const completed = setup?.[progressField] ?? 0;
     const needsPassword = !setup?.password || setup.requirePasswordChange === true;
     const profile = setup?.clientProfile;
-    const profileEnabled = audience === "client" && !demo &&
-      (profile !== undefined || completed < flow.length || Boolean(setup?.clientToken && setup.passkey));
+    const profileEnabled = audience === "client" &&
+      (demo || profile !== undefined || completed < flow.length || Boolean(setup?.clientToken && setup.passkey));
     const profileIndex = missingClientProfileStep(profile);
     const finished = !needsPassword && completed >= flow.length && (!profileEnabled || profileIndex === 3);
     if (replay) {
