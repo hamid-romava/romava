@@ -35,5 +35,5 @@ export async function GET(request: Request) {
     });
   }
   const html = pricingTemplate({ pricing }).replace('<span class="private">', `<a class="private dashboard-back" href="/r/${report.token}">بازگشت به داشبورد ←</a><span class="private">`);
-  return new Response(clientNavigation(html, report.token, "/r/plans"), { headers: { ...headers, "Content-Type": "text/html; charset=utf-8" } });
+  return new Response(clientNavigation(html, report.token, "/r/plans", report.access === "demo"), { headers: { ...headers, "Content-Type": "text/html; charset=utf-8" } });
 }

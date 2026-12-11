@@ -88,7 +88,7 @@ body:has(.app-tabs):not(:has(.app-tabs-floating)){padding-bottom:calc(80px + env
 @media(prefers-reduced-motion:no-preference){.app-drawer:popover-open,.team-menu:popover-open{animation:dashboard-drawer-in .26s cubic-bezier(.2,.75,.25,1)}@keyframes dashboard-drawer-in{from{transform:translateX(100%)}to{transform:translateX(0)}}}
 
 `;
-const tabs = (items: Tab[], current: string, floating = false) =>`<nav class="app-tabs${floating ? " app-tabs-floating" : ""}" aria-label="منوی اصلی داشبورد">${items.map(([href,label,glyph])=>`<a href="${href}"${href===current?' aria-current="page"':''}>${icon(glyph)}<span>${label}</span></a>`).join('')}</nav>`;
+const tabs = (items: Tab[], current: string, floating = false, locked: string[] = []) =>`<nav class="app-tabs${floating ? " app-tabs-floating" : ""}" aria-label="منوی اصلی داشبورد">${items.map(([href,label,glyph])=>locked.includes(href)?`<a aria-disabled="true" aria-label="${label}، قفل" style="opacity:.5">${icon(glyph)}<span>${label}</span></a>`:`<a href="${href}"${href===current?' aria-current="page"':''}>${icon(glyph)}<span>${label}</span></a>`).join('')}</nav>`;
 const clientTabs = (home: string): Tab[] => [
   [home + "?view=monthly", "گزارش ماهانه", "chart"],
   [home, "گزارش عملکرد", "home"],
@@ -108,7 +108,7 @@ const back = (href: string, label: string) =>`<a class="app-button app-back" hre
 export const dashboardVersion = "1.30";
 const dashboardVersionLabel = `<p class="dashboard-version">نسخهٔ داشبورد <bdi dir="ltr">${dashboardVersion}</bdi></p>`;
 
-export function clientNavigation(html: string, token: string, current: string) {
+export function clientNavigation(html: string, token: string, current: string, demo = false) {
   const hero=html.match(/<header[^>]*>([\s\S]*?)<\/header>/);
   if(!hero)return html;
   const home='/r/'+token;
@@ -117,12 +117,12 @@ export function clientNavigation(html: string, token: string, current: string) {
   const context=isMeeting?html.match(/<p class="meeting-context" id="meeting-context">([\s\S]*?)<\/p>/):null;
   const picker=hero[1].match(/<form class="month-picker"[\s\S]*?<\/form>/)?.[0]??'';
   const title=context?.[1]??(current===home+'?view=monthly'?'گزارش ماهانه':null)??(({ '/r/collaboration':'شناخت و اصول همکاری','/r/feedback':'انتقادات و پیشنهادات','/r/preparation':'آمادگی ضبط','/r/plans':'طرح‌های پیشنهادی تولید محتوا','/r/meeting':'جلسه ماهانه' } as Record<string, string>)[current]??'گزارش عملکرد');
-  const header=`<header class="topbar app-header"><div class="app-brand"><button class="app-button" type="button" popovertarget="client-drawer" aria-label="منوی بیشتر">${icon('menu')}</button><img class="dashboard-mark" src="${dashboardSymbol}" alt="روماوا"></div><p class="app-title"${isMeeting?' id="meeting-context"':''}>${title}</p>${current===home?'':back(home,'بازگشت به داشبورد')}${current.startsWith(home)?'<span id="accountName" hidden></span>':''}${picker}</header>`;
-  const drawer=`<div id="client-drawer" class="app-drawer" popover><div class="app-drawer-head"><img class="drawer-logo" src="${dashboardLogo}" alt="روماوا"><button class="app-button" type="button" popovertarget="client-drawer" popovertargetaction="hide" aria-label="بستن منو">×</button></div><nav class="app-drawer-links" aria-label="بخش‌های داشبورد">${archived??''}<a class="app-link" href="/r/plans">طرح‌های پیشنهادی تولید محتوا</a><a class="app-link" href="/r/collaboration"${current==="/r/collaboration"?' aria-current="page"':""}>شناخت و اصول همکاری</a><a class="app-link" href="/r/feedback"${current==="/r/feedback"?' aria-current="page"':""}>انتقادات و پیشنهادات</a><a class="app-link" href="/r/onboarding?view=replay">مرور دوبارهٔ آنبوردینگ</a><a class="app-link" href="/r/onboarding?view=password">تغییر رمز</a><a class="app-link" href="/">سایت روماوا</a></nav><form method="post" action="${home}"><input type="hidden" name="action" value="logout"><button class="app-link">خروج از حساب</button></form>${dashboardVersionLabel}</div>`;
+  const header=`<header class="topbar app-header"><div class="app-brand"><button class="app-button" type="button" popovertarget="client-drawer" aria-label="منوی بیشتر">${icon('menu')}</button><img class="dashboard-mark" src="${dashboardSymbol}" alt="روماوا"></div><p class="app-title"${isMeeting?' id="meeting-context"':''}>${title}</p>${current===home?'':back(demo ? '/r/preparation' : home,'بازگشت به داشبورد')}${current.startsWith(home)?'<span id="accountName" hidden></span>':''}${picker}</header>`;
+  const drawer=`<div id="client-drawer" class="app-drawer" popover><div class="app-drawer-head"><img class="drawer-logo" src="${dashboardLogo}" alt="روماوا"><button class="app-button" type="button" popovertarget="client-drawer" popovertargetaction="hide" aria-label="بستن منو">×</button></div><nav class="app-drawer-links" aria-label="بخش‌های داشبورد">${archived??''}<a class="app-link" href="/r/plans">طرح‌های پیشنهادی تولید محتوا</a>${demo ? "" : `<a class="app-link" href="/r/collaboration"${current==="/r/collaboration"?' aria-current="page"':""}>شناخت و اصول همکاری</a>`}<a class="app-link" href="/r/feedback"${current==="/r/feedback"?' aria-current="page"':""}>انتقادات و پیشنهادات</a><a class="app-link" href="/r/onboarding?view=replay">مرور دوبارهٔ آنبوردینگ</a><a class="app-link" href="/r/onboarding?view=password">تغییر رمز</a><a class="app-link" href="/">سایت روماوا</a></nav><form method="post" action="${home}"><input type="hidden" name="action" value="logout"><button class="app-link">خروج از حساب</button></form>${dashboardVersionLabel}</div>`;
   html=html.replace(hero[0],()=>header);
   if(archived)html=html.replace(archived,'');
   if(context)html=html.replace(context[0],'');
-  return applyDashboardBrand(html.replace('</head>',`<style>${css}</style></head>`).replace('</body>',()=>drawer+tabs(clientTabs(home),current, true)+'</body>'));
+  return applyDashboardBrand(html.replace('</head>',`<style>${css}</style></head>`).replace('</body>',()=>drawer+tabs(clientTabs(home),current, true, demo ? [home, home + "?view=monthly", "/r/meeting"] : [])+'</body>'));
 }
 
 export function teamNavigationLayout(html: string, view: string, backToShoots: boolean) {

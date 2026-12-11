@@ -62,9 +62,11 @@ function setupPath(audience: Audience) {
   return audience === "client" ? "/r/onboarding" : "/blackhorse?view=onboarding";
 }
 
-export function onboardingComplete(audience: Audience, setup?: Pick<DashboardSetup, "password" | "requirePasswordChange" | "step" | "teamStep"> | null) {
+export function onboardingComplete(audience: Audience, setup?: Pick<DashboardSetup, "password" | "requirePasswordChange" | "step" | "teamStep" | "clientAccess" | "demoStep"> | null) {
   return Boolean(setup?.password && !setup.requirePasswordChange &&
-    (audience === "team" ? setup.teamStep ?? 0 : setup.step) >= steps[audience].length);
+    (audience === "client" && setup.clientAccess === "demo"
+      ? (setup.demoStep ?? 0) >= 1
+      : (audience === "team" ? setup.teamStep ?? 0 : setup.step) >= steps[audience].length));
 }
 
 export async function requireOnboarding(audience: Audience, id: string) {
@@ -168,7 +170,7 @@ export async function dashboardOnboarding(
   request: Request, audience: Audience, id: string, session: string, destination: string,
   initialPasswordHash: string, createCookie: (key: string) => string,
 ) {
-  const flow = steps[audience], setupUrl = setupPath(audience);
+  const setupUrl = setupPath(audience);
   const view = new URL(request.url).searchParams.get("view");
   const changing = view === "password";
   const replay = audience === "client" && view === "replay";
@@ -177,7 +179,10 @@ export async function dashboardOnboarding(
   try {
     const collection = await dashboardSetup();
     const setup = await collection.findOne({ _id: id });
-    const progressField = audience === "team" ? "teamStep" : "step";
+    const demo = audience === "client" && setup?.clientAccess === "demo";
+    if (demo) destination = "/r/preparation";
+    const flow = demo ? steps.client.filter(step => step.spotlight === "preparation") : steps[audience];
+    const progressField = audience === "team" ? "teamStep" : demo ? "demoStep" : "step";
     const completed = setup?.[progressField] ?? 0;
     const needsPassword = !setup?.password || setup.requirePasswordChange === true;
     const finished = !needsPassword && completed >= flow.length;
@@ -192,7 +197,7 @@ export async function dashboardOnboarding(
       const form = await request.formData().catch(() => null);
       if (form?.get("csrf") !== replayCsrf) return new Response("Forbidden", { status: 403, headers: htmlHeaders });
       await collection.updateOne({ _id: id, "password.sessionKey": setup?.password?.sessionKey, clientDeleted: { $ne: true } },
-        { $set: { step: 0, updatedAt: new Date() } });
+        { $set: { [progressField]: 0, updatedAt: new Date() } });
       return setupRedirect(setupUrl);
     }
     if (changing && !finished) return setupRedirect(setupUrl);
@@ -202,7 +207,7 @@ export async function dashboardOnboarding(
     const offset = audience === "client" || setup?.passkey ? 1 : 0;
     const passwordForm = !installFirst && (needsPassword || changing);
     const profile = setup?.clientProfile;
-    const profileEnabled = audience === "client" && !changing && (profile !== undefined || needsPassword && completed === 0);
+    const profileEnabled = audience === "client" && !demo && !changing && (profile !== undefined || needsPassword && completed === 0);
     const profileIndex = !profile?.nationalId ? 0 : !profile.email ? 1 : !profile.birthday ? 2 : 3;
     const collecting = profileEnabled && !installFirst && !passwordForm && profileIndex < 3;
     const index = installFirst ? 0 : offset + (passwordForm ? 0 : completed + 1 + (profileEnabled ? profileIndex : 0));

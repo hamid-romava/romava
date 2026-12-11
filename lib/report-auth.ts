@@ -1,4 +1,4 @@
-import { dashboardSetup, verifyDashboardPassword } from "./dashboard-password";
+import { dashboardSetup, verifyDashboardPassword, type ClientAccess } from "./dashboard-password";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 export const reportHeaders = {
@@ -11,7 +11,7 @@ export const reportHeaders = {
 export const htmlHeaders = { ...reportHeaders, "Content-Type": "text/html; charset=utf-8" };
 export const lifetime = 30 * 24 * 60 * 60;
 export type ReportData = { name: string; [key: string]: unknown };
-export type Report = { token: string; passwordHash: string; data: ReportData; months?: Record<string, ReportData>; managed?: boolean };
+export type Report = { token: string; passwordHash: string; data: ReportData; months?: Record<string, ReportData>; managed?: boolean; access?: ClientAccess };
 export const hash = (value: string) => createHash("sha256").update(value).digest("hex");
 export const normalize = (value: string) => value.normalize("NFKC").replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/[\s\u200c]+/g, " ").trim().replace(/^دکتر\s+/, "");
 const correctClientName = (name: string) =>
@@ -56,10 +56,23 @@ export async function authenticated(request: Request, report: Report) {
   if (extra.length || (report.managed ? token !== report.token : token !== undefined)) return false;
   const now = Math.floor(Date.now() / 1000);
   if (!/^\d{10}$/.test(expiry || "") || Number(expiry) <= now || Number(expiry) > now + lifetime || !/^[a-f0-9]{64}$/.test(mac || "")) return false;
-  const account = await (await dashboardSetup()).findOne({ _id: reportAccountId(report) });
+  const collection = await dashboardSetup();
+  const id = reportAccountId(report);
+  const account = await collection.findOne({ _id: id });
   if (account?.clientDeleted) return false;
   const key = account?.password?.sessionKey ?? report.passwordHash;
-  return Boolean(key) && equal(mac, signature(report, expiry, key));
+  if (!key || !equal(mac, signature(report, expiry, key))) return false;
+  report.access = account?.clientAccess ?? "full";
+  const path = new URL(request.url).pathname;
+  if (request.method === "GET" && request.headers.get("sec-fetch-dest") !== "iframe" &&
+      path !== "/r/launch" && !path.startsWith("/r/meeting/data") &&
+      (!account?.lastClientVisitAt || Date.now() - account.lastClientVisitAt.getTime() > 60_000)) {
+    await collection.updateOne({ _id: id }, {
+      $max: { lastClientVisitAt: new Date() },
+      $setOnInsert: { step: 0, updatedAt: new Date() },
+    }, { upsert: !account && !report.managed }).catch(() => undefined);
+  }
+  return true;
 }
 
 export function sessionCookie(request: Request, report: Report, value: string, maxAge: number) {

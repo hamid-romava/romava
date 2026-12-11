@@ -29,6 +29,7 @@ export async function GET(request: Request, { params }: Context) {
   if (!authorized) return new Response(null, { status: 303, headers: { ...reportHeaders, Location: "/admin" } });
   const setup = await requireOnboarding("client", "client:" + hash(report.token));
   if (setup) return setup;
+  if (report.access === "demo") return new Response(null, { status: 303, headers: { ...reportHeaders, Location: "/r/preparation" } });
   if (report.managed) {
     const path = `/r/${token}`;
     const empty = reportTemplate.replace(/<main\b[^>]*>[\s\S]*?<\/main>/, '<main><h1>گزارش عملکرد</h1><p>هنوز گزارشی برای این حساب ثبت نشده.</p></main>')

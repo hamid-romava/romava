@@ -13,7 +13,7 @@ export async function GET(request: Request) {
   if (!report) return new Response(null, { status: 303, headers: { ...htmlHeaders, Location: "/admin" } });
   const setup = await requireOnboarding("client", "client:" + hash(report.token));
   if (setup) return setup;
-  return new Response(clientNavigation(preparationTemplate(report.token, hash(`preparation-v1:${report.token}`)), report.token, "/r/preparation"), {
+  return new Response(clientNavigation(preparationTemplate(report.token, hash(`preparation-v1:${report.token}`)), report.token, "/r/preparation", report.access === "demo"), {
     headers: { ...htmlHeaders, "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; font-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'" },
   });
 }

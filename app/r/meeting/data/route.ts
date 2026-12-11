@@ -10,6 +10,7 @@ const json = (data: unknown, status = 200) => Response.json(data, { status, head
 export async function GET(request: Request) {
   try {
     const report = await activeReport(request); if (!report) return json({ error: "unauthorized" }, 401);
+    if (report.access === "demo") return json({ error: "forbidden" }, 403);
     const setup = await requireOnboarding("client", "client:" + hash(report.token));
     if (setup) return json({ error: "onboarding_required" }, setup.status === 303 ? 403 : setup.status);
 
@@ -20,6 +21,7 @@ export async function GET(request: Request) {
 export async function PUT(request: Request) {
   try {
     const report = await activeReport(request); if (!report) return json({ error: "unauthorized" }, 401);
+    if (report.access === "demo") return json({ error: "forbidden" }, 403);
     const setup = await requireOnboarding("client", "client:" + hash(report.token));
     if (setup) return json({ error: "onboarding_required" }, setup.status === 303 ? 403 : setup.status);
 

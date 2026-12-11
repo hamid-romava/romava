@@ -27,7 +27,7 @@ function page(request: Request, report: Report, message = "", status = 200) {
   ${message ? `<p role="${status === 200 ? "status" : "alert"}" class="${status === 200 ? "" : "error"}">${message}</p>` : ""}
   <button type="submit">ثبت پیام</button>
   </form></main></div></body></html>`;
-  return new Response(clientNavigation(html, report.token, path), { status, headers: htmlHeaders });
+  return new Response(clientNavigation(html, report.token, path, report.access === "demo"), { status, headers: htmlHeaders });
 }
 
 const login = () => new Response(null, { status: 303, headers: { ...htmlHeaders, Location: "/admin" } });

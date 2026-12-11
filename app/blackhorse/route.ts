@@ -340,10 +340,17 @@ export async function GET(request: Request) {
       const { listClientAccounts } = await import("../../lib/client-accounts");
       const [clients, navigation] = await Promise.all([listClientAccounts(true), teamNavigation(request, "client-accounts")]);
       const fields = (id: string) => `<input type="hidden" name="csrf" value="${csrf}"><input type="hidden" name="client-id" value="${escape(id)}">`;
+      const visitFormat = new Intl.DateTimeFormat("fa-IR", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Tehran" });
+      const accessField = (value = "full") => `<label>سطح دسترسی<select name="client-access">
+        <option value="full"${value === "full" ? " selected" : ""}>فول</option>
+        <option value="demo"${value === "demo" ? " selected" : ""}>دمو</option>
+      </select></label>`;
       const rows = clients.map(client => `<tr><th scope="row">${escape(client.name)}</th><td>${client.managed ? "بدون گزارش" : "گزارش دارد"}</td>
+        <td>${client.access === "demo" ? "دمو" : "فول"}</td><td>${client.lastVisit ? visitFormat.format(client.lastVisit) : "—"}</td>
         <td>${client.onboardingDone ? "تکمیل شده" : "تکمیل نشده"}</td>
         <td><bdi>${escape(client.profile?.nationalId ?? "—")}</bdi></td><td>${escape(client.profile?.address ?? "—")}</td><td><bdi>${escape(client.profile?.email ?? "—")}</bdi></td><td><bdi>${escape(client.profile?.birthday ?? "—")}</bdi></td>
-        <td><details class="account-actions"><summary aria-label="عملیات حساب ${escape(client.name)}">⋯</summary><div class="account-actions-list"><a href="/blackhorse?view=questionnaires&amp;client=${encodeURIComponent(client.id)}">پرسشنامه‌ها و پاسخ‌ها</a><form method="post" action="/blackhorse/activation"><input type="hidden" name="csrf" value="${hash(readCookie(request, "romava_team_session") + ":dashboard-activation")}"><button name="account" value="${escape(client.id)}">ساخت لینک فعال‌سازی</button></form><details><summary>تغییر رمز</summary><form method="post" action="/blackhorse">${fields(client.id)}
+        <td><details class="account-actions"><summary aria-label="عملیات حساب ${escape(client.name)}">⋯</summary><div class="account-actions-list"><a href="/blackhorse?view=questionnaires&amp;client=${encodeURIComponent(client.id)}">پرسشنامه‌ها و پاسخ‌ها</a><form method="post" action="/blackhorse/activation"><input type="hidden" name="csrf" value="${hash(readCookie(request, "romava_team_session") + ":dashboard-activation")}"><button name="account" value="${escape(client.id)}">ساخت لینک فعال‌سازی</button></form><details><summary>تغییر سطح دسترسی</summary><form method="post" action="/blackhorse">${fields(client.id)}
+          ${accessField(client.access)}<button name="action" value="client-account-access">ذخیرهٔ دسترسی</button></form></details><details><summary>تغییر رمز</summary><form method="post" action="/blackhorse">${fields(client.id)}
           <label>رمز موقت جدید<input name="temporary-password" type="password" autocomplete="new-password" minlength="8" maxlength="256" required></label>
           <button name="action" value="client-account-password">ذخیرهٔ رمز</button></form></details>
         <details><summary>حذف حساب</summary><form method="post" action="/blackhorse">${fields(client.id)}
@@ -351,16 +358,17 @@ export async function GET(request: Request) {
           <button name="action" value="client-account-delete">حذف حساب</button></form></details></div></details></td></tr>`).join("");
       return new Response(page(`${navigation}<main class="card"><a href="/blackhorse" aria-label="برگشت به داشبورد" style="float:left">${dashboardBackIcon}</a>
         <h1>حساب‌های کلاینت‌ها</h1>
-        ${url.searchParams.has("saved") ? '<p role="status">حساب ساخته شد. از منوی عملیات همون حساب، لینک فعال‌سازی بساز.</p>' : url.searchParams.has("invalid") ? '<p role="alert">اسم و فامیل کامل وارد کن. اسم باید تکراری نباشه.</p>' : ""}
+        ${url.searchParams.has("access-saved") ? '<p role="status">سطح دسترسی ذخیره شد.</p>' : url.searchParams.has("saved") ? '<p role="status">حساب ساخته شد. از منوی عملیات همون حساب، لینک فعال‌سازی بساز.</p>' : url.searchParams.has("invalid") ? '<p role="alert">اسم و فامیل کامل وارد کن. اسم باید تکراری نباشه.</p>' : ""}
         ${url.searchParams.has("deleted") ? '<p role="status">حساب حذف شد و دسترسی کلاینت قطع شد.</p>' : url.searchParams.has("password-reset") ? '<p role="status">رمز موقت ذخیره شد. کلاینت در ورود بعدی باید رمز دلخواهش رو بذاره.</p>' : url.searchParams.has("not-found") ? '<p role="alert">حساب پیدا نشد.</p>' : url.searchParams.has("invalid-password") ? '<p role="alert">رمز موقت باید حداقل ۸ نویسه داشته باشه.</p>' : ""}
         <h2 id="existing-client-accounts">حساب‌های موجود</h2>
         ${accountTableStyles}
         ${rows ? `<div class="member-table-wrap"><table class="member-table" aria-labelledby="existing-client-accounts">
-          <thead><tr><th scope="col">اسم و فامیل</th><th scope="col">وضعیت گزارش</th><th scope="col">آنبوردینگ</th><th scope="col">کد ملی</th><th scope="col">آدرس</th><th scope="col">ایمیل جلسات</th><th scope="col">تاریخ تولد (شمسی)</th><th scope="col">عملیات</th></tr></thead>
+          <thead><tr><th scope="col">اسم و فامیل</th><th scope="col">وضعیت گزارش</th><th scope="col">سطح دسترسی</th><th scope="col">آخرین بازدید</th><th scope="col">آنبوردینگ</th><th scope="col">کد ملی</th><th scope="col">آدرس</th><th scope="col">ایمیل جلسات</th><th scope="col">تاریخ تولد (شمسی)</th><th scope="col">عملیات</th></tr></thead>
           <tbody>${rows}</tbody></table></div>` : "<p>هنوز حسابی برای کلاینت‌ها ثبت نشده.</p>"}
         <h2>ساخت حساب جدید</h2>
         <form method="post" action="/blackhorse"><input type="hidden" name="csrf" value="${csrf}">
           <label>اسم و فامیل<input name="client-name" maxlength="100" required></label>
+          ${accessField()}
 
           <button name="action" value="client-account-create">ساخت حساب</button>
         </form></main>`, "client-accounts"), { headers });
@@ -536,18 +544,25 @@ export async function POST(request: Request) {
     const location = replay ? "/blackhorse?view=onboarding" : "/blackhorse?view=onboarding-options&saved=1";
     return new Response(null, { status: 303, headers: { ...headers, Location: location } });
   }
-  if (action === "client-account-create" || action === "client-account-password" || action === "client-account-delete") {
+  if (action === "client-account-create" || action === "client-account-password" || action === "client-account-delete" || action === "client-account-access") {
     const csrf = hash(readCookie(request, "romava_team_session") + ":client-account-create");
     if (roleForSetup !== "manager" || form.get("csrf") !== csrf) return new Response("Forbidden", { status: 403, headers });
     try {
       if (action === "client-account-delete" && form.get("confirm-delete") !== "1") return new Response("Forbidden", { status: 403, headers });
+      const access = form.get("client-access");
+      if (action === "client-account-access") {
+        if (access !== "full" && access !== "demo") return new Response("سطح دسترسی معتبر نیست.", { status: 400, headers });
+        const { setClientAccess } = await import("../../lib/client-accounts");
+        const saved = await setClientAccess(String(form.get("client-id") ?? ""), access);
+        return new Response(null, { status: 303, headers: { ...headers, Location: "/blackhorse?view=client-accounts&" + (saved ? "access-saved" : "not-found") + "=1" } });
+      }
       if (action !== "client-account-create") {
         const { manageClientAccount } = await import("../../lib/client-accounts");
         const result = await manageClientAccount(String(form.get("client-id") ?? ""), action === "client-account-delete" ? null : String(form.get("temporary-password") ?? ""));
         return new Response(null, { status: 303, headers: { ...headers, Location: "/blackhorse?view=client-accounts&" + (result === "invalid" ? "invalid-password" : result) + "=1" } });
       }
       const { createClientAccount } = await import("../../lib/client-accounts");
-      const created = await createClientAccount(String(form.get("client-name") ?? ""), loginNonce());
+      const created = await createClientAccount(String(form.get("client-name") ?? ""), loginNonce(), access === "demo" ? "demo" : "full");
       return new Response(null, { status: 303, headers: { ...headers, Location: "/blackhorse?view=client-accounts&" + (created ? "saved=1" : "invalid=1") } });
     } catch {
       return new Response(page('<main class="card"><p role="alert">ذخیرهٔ حساب فعلاً ممکن نیست.</p><a href="/blackhorse?view=client-accounts">حساب‌های کلاینت‌ها</a></main>'), { status: 503, headers });

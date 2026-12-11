@@ -8,6 +8,7 @@ export async function clientGuide(request: Request) {
   try { report = await activeReport(request); }
   catch { return new Response("Reports unavailable", { status: 503, headers: htmlHeaders }); }
   if (!report) return new Response(null, { status: 303, headers: { ...htmlHeaders, Location: "/admin" } });
+  if (report.access === "demo") return new Response(null, { status: 303, headers: { ...htmlHeaders, Location: "/r/preparation" } });
   const setup = await requireOnboarding("client", "client:" + hash(report.token));
   if (setup) return setup;
   const html = `<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>شناخت و اصول همکاری | روماوا</title><style>
