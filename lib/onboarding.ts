@@ -62,8 +62,14 @@ function setupPath(audience: Audience) {
   return audience === "client" ? "/r/onboarding" : "/blackhorse?view=onboarding";
 }
 
-export function onboardingComplete(audience: Audience, setup?: Pick<DashboardSetup, "password" | "requirePasswordChange" | "step" | "teamStep" | "clientAccess" | "demoStep"> | null) {
+function missingClientProfileStep(profile: DashboardSetup["clientProfile"]) {
+  return !profile?.nationalId || !profile.address ? 0 : !profile.email ? 1 : !profile.birthday ? 2 : 3;
+}
+
+export function onboardingComplete(audience: Audience, setup?: Pick<DashboardSetup, "password" | "requirePasswordChange" | "step" | "teamStep" | "clientAccess" | "demoStep" | "clientToken" | "passkey" | "clientProfile"> | null) {
   return Boolean(setup?.password && !setup.requirePasswordChange &&
+    (audience !== "client" || setup.clientAccess === "demo" ||
+      !(setup.clientProfile || (setup.clientToken && setup.passkey)) || missingClientProfileStep(setup.clientProfile) === 3) &&
     (audience === "client" && setup.clientAccess === "demo"
       ? (setup.demoStep ?? 0) >= 1
       : (audience === "team" ? setup.teamStep ?? 0 : setup.step) >= steps[audience].length));
@@ -185,7 +191,11 @@ export async function dashboardOnboarding(
     const progressField = audience === "team" ? "teamStep" : demo ? "demoStep" : "step";
     const completed = setup?.[progressField] ?? 0;
     const needsPassword = !setup?.password || setup.requirePasswordChange === true;
-    const finished = !needsPassword && completed >= flow.length;
+    const profile = setup?.clientProfile;
+    const profileEnabled = audience === "client" && !demo &&
+      (profile !== undefined || completed < flow.length || Boolean(setup?.clientToken && setup.passkey));
+    const profileIndex = missingClientProfileStep(profile);
+    const finished = !needsPassword && completed >= flow.length && (!profileEnabled || profileIndex === 3);
     if (replay) {
       if (!finished) return setupRedirect(setupUrl);
       const replayPath = setupUrl + "?view=replay";
@@ -206,9 +216,6 @@ export async function dashboardOnboarding(
     if (!changing && finished && !installFirst) return setupRedirect(destination);
     const offset = audience === "client" || setup?.passkey ? 1 : 0;
     const passwordForm = !installFirst && (needsPassword || changing);
-    const profile = setup?.clientProfile;
-    const profileEnabled = audience === "client" && !demo && !changing && (profile !== undefined || needsPassword && completed === 0);
-    const profileIndex = !profile?.nationalId ? 0 : !profile.email ? 1 : !profile.birthday ? 2 : 3;
     const collecting = profileEnabled && !installFirst && !passwordForm && profileIndex < 3;
     const index = installFirst ? 0 : offset + (passwordForm ? 0 : completed + 1 + (profileEnabled ? profileIndex : 0));
     const current: SetupStep = installFirst
@@ -254,7 +261,7 @@ export async function dashboardOnboarding(
         .catch(error => { if (error?.code === 11000) return null; throw error; });
       if (!saved || saved.matchedCount + saved.upsertedCount !== 1) return setupRedirect(path);
       return new Response(null, { status: 303, headers: { ...htmlHeaders,
-        Location: completed >= flow.length ? destination : path,
+        Location: completed >= flow.length && (!profileEnabled || profileIndex === 3) ? destination : path,
         "Set-Cookie": createCookie(credential.sessionKey),
       } });
     }
@@ -273,7 +280,7 @@ export async function dashboardOnboarding(
         next.birthday = digits(field("birthday")).replace(/-/g,"/");
         if (!validBirthday(next.birthday)) return render("تاریخ تولد شمسی رو مثل ۱۳۷۰/۰۶/۱۵ وارد کن.");
       }
-      await collection.updateOne({_id:id, clientDeleted:{$ne:true},clientProfile:profile,"password.sessionKey":setup?.password?.sessionKey},
+      await collection.updateOne({_id:id, clientDeleted:{$ne:true},clientProfile:profile ?? {$exists:false},"password.sessionKey":setup?.password?.sessionKey},
         {$set:{clientProfile:next,updatedAt:new Date()}});
       return setupRedirect(path);
     }

@@ -7,7 +7,7 @@ export async function listClientAccounts(includeProfile = false) {
   const configured = Object.values(reports()).map(report => ({ id: "client:" + hash(report.token), name: username(report), managed: false }));
   const rows = await (await dashboardSetup()).find(
     { $or: [{ _id: { $in: configured.map(client => client.id) } }, { clientLogin: { $type: "string" } }] },
-    { projection: { ...(includeProfile ? {clientProfile:1} : {}), _id: 1, clientLogin: 1, clientDeleted: 1, step: 1, demoStep: 1, clientAccess: 1, lastClientVisitAt: 1, requirePasswordChange: 1, "password.sessionKey": 1 } },
+    { projection: { clientProfile: 1, clientToken: 1, "passkey.id": 1, _id: 1, clientLogin: 1, clientDeleted: 1, step: 1, demoStep: 1, clientAccess: 1, lastClientVisitAt: 1, requirePasswordChange: 1, "password.sessionKey": 1 } },
   ).toArray();
   const deleted = new Set(rows.filter(row => row.clientDeleted).map(row => row._id));
   const managed = rows.flatMap(row => row.clientLogin && !row.clientDeleted
@@ -16,7 +16,7 @@ export async function listClientAccounts(includeProfile = false) {
   const profiles = new Map(rows.map(row => [row._id,row.clientProfile]));
   const progress = new Map(rows.map(row => [row._id, onboardingComplete("client", row)]));
   return [...configured.filter(client => !deleted.has(client.id)), ...managed]
-    .map(client => ({ ...client, profile: profiles.get(client.id), onboardingDone: progress.get(client.id) ?? false, access: accounts.get(client.id)?.clientAccess ?? "full", lastVisit: accounts.get(client.id)?.lastClientVisitAt }))
+    .map(client => ({ ...client, profile: includeProfile ? profiles.get(client.id) : undefined, onboardingDone: progress.get(client.id) ?? false, access: accounts.get(client.id)?.clientAccess ?? "full", lastVisit: accounts.get(client.id)?.lastClientVisitAt }))
     .sort((a, b) => a.name.localeCompare(b.name, "fa"));
 }
 
