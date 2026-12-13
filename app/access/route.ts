@@ -1,3 +1,4 @@
+import { recordClientSignIn } from "@/lib/team-notifications";
 import type { MongoClient } from "mongodb";
 import { randomBytes } from "node:crypto";
 import { activationProfile, ActivationInputError, authenticatePasskey, authenticationOptions, registrationOptions, registerPasskey } from "@/lib/dashboard-passkeys";
@@ -45,6 +46,7 @@ async function session(request: Request, account: DashboardSetup, activating: bo
   });
   const report = account.clientToken ? await findReportByToken(account.clientToken) : reports()[account._id.slice("client:".length)];
   if (!report) return invalid();
+  await recordClientSignIn(report);
   return new Response(JSON.stringify({ destination: showInstall ? "/r/onboarding" : "/r/" + report.token + "?view=monthly" }), {
     headers: { ...headers, "Content-Type": "application/json", "Set-Cookie": createSession(request, report, key) },
   });

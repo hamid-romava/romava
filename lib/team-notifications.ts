@@ -1,15 +1,30 @@
 import type { MongoClient } from "mongodb";
+import { reportDisplayName, type Report } from "./report-auth";
 
 const sources = [
   { collection: "contacts", date: "createdAt", name: "name", label: "درخواست جدید", view: "requests" },
   { collection: "meeting_answers", date: "updatedAt", name: "doctorName", label: "فیدبک ماهانه", view: "meetings" },
+  { collection: "client_sign_ins", date: "createdAt", name: "clientName", label: "ورود کلاینت", view: "client-accounts" },
   { collection: "client_feedback", date: "createdAt", name: "clientName", label: "تیکت کلاینت", view: "feedback" },
 ] as const;
 
-export async function teamNotifications() {
+async function notificationDatabase() {
   const { default: connection } = await import("@/lib/mongodb") as { default: Promise<MongoClient> | null };
   if (!connection) throw new Error("Team notification storage unavailable");
-  const db = (await connection).db("mydb");
+  return (await connection).db("mydb");
+}
+
+export async function recordClientSignIn(report: Report) {
+  try {
+    const db = await notificationDatabase();
+    await db.collection("client_sign_ins").insertOne({ clientName: reportDisplayName(report), createdAt: new Date() });
+  } catch (error) {
+    console.error("Could not record client sign-in", error instanceof Error ? error.name : "UnknownError");
+  }
+}
+
+export async function teamNotifications() {
+  const db = await notificationDatabase();
   const limit = 30;
   const results = await Promise.all(sources.map(async source => {
     const rows = await db.collection(source.collection)

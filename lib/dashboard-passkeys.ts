@@ -6,7 +6,10 @@ import { teamPasswordHash } from "./team-auth";
 import { hash, normalize, reports, username } from "./report-auth";
 
 export type DashboardPasskey = Omit<WebAuthnCredential, "publicKey"> & { publicKey: string };
-export type DashboardActivation = { digest: string; expiresAt: Date };
+const hour = 60 * 60 * 1000;
+const activationLifetimeHours = 72;
+
+export type DashboardActivation = { digest: string; expiresAt: Date; lifetimeHours?: 72 };
 type Audience = "team" | "client";
 
 export async function issueDashboardActivation(accountId: string) {
@@ -17,7 +20,11 @@ export async function issueDashboardActivation(accountId: string) {
   if (account?.clientDeleted || !(manager || configuredClient || account?.clientToken || account?.member)) return null;
 
   const token = randomBytes(32).toString("base64url");
-  const activation = { digest: hash(token), expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000) };
+  const activation: DashboardActivation = {
+    digest: hash(token),
+    expiresAt: new Date(Date.now() + activationLifetimeHours * hour),
+    lifetimeHours: activationLifetimeHours,
+  };
   await collection.updateOne({ _id: accountId, clientDeleted: { $ne: true } }, {
     $set: { activation, updatedAt: new Date() }, $setOnInsert: { step: 0 },
   }, { upsert: (manager || configuredClient) && !account });
@@ -25,7 +32,17 @@ export async function issueDashboardActivation(accountId: string) {
 }
 
 function activeInvite(token: string) {
-  return { "activation.digest": hash(token), "activation.expiresAt": { $gt: new Date() }, clientDeleted: { $ne: true } };
+  const now = Date.now();
+  return {
+    "activation.digest": hash(token),
+    clientDeleted: { $ne: true },
+    $or: [
+      { "activation.expiresAt": { $gt: new Date(now) } },
+      // Older links stored their 24-hour expiration without a lifetime marker.
+      { "activation.lifetimeHours": { $exists: false },
+        "activation.expiresAt": { $gt: new Date(now - (activationLifetimeHours - 24) * hour) } },
+    ],
+  };
 }
 
 export class ActivationInputError extends Error {}

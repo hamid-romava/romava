@@ -1,3 +1,4 @@
+import { recordClientSignIn } from "@/lib/team-notifications";
 import { recoverTestClient, resetTestOnboardingOnce } from "@/lib/dashboard-password";
 import { loginTemplate } from "@/lib/report-login";
 import { randomBytes } from "node:crypto";
@@ -38,6 +39,7 @@ export async function POST(request: Request) {
       const key = await reportLoginKey(report, password) ?? (normalizedName === "کلاینت تست" ? await recoverTestClient(reportAccountId(report), password) : null);
       if (!key) continue;
       if (normalizedName === "کلاینت تست") await resetTestOnboardingOnce(reportAccountId(report));
+      await recordClientSignIn(report);
       return new Response(null, { status: 303, headers: { ...reportHeaders, Location: `/r/${report.token}?view=monthly`, "Set-Cookie": createSession(request, report, key) } });
     }
     return new Response(loginTemplate(storedCsrf, true), { status: 401, headers: htmlHeaders });
