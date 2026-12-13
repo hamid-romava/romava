@@ -1,3 +1,4 @@
+import { listClientAccounts } from "./client-accounts";
 import type { MongoClient } from "mongodb";
 
 const clients = { abdi: "عبدی", reza: "رضاخانی" } as const;
@@ -12,7 +13,7 @@ const recordingGeneralItems = [
 ] as const;
 const arrivalItems = [
   ["noise", "بررسی صداهای مزاحم"],
-  ["presenter-appearance", "گریم و لباس مجری"],
+  ["presenter-appearance", "گریم اولیه مجری"],
   ["one-companion", "همراه صرفاً یک نفر"],
   ["clickup", "چک کردن کلیک‌اپ"],
   ["no-hard-feelings", "توضیح عدم دلخوری"],
@@ -67,14 +68,12 @@ const recordingItems = [
 type Checklist = { checked: string[]; revision: number };
 type GeneralChecklist = Checklist & { arrivalTime?: string; departureTime?: string; departureNote?: string; lostMinutes?: number | null; lostTimeDetails?: string };
 const beforePreparationItems = [
-  ["before-presenter-appearance", "گریم و لباس مجری"],
   ["before-presenter-warmup", "باز کردن یخ مجری"],
 ] as const;
 const beforeItems = [
   ["before-photo", "عکس قبل با اکت Model Face"],
   ["before-act", "ویدئو اکت قبل"],
   ["before-interview", "ویدئو مصاحبه قبل"],
-  notionScriptItem,
 ] as const;
 const afterItems = [
   ["after-photo", "عکس بعد با رضایت"],
@@ -85,19 +84,23 @@ const afterItems = [
 const setupItems = [
   ...recordingItems.filter(([id]) => id !== "cover" && id !== "doctor-frame"),
   ["mark-camera-chair", "علامت زدن جای پایهٔ دوربین و صندلی"],
+  notionScriptItem,
 ] as const;
 const beforeDraftItems = [...setupItems, ...beforePreparationItems, ...beforeItems];
-const captureItems = [...beforeItems.filter(item => item !== notionScriptItem), ...afterItems];
+const captureItems = [...beforeItems, ...afterItems];
 
 type RecordingType = "interview" | "before-after";
 type Recording = Checklist & { id: string; name: string; type?: RecordingType; setupRequired?: boolean; generalRequired?: boolean; startTime?: string };
 type Shoot = {
-  _id: string; name: string; client: keyof typeof clients; contract: string; number: string;
+  _id: string; name: string; client: string; clientName?: string; contract: string; number: string;
   createdAt: Date; equipmentRequired?: boolean; closedAt?: Date; general: GeneralChecklist; recordings: Recording[];
 };
 
+const optionalEquipment = new Set(
+  ["in", "out"].flatMap(direction => ["gimbal", "marker", "chocolate"].map(item => `equipment-${direction}-${item}`)),
+);
 const allChecked = (items: ReadonlyArray<readonly [string, string]>, checked: readonly string[]) =>
-  items.every(([id]) => checked.includes(id));
+  items.every(([id]) => optionalEquipment.has(id) || checked.includes(id));
 const applicableArrivalItems = (shoot: Shoot) => [...arrivalItems, ...recordingGeneralItems.filter(([id]) => shoot.general.checked.includes(id))].filter(([id]) => {
   if (id === "one-companion") return Boolean(shoot.equipmentRequired) || shoot.general.checked.includes(id) || (!shoot.closedAt && !shoot.general.arrivalTime);
   return (id !== "no-hard-feelings" && id !== "doctor-honesty-letter") || !shoot.closedAt || shoot.general.checked.includes(id);
@@ -113,7 +116,7 @@ const recordingTypeItems = (shoot: Shoot, row: Recording) => {
   if (row.type === "before-after") {
     if (!row.setupRequired && allChecked(captureItems, row.checked)) {
       return [...beforePreparationItems.filter(([id]) => row.checked.includes(id)),
-        ...beforeItems.filter(item => item !== notionScriptItem || includeNotionScript), ...afterItems];
+        ...(includeNotionScript ? [notionScriptItem] : []), ...beforeItems, ...afterItems];
     }
     return [...beforeDraftItems, ...afterItems].filter(item => (item !== notionScriptItem || includeNotionScript) && (item !== ambientLightItem || includeAmbientLights(row)));
   }
@@ -152,8 +155,12 @@ const format = new Intl.NumberFormat("fa-IR");
 const normalizeDigits = (value: string) => value.replace(/[۰-۹٠-٩]/g, digit =>
   String("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩".indexOf(digit) % 10),
 );
-const shootName = (client: keyof typeof clients, contract: string, number: string) =>
-  `${clientPrefixes[client]}C${normalizeDigits(contract)}O${normalizeDigits(number)}`;
+const shootName = (clientName: string, contract: string, number: string) =>
+  `${clientName}C${normalizeDigits(contract)}O${normalizeDigits(number)}`;
+const legacyClient = (id: string): id is keyof typeof clients => Object.hasOwn(clients, id);
+const displayShootName = (shoot: Shoot) => legacyClient(shoot.client)
+  ? shootName(clientPrefixes[shoot.client], shoot.contract, shoot.number)
+  : shoot.name;
 const blank = (): Checklist => ({ checked: [], revision: 0 });
 
 async function shoots() {
@@ -169,23 +176,26 @@ const hidden = (name: string, value: string | number) => `<input type="hidden" n
 const link = (id: string, recording?: string) => `${path}&shoot=${id}${recording ? `&recording=${recording}` : ""}`;
 
 function identity(shoot: Shoot, escape: Render["escape"]) {
-  return `${clients[shoot.client]} · قرارداد ${escape(shoot.contract)} · آفیش ${escape(shoot.number)}`;
+  return `${escape(shoot.clientName ?? (legacyClient(shoot.client) ? clients[shoot.client] : "کلاینت"))} · قرارداد ${escape(shoot.contract)} · آفیش ${escape(shoot.number)}`;
 }
 
 export async function renderShootChecklists(url: URL, { escape, csrf, newId, canDelete }: Render) {
   const collection = await shoots();
   const form = (action: string, body: string) => `<form method="post" action="/blackhorse">${hidden("action", action)}${hidden("csrf", csrf)}${body}</form>`;
   const shootId = url.searchParams.get("shoot");
-  if (url.searchParams.has("new")) return `<p><a href="${path}">← برگشت به آفیش‌ها</a></p><h1>آفیش جدید</h1><section class="card">${form("shoot-create", `
+  if (url.searchParams.has("new")) {
+    const accounts = await listClientAccounts();
+    return `<p><a href="${path}">← برگشت به آفیش‌ها</a></p><h1>آفیش جدید</h1><section class="card">${form("shoot-create", `
     ${hidden("shoot", newId)}
     <label>کلاینت<select name="client" required><option value="">انتخاب کن</option>
-      ${Object.entries(clients).map(([id, name]) => `<option value="${id}">${name}</option>`).join("")}
+      ${accounts.map(({ id, name }) => `<option value="${escape(id)}">${escape(name)}</option>`).join("")}
     </select></label>
     <label>شماره قرارداد<input name="contract" required maxlength="40" dir="auto"></label>
     <label>شماره آفیش<input name="number" required maxlength="12" inputmode="numeric"></label>
-    <p>اسم آفیش از اسم انگلیسی کلاینت، شمارهٔ قرارداد و شمارهٔ آفیش ساخته می‌شه. مثلاً <bdi dir="ltr">drAbdiC1O2</bdi>.</p>
+    <p>اسم آفیش از اسم کلاینت، شمارهٔ قرارداد و شمارهٔ آفیش ساخته می‌شه.</p>
     <button>ایجاد آفیش</button>`)}</section>`;
 
+  }
   if (validId(shootId)) {
     const shoot = await collection.findOne({ _id: shootId });
     if (!shoot) return `<h1>آفیش پیدا نشد</h1><a href="${path}">برگشت به آفیش‌ها</a>`;
@@ -211,22 +221,26 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
     const checked = new Set(checklist.checked);
     const status = url.searchParams.get("status");
     const renderItems = (group: ReadonlyArray<readonly [string, string]>) =>
-      group.map(([id, label]) => `<label><input type="checkbox" name="checked"${shoot.closedAt ? " disabled" : selected?.type === "before-after" ? "" : " required"} value="${id}"${checked.has(id) ? " checked" : ""}> ${label}</label>`).join("");
+      group.map(([id, label]) => `<label><input type="checkbox" name="checked"${shoot.closedAt ? " disabled" : selected?.type === "before-after" || optionalEquipment.has(id) ? "" : " required"} value="${id}"${checked.has(id) ? " checked" : ""}> ${label}</label>`).join("");
     const renderEquipment = (groups: typeof incomingEquipment) => {
       const renderGroup = (group: typeof groups[number]) => {
-        const visibleItems = group.items.filter(([id]) => items.some(([itemId]) => itemId === id));
+        const visibleItems = group.items.filter(([id]) => !optionalEquipment.has(id) && items.some(([itemId]) => itemId === id));
         if (!visibleItems.length) return "";
         const checklist = `<div class="shoot-items">${renderItems(visibleItems)}</div>`;
         return group.name ? `<fieldset><legend>${group.name}</legend>${checklist}</fieldset>` : checklist;
       };
       const inside = groups.filter(group => !group.outsideSuitcase).map(renderGroup).join("");
       const outside = groups.filter(group => group.outsideSuitcase).map(renderGroup).join("");
-      return (inside ? `<fieldset><legend>چمدون</legend>${inside}</fieldset>` : "") + outside;
+      const optional = groups.flatMap(group => [...group.items]).filter(([id]) =>
+        optionalEquipment.has(id) && items.some(([itemId]) => itemId === id));
+      return (inside ? `<fieldset><legend>چمدون</legend>${inside}</fieldset>` : "") + outside +
+        (optional.length ? `<fieldset><legend>اختیاری‌ها</legend><div class="shoot-items">${renderItems(optional)}</div></fieldset>` : "");
     };
+    const visibleSetupItems = setupItems.filter(([id]) => items.some(([itemId]) => itemId === id));
     const checklistItems = equipmentStep ? renderEquipment(incomingEquipment)
       : departure ? `<div class="shoot-items">${renderItems(items.filter(([id]) => !id.startsWith("equipment-out-")))}</div>${renderEquipment(outgoingEquipment)}`
       : selected?.type === "before-after"
-      ? `${items.some(([id]) => id === "mark-camera-chair") ? `<fieldset><legend>ستاپ اولیه</legend><div class="shoot-items">${renderItems(setupItems.filter(([id]) => items.some(([itemId]) => itemId === id)))}</div></fieldset>` : ""}<fieldset><legend>قبل</legend><div class="shoot-items">${renderItems(items.filter(([id]) => id.startsWith("before-") || id === notionScriptItem[0]))}</div></fieldset>
+      ? `${visibleSetupItems.length ? `<fieldset><legend>ستاپ اولیه</legend><div class="shoot-items">${renderItems(visibleSetupItems)}</div></fieldset>` : ""}<fieldset><legend>قبل</legend><div class="shoot-items">${renderItems(items.filter(([id]) => id.startsWith("before-")))}</div></fieldset>
          <fieldset><legend>بعد</legend><div class="shoot-items">${renderItems(afterItems)}</div></fieldset>`
       : `<div class="shoot-items">${renderItems(selected ? recordingTypeItems(shoot, selected) : items)}</div>`;
     const generalRecordingFields = selected && recordingNeedsGeneral(shoot, selected)
@@ -292,7 +306,7 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
         ${stage.done ? '<span class="sr-only">، تکمیل شده</span>' : ""}
       </a>`;
 
-    return `<p><a href="${path}">← برگشت به آفیش‌ها</a></p><h1><bdi dir="ltr">${escape(shootName(shoot.client, shoot.contract, shoot.number))}</bdi></h1>
+    return `<p><a href="${path}">← برگشت به آفیش‌ها</a></p><h1><bdi dir="ltr">${escape(displayShootName(shoot))}</bdi></h1>
       ${shoot.closedAt ? "<p>آفیش بسته‌شده</p>" : ""}
       <section class="shoot-progress" aria-label="پیشرفت آفیش">
         <div class="shoot-progress-label"><strong>پیشرفت آفیش</strong><span>${format.format(finished)} از ${format.format(stages.length)} مرحله تکمیل شده</span></div>
@@ -320,7 +334,7 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
     ${url.searchParams.get("status") === "shoot-deleted" ? '<p role="status">آفیش حذف شد.</p>' : ""}
     ${url.searchParams.get("status") === "closed" ? '<p role="status">آفیش بسته شد.</p>' : ""}
     <nav class="team-nav"><a href="${path}&amp;new=1">آفیش جدید +</a></nav>
-    ${rows.length ? rows.map(shoot => `<article class="card"><h2><a href="${link(shoot._id)}"><bdi dir="ltr">${escape(shootName(shoot.client, shoot.contract, shoot.number))}</bdi></a></h2><p>${identity(shoot, escape)} · ${format.format(shoot.recordings.length)} ضبط · ${shoot.closedAt ? "بسته‌شده" : "باز"}</p>${canDelete ? `<details><summary>حذف آفیش</summary>${form("shoot-remove", `${hidden("shoot", shoot._id)}
+    ${rows.length ? rows.map(shoot => `<article class="card"><h2><a href="${link(shoot._id)}"><bdi dir="ltr">${escape(displayShootName(shoot))}</bdi></a></h2><p>${identity(shoot, escape)} · ${format.format(shoot.recordings.length)} ضبط · ${shoot.closedAt ? "بسته‌شده" : "باز"}</p>${canDelete ? `<details><summary>حذف آفیش</summary>${form("shoot-remove", `${hidden("shoot", shoot._id)}
       <label><input type="checkbox" name="confirm-delete" value="1" required>حذف این آفیش و همهٔ ضبط‌هاش رو تأیید می‌کنم.</label>
       <button>حذف آفیش</button>`)}</details>` : ""}</article>`).join("") : '<p>هنوز آفیشی ثبت نشده.</p>'}`;
 }
@@ -339,10 +353,12 @@ export async function changeShootChecklist(action: string, form: FormData) {
     const client = field(form, "client");
     const contract = normalizeDigits(field(form, "contract"));
     const number = normalizeDigits(field(form, "number"));
-    if (!Object.hasOwn(clients, client) || !contract || contract.length > 40 || !/^\d{1,12}$/.test(number)) return null;
+    if (!/^client:[a-f0-9]{64}$/.test(client) || !contract || contract.length > 40 || !/^\d{1,12}$/.test(number)) return null;
+    const account = (await listClientAccounts()).find(entry => entry.id === client);
+    if (!account) return null;
     const collection = await shoots();
     await collection.updateOne({ _id: shoot }, { $setOnInsert: {
-      name: shootName(client as keyof typeof clients, contract, number), client: client as keyof typeof clients, contract, number, createdAt: new Date(), equipmentRequired: true, general: blank(), recordings: [],
+      name: shootName(account.name, contract, number), client: account.id, clientName: account.name, contract, number, createdAt: new Date(), equipmentRequired: true, general: blank(), recordings: [],
     } }, { upsert: true });
     return link(shoot);
   }
@@ -420,7 +436,7 @@ export async function changeShootChecklist(action: string, form: FormData) {
   if (departure && !canLeave(current)) return sectionUrl + "&status=locked";
   if (section === "arrival" && current.equipmentRequired && !equipmentComplete(current)) return link(shoot) + "&checklist=equipment&status=locked";
   const own = new Set<string>((equipmentStep ? equipmentItems : departure ? applicableDepartureItems(current) : applicableArrivalItems(current)).map(([id]) => id));
-  if ((!equipmentStep && !time) || [...own].some(id => !requested.has(id))) return sectionUrl + "&status=incomplete";
+  if ((!equipmentStep && !time) || [...own].some(id => !optionalEquipment.has(id) && !requested.has(id))) return sectionUrl + "&status=incomplete";
   const checked = current.general.checked.filter(id => !own.has(id));
   checked.push(...[...own].filter(id => requested.has(id)));
   const result = await collection.updateOne({
