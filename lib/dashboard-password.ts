@@ -7,7 +7,7 @@ export const teamMemberRoles = { discovery: "کاوشگر", director: "کارگ�
 export type TeamMemberRole = keyof typeof teamMemberRoles;
 export type ClientProfile = { nationalId?: string; address?: string; email?: string; birthday?: string };
 export type ClientAccess = "full" | "demo";
-export type DashboardSetup = { clientAccess?: ClientAccess; lastClientVisitAt?: Date; demoStep?: number; activation?: DashboardActivation; passkey?: DashboardPasskey; activationPhone?: string; clientProfile?: ClientProfile; _id: string; step: number; teamStep?: number; clientLogin?: string; clientToken?: string; clientDeleted?: boolean; installStepSeen?: boolean; restartTeamOnLogin?: boolean; member?: { name: string; role: TeamMemberRole; romavaPercent?: number }; updatedAt: Date; password?: DashboardPassword; requirePasswordChange?: boolean; testOnboardingReset?: boolean; testRecoveryUsed?: boolean };
+export type DashboardSetup = { collaborationAcceptance?: { version: string; acceptedAt: Date }; clientAccess?: ClientAccess; lastClientVisitAt?: Date; demoStep?: number; activation?: DashboardActivation; passkey?: DashboardPasskey; activationPhone?: string; clientProfile?: ClientProfile; _id: string; step: number; teamStep?: number; clientLogin?: string; clientToken?: string; clientDeleted?: boolean; installStepSeen?: boolean; restartTeamOnLogin?: boolean; member?: { name: string; role: TeamMemberRole; romavaPercent?: number }; updatedAt: Date; password?: DashboardPassword; requirePasswordChange?: boolean; testOnboardingReset?: boolean; testRecoveryUsed?: boolean };
 
 export async function dashboardSetup() {
   const { default: connection } = await import("@/lib/mongodb") as { default: Promise<MongoClient> | null };
