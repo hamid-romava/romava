@@ -284,7 +284,7 @@ export async function dashboardOnboarding(
     }
 
     if (form.get("confirmed") !== "1") return setupRedirect(path);
-    const result = await collection.updateOne({ _id: id, [progressField]: setup?.[progressField] ?? { $exists: false } }, { $set: { [progressField]: completed + 1, ...(current.collaboration ? {collaborationAcceptance:{version:"hr-001-summary-v1",acceptedAt:new Date()}} : {}), updatedAt: new Date() } });
+    const result = await collection.updateOne({ _id: id, [progressField]: setup?.[progressField] ?? { $exists: false } }, { $set: { [progressField]: completed + 1, ...(current.collaboration ? {collaborationAcceptance:{version:"collaboration-terms-v2",acceptedAt:new Date()}} : {}), updatedAt: new Date() } });
     return setupRedirect(result.matchedCount === 1 && completed + 1 === flow.length ? destination : path);
   } catch { return unavailable(); }
 }
