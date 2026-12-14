@@ -64,6 +64,7 @@ async function handle(request: Request) {
       id,
     );
 
+  const bank = params.has("bank") || params.has("skip");
   let content = "";
   if (draft) {
     const row = await db.entries.findOne({ _id: draft, client, done: false });
@@ -77,7 +78,7 @@ async function handle(request: Request) {
     content += `<a href="${path}">بعداً ادامه می‌دم</a>`;
   } else if (params.has("free"))
     content = `<small>ثبت آزاد</small><h1>چی توی ذهنته؟</h1>${final()}`;
-  else {
+  else if (bank) {
     const prompts = (await questions(db)).filter((p) => p.active);
     const recent = await db.entries
       .find(
@@ -100,28 +101,37 @@ async function handle(request: Request) {
         ? choices
         : prompts.filter((p) => p._id !== passed.at(-1));
     const p = pool[Math.floor(Math.random() * pool.length)] ?? prompts[0];
+    const skip = encodeURIComponent(
+      [...(choices.length ? passed : []), p?._id].join(","),
+    );
+    content = p
+      ? `<small>${esc(p.category)}</small><h1>${esc(p.question)}</h1><p>همون‌طور که یادت میاد بنویس. اسم و مشخصات کسی رو ننویس.</p>
+      ${form(hidden("prompt", p._id) + hidden("version", p.revision) + `<textarea required name="reply" aria-label="جواب" rows="4" maxlength="2000" placeholder="مثلاً یکی ازم پرسید…"></textarea><button name="action" value="begin">ذخیره و ادامه</button>`)}
+      ${prompts.length > 1 ? `<a href="?skip=${skip}">↻ یه سؤال دیگه بپرس</a>` : ""}`
+      : '<p>فعلاً سؤالی توی بانک نیست.</p><a href="?free=1">خودم یه چیزی ثبت کنم</a>';
+  } else {
     const pending = await db.entries
       .find({ client, done: false })
       .sort({ updated: -1 })
       .toArray();
-    const skip = encodeURIComponent(
-      [...(choices.length ? passed : []), p?._id].join(","),
-    );
     content =
       (params.has("saved") ? '<p role="status">سؤال و جوابت ثبت شد.</p>' : "") +
-      (p
-        ? `<small>${esc(p.category)}</small><h1>${esc(p.question)}</h1><p>همون‌طور که یادت میاد بنویس. اسم و مشخصات کسی رو ننویس.</p>
-      ${form(hidden("prompt", p._id) + hidden("version", p.revision) + `<textarea required name="reply" aria-label="جواب" rows="4" maxlength="2000" placeholder="مثلاً یکی ازم پرسید…"></textarea><button name="action" value="begin">ذخیره و ادامه</button>`)}
-      ${prompts.length > 1 ? `<a href="?skip=${skip}">↻ یه سؤال دیگه بپرس</a>` : ""}`
-        : "") +
-      `<a href="?free=1">＋ خودم یه سؤال و جواب دارم</a>` +
+      `<section class="start"><h1>چطور شروع کنیم؟</h1>
+        <a href="?bank=1">از بانک سؤال‌ها استفاده کنم</a>
+        <a href="?free=1">خودم یه چیزی ثبت کنم</a></section>` +
       (pending.length
-        ? `<details open><summary>نیمه‌کاره‌ها</summary>${pending.map((r) => `<a href="?draft=${r._id}">${esc(r.replies[0].slice(0, 75))} ←</a>`).join("")}</details>`
+        ? `<details><summary>نیمه‌کاره‌ها</summary>${pending.map((r) => `<a href="?draft=${r._id}">${esc(r.replies[0].slice(0, 75))} ←</a>`).join("")}</details>`
         : "");
   }
   const html = `<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>کشف دغدغه</title>
   <style>@font-face{font-family:Yekan;src:url('/fonts/YekanBakh-Regular.ttf')}*{box-sizing:border-box}body{margin:0;font:16px/1.85 Yekan,sans-serif;background:#f8f7f3;color:#202734}.page{max-width:760px;margin:auto;padding:16px 16px 135px}
-  .ask{margin:clamp(22px,6vh,68px) auto 0;max-width:510px;overflow-wrap:anywhere}.ask small{color:#78422f;background:#f3e8df;padding:5px 13px;border-radius:20px}.ask h1{font-size:clamp(22px,4vw,29px);line-height:1.55;margin:16px 0 8px}.ask p{color:#525b62;white-space:pre-wrap;margin:6px 0 16px}.ask label{display:block;margin:12px 0}.ask textarea,.ask button{display:block;font:inherit;width:100%;padding:12px 16px;border-radius:17px;border:1px solid #dcded6;margin:8px 0 14px;resize:vertical}.ask button{background:#343e31;color:white;cursor:pointer}.ask a,.ask .light{display:block;text-align:center;padding:9px;color:#76412f;background:transparent;border:0;text-decoration:none;margin:0}.ask details{border-top:1px solid #ddd9d2;margin:16px 0;padding:12px 0}.ask summary{cursor:pointer}.ask details a{text-align:right}.ask [role=status]{color:#31593c;background:#e6eee4;padding:10px;border-radius:12px}</style></head>
+  .ask{margin:clamp(22px,6vh,68px) auto 0;max-width:510px;overflow-wrap:anywhere}.ask small{color:#78422f;background:#f3e8df;padding:5px 13px;border-radius:20px}.ask h1{font-size:clamp(22px,4vw,29px);line-height:1.55;margin:16px 0 8px}.ask p{color:#525b62;white-space:pre-wrap;margin:6px 0 16px}.ask label{display:block;margin:12px 0}.ask textarea,.ask button{display:block;font:inherit;width:100%;padding:12px 16px;border-radius:17px;border:1px solid #dcded6;margin:8px 0 14px;resize:vertical}.ask button{background:#343e31;color:white;cursor:pointer}.ask a,.ask .light{display:block;text-align:center;padding:9px;color:#76412f;background:transparent;border:0;text-decoration:none;margin:0}.ask details{border-top:1px solid #ddd9d2;margin:16px 0;padding:12px 0}.ask summary{cursor:pointer}.ask details a{text-align:right}.ask [role=status]{color:#31593c;background:#e6eee4;padding:10px;border-radius:12px}
+  .ask .start{padding:6vh 0 12px;text-align:center}
+  .ask .start h1{margin-bottom:26px}
+  .ask .start a{background:#ffffffdb;color:#343e31;border:1px solid #343e3133;border-radius:18px;padding:15px 10px;margin:12px 0;font-size:17px}
+  .ask .start a:first-of-type{background:#343e31;color:white}
+  .ask .start a:hover{box-shadow:0 4px 14px #343e311c}
+  </style></head>
   <body><div class="page"><header class="topbar"></header><main class="ask">${content}</main></div></body></html>`;
   return new Response(
     clientNavigation(
@@ -129,7 +139,9 @@ async function handle(request: Request) {
       report.token,
       path,
       report.access === "demo",
-      draft || params.has("free") ? [path, "بازگشت به کشف دغدغه"] : undefined,
+      draft || bank || params.has("free")
+        ? [path, "بازگشت به کشف دغدغه"]
+        : undefined,
     ),
     { headers: htmlHeaders },
   );
