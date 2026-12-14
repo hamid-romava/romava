@@ -161,7 +161,7 @@ export async function renderBank(
         field("question", "سؤال مخاطب", r?.question, true, 300) +
         field("answer", "پاسخ متخصص", r?.answer, true, 4100) +
         field("concern", "دغدغه", r?.concern) +
-        field("assumption", "پیش‌فرض", r?.assumption) +
+        field("assumption", "بچه ایده", r?.assumption) +
         field("persona", "پرسونا", r?.persona),
       r?._id,
       r?.revision,
@@ -177,7 +177,7 @@ export async function renderBank(
         (
           r,
         ) => `<details><summary><strong>${esc(r.question)}</strong><br><small>${esc(r.prompt?.category || "ثبت آزاد")} · ${r.source === "client" ? "متخصص" : "تیم"} · ${r.created.toLocaleDateString("fa-IR")}</small></summary>
-      <p>${esc(r.answer)}</p>${[r.concern, r.assumption, r.persona].map((v, i) => (v ? `<p><b>${["دغدغه", "پیش‌فرض", "پرسونا"][i]}</b> · ${esc(v)}</p>` : "")).join("")}
+      <p>${esc(r.answer)}</p>${[r.concern, r.assumption, r.persona].map((v, i) => (v ? `<p><b>${["دغدغه", "بچه ایده", "پرسونا"][i]}</b> · ${esc(v)}</p>` : "")).join("")}
       <details class="note"><summary>متن اصلی پاسخ‌ها</summary>${transcript(r)}</details><details><summary>ویرایش و تکمیل</summary>${editor(r)}</details></details>`,
       )
       .join("")}
