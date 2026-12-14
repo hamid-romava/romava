@@ -6,6 +6,7 @@ import {
   field,
   hidden,
   questions,
+  categoryName,
   read,
   storage,
   transcript,
@@ -18,7 +19,11 @@ export async function saveBank(form: FormData, manager: boolean) {
   const db = await storage();
   const id = read(form, "id", 40),
     revision = Number(form.get("revision"));
-  const question = read(form, "question", form.get("mode") === "prompt" ? 300 : 2000);
+  const question = read(
+    form,
+    "question",
+    form.get("mode") === "prompt" ? 300 : 2000,
+  );
   if (!question || !Number.isSafeInteger(revision) || revision < 0) return;
   if (form.get("mode") === "prompt") {
     if (!manager) return;
@@ -87,7 +92,28 @@ export async function renderBank(
   const layout = (
     body: string,
   ) => `<main class="card bank"><h1>بانک محتوای اولیه</h1>
-    <style>.bank{overflow-wrap:anywhere}.bank details{border-top:1px solid #deded8;padding:14px 0}.bank summary{cursor:pointer;line-height:1.9}.bank small{color:#586052}.bank p{white-space:pre-wrap}.bank label{display:block;margin:10px 0}.bank textarea{font:inherit;width:100%;display:block;padding:10px;border:1px solid #ddd;border-radius:12px}.bank a{display:block;padding:10px 0}.bank .line{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #e6e3dc}.bank .line span{white-space:nowrap}.bank .note{background:#f5f4ed;padding:14px;border-radius:16px;margin:12px 0}.bank input[type=checkbox]{width:20px;height:20px}</style>
+    <style>.bank{overflow-wrap:anywhere}.bank details{border-top:1px solid #deded8;padding:14px 0}.bank summary{cursor:pointer;line-height:1.9}.bank small{color:#586052}.bank p{white-space:pre-wrap}.bank label{display:block;margin:10px 0}.bank textarea{font:inherit;width:100%;display:block;padding:10px;border:1px solid #ddd;border-radius:12px}.bank a{display:block;padding:10px 0}.bank .line{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #e6e3dc}.bank .line span{white-space:nowrap}.bank .note{background:#f5f4ed;padding:14px;border-radius:16px;margin:12px 0}.bank input[type=checkbox]{width:20px;height:20px}
+    .bank .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+    .bank .bar h2{margin:0;font-size:19px}
+    .bank .bar a,.bank .add>summary{font-size:14px;color:#76412f;white-space:nowrap;padding:9px 0}
+    .bank .line,.bank .item>summary{display:flex;gap:14px;align-items:center;text-decoration:none;color:inherit;padding:15px 0}
+    .bank .line span{margin-inline-start:auto;font-size:14px;color:#626856}
+    .bank .line:after,.bank .item>summary:after{content:"";width:7px;height:7px;flex:none;border:solid #77796d;border-width:0 0 1.5px 1.5px;transform:rotate(45deg)}
+    .bank .item>summary:after{margin-inline-start:auto;transform:rotate(-45deg)}
+    .bank .item[open]>summary:after{transform:rotate(135deg)}
+    .bank .item,.bank .add{padding:0}
+    .bank .add{border:0}
+    .bank .item>summary,.bank .add>summary{list-style:none}
+    .bank .item>summary::-webkit-details-marker,.bank .add>summary::-webkit-details-marker{display:none}
+    .bank .add:not([open]){float:left}.bank .add[open]+.bar{display:none}
+    .bank .add>summary{width:fit-content;margin-right:auto}
+    .bank .item{clear:both}
+    .bank .item[open]{padding-bottom:12px}
+    .bank .item[open]>summary{font-weight:bold}
+    .bank .item p{margin:0 0 12px}
+    .bank .item details,.bank .reference{font-size:14px;color:#555e53}
+    .bank .item textarea{font-size:16px}
+    </style>
     ${params.has("ok") ? "<p role='status'>ذخیره شد.</p>" : ""}${body}</main>`;
   const form = (body: string, id = "", revision = 0) =>
     `<form method="post" action="/blackhorse">${hidden("action", "concern-save") + hidden("csrf", csrf) + hidden("id", id) + hidden("revision", revision)}${body}<button>ذخیره</button></form>`;
@@ -124,14 +150,11 @@ export async function renderBank(
       ])
       .toArray();
     return layout(
-      (manager
-        ? `<a href="${path}&amp;manage=1">مدیریت سؤال‌ها و پیگیری‌ها ←</a>`
-        : "") +
-        `<h2>کلاینت‌ها</h2>` +
+      `<div class="bar"><h2>کلاینت‌ها</h2>${manager ? `<a href="${path}&amp;manage=1">مدیریت سؤال‌ها</a>` : ""}</div>` +
         clients
           .map(
             (c) =>
-              `<a class="line" href="${clientPath(c.id)}">${esc(c.name)}<span>${(counts.find((r) => r._id === c.id)?.count || 0).toLocaleString("fa-IR")} مورد ←</span></a>`,
+              `<a class="line" href="${clientPath(c.id)}">${esc(c.name)}<span>${(counts.find((r) => r._id === c.id)?.count || 0).toLocaleString("fa-IR")} بچه ایده</span></a>`,
           )
           .join(""),
     );
@@ -161,25 +184,25 @@ export async function renderBank(
         field("question", "سؤال مخاطب", r?.question, true, 2000) +
         field("answer", "پاسخ متخصص", r?.answer, true, 4100) +
         field("concern", "دغدغه", r?.concern) +
-        field("assumption", "بچه ایده", r?.assumption) +
+        field("assumption", "پیش‌فرض", r?.assumption) +
         field("persona", "پرسونا", r?.persona),
       r?._id,
       r?.revision,
     );
   const url = clientPath(client.id);
-  return layout(`<h2>${esc(client.name)}</h2>
-    ${personas ? `<details><summary>پرسونا در آخرین بوم استراتژی</summary><p>${esc(personas)}</p></details>` : ""}
-    <details><summary>＋ ثبت دستی سؤال و جواب</summary>${editor()}</details>
+  return layout(`<details class="add"><summary>＋ بچه ایده</summary>${editor()}</details>
+    <div class="bar"><h2>${esc(client.name)}</h2></div>
     ${rows.length ? "" : "<p>هنوز سؤال و جوابی ثبت نشده.</p>"}
     ${rows
       .slice(0, 20)
       .map(
         (
           r,
-        ) => `<details><summary><strong>${esc(r.question)}</strong><br><small>${esc(r.prompt?.category || "ثبت آزاد")} · ${r.source === "client" ? "متخصص" : "تیم"} · ${r.created.toLocaleDateString("fa-IR")}</small></summary>
-      <p>${esc(r.answer)}</p>${[r.concern, r.assumption, r.persona].map((v, i) => (v ? `<p><b>${["دغدغه", "بچه ایده", "پرسونا"][i]}</b> · ${esc(v)}</p>` : "")).join("")}
-      <details class="note"><summary>متن اصلی پاسخ‌ها</summary>${transcript(r)}</details><details><summary>ویرایش و تکمیل</summary>${editor(r)}</details></details>`,
+        ) => `<details class="item" name="bank-entry"><summary>${esc(r.question)}</summary><small>${esc(categoryName(r.prompt?.category || "ثبت آزاد"))} · ${r.source === "client" ? "متخصص" : "تیم"} · ${r.created.toLocaleDateString("fa-IR")}</small>
+      <p>${esc(r.answer)}</p>${[r.concern, r.assumption, r.persona].map((v, i) => (v ? `<p><b>${["دغدغه", "پیش‌فرض", "پرسونا"][i]}</b> · ${esc(v)}</p>` : "")).join("")}
+      <details class="note"><summary>پاسخ‌های اصلی</summary>${transcript(r)}</details><details><summary>ویرایش</summary>${editor(r)}</details></details>`,
       )
       .join("")}
-    ${page ? `<a href="${url}&amp;page=${page - 1}">جدیدتر</a>` : ""}${rows.length > 20 ? `<a href="${url}&amp;page=${page + 1}">قدیمی‌تر</a>` : ""}`);
+    ${page ? `<a href="${url}&amp;page=${page - 1}">جدیدتر</a>` : ""}${rows.length > 20 ? `<a href="${url}&amp;page=${page + 1}">قدیمی‌تر</a>` : ""}
+    ${personas ? `<details class="reference"><summary>پرسونای بوم استراتژی</summary><p>${esc(personas)}</p></details>` : ""}`);
 }

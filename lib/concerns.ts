@@ -30,9 +30,12 @@ export async function storage() {
     prompts: db.collection<Prompt>("concern_prompts"),
   };
 }
+export const categoryName = (label: string) =>
+  label === "بچه ایده" ? "باورهای رایج" : label;
 export async function questions(db: Awaited<ReturnType<typeof storage>>) {
   const map = new Map(defaults.map((p) => [p._id, p]));
-  for (const p of await db.prompts.find({}).toArray()) map.set(p._id, p);
+  for (const p of await db.prompts.find({}).toArray())
+    map.set(p._id, { ...p, category: categoryName(p.category) });
   return [...map.values()];
 }
 export const uid = () => randomBytes(16).toString("hex");
