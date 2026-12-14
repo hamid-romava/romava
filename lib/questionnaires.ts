@@ -71,10 +71,23 @@ export async function saveForm(clientId: string, group: string, questions: Quest
   }
 }
 
+export const gameQuestions = [
+  "اگه دور از جونم یه حیوون بودم، چی بودم و چرا؟",
+  "اگه یه عنصر از طبیعت بودم، چی بودم و چرا؟",
+  "اگه نوشیدنی یا غذا بودم، چی بودم و چرا؟",
+  "اگه آهنگ بودم، کدوم آهنگ بودم و چرا؟",
+].map(label => ({ label, options: [] }));
+
 export async function publicForm(token: string) {
   if (!/^[0-9a-f]{48}$/.test(token)) return null;
   const form = await (await collections()).forms.findOne({_id:token});
-  if (!form || await (await dashboardSetup()).findOne({_id:form.clientId,clientDeleted:true}, {projection:{_id:1}})) return null;
+  if (!form) {
+    const owner = await (await dashboardSetup()).findOne(
+      { analogyToken: token, clientDeleted: { $ne: true } }, { projection: { _id: 1 } },
+    );
+    return owner ? { _id: token, clientId: owner._id, group: "بازی تشبیه", revision: 1, questions: gameQuestions as Question[] } : null;
+  }
+  if (await (await dashboardSetup()).findOne({_id:form.clientId,clientDeleted:true}, {projection:{_id:1}})) return null;
   return form;
 }
 

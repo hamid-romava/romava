@@ -37,7 +37,7 @@ function login(request: Request, error = "") {
 }
 const analyticsTestCookie = "romava_ga_test";
 
-async function teamNavigation(request: Request, active: "meetings" | "requests" | "analytics" | "qc" | "shoots" | "pricing" | "feedback" | "culture-addendum" | "project-shares" | "collaboration" | "client-accounts" | "team-members" | "onboarding-options") {
+async function teamNavigation(request: Request, active: "meetings" | "requests" | "analytics" | "qc" | "shoots" | "pricing" | "feedback" | "culture-addendum" | "project-shares" | "collaboration" | "client-accounts" | "discovery" | "team-members" | "onboarding-options") {
   return `<header>
     <div class="team-brand"${(await teamRole(request)) !== "manager" ? ' data-team-role="creator"' : ""}>
       <button type="button" class="team-menu-toggle" popovertarget="team-menu" aria-label="منوی پنل تیم">
@@ -302,6 +302,11 @@ export async function GET(request: Request) {
       <button name="action" value="team-onboarding-replay">مرور دوبارهٔ آنبوردینگ</button>
       <button name="action" value="team-onboarding-reset">ریست برای ورود بعدی</button></form></main>`), { headers });
   }
+  if (view === "discovery" && role === "manager") {
+    const { discoveryAdmin } = await import("../../lib/discovery");
+    const content = await discoveryAdmin(url.searchParams, hash(readCookie(request,"romava_team_session")+":discovery"));
+    return new Response(page(await teamNavigation(request, "discovery") + content, "discovery"), { headers });
+  }
   if (view === "questionnaires" && role === "manager") {
     const { listClientAccounts } = await import("../../lib/client-accounts");
     const { listForms, responsePage, abdiTemplate, parseQuestions } = await import("../../lib/questionnaires");
@@ -349,7 +354,7 @@ export async function GET(request: Request) {
         <td>${client.access === "demo" ? "دمو" : "فول"}</td><td>${client.lastVisit ? visitFormat.format(client.lastVisit) : "—"}</td>
         <td>${client.onboardingDone ? "تکمیل شده" : "تکمیل نشده"}</td>
         <td><bdi>${escape(client.profile?.nationalId ?? "—")}</bdi></td><td>${escape(client.profile?.address ?? "—")}</td><td><bdi>${escape(client.profile?.email ?? "—")}</bdi></td><td><bdi>${escape(client.profile?.birthday ?? "—")}</bdi></td>
-        <td><details class="account-actions"><summary aria-label="عملیات حساب ${escape(client.name)}">⋯</summary><div class="account-actions-list"><a href="/blackhorse?view=questionnaires&amp;client=${encodeURIComponent(client.id)}">پرسشنامه‌ها و پاسخ‌ها</a><form method="post" action="/blackhorse/activation"><input type="hidden" name="csrf" value="${hash(readCookie(request, "romava_team_session") + ":dashboard-activation")}"><button name="account" value="${escape(client.id)}">ساخت لینک فعال‌سازی</button></form><details><summary>تغییر سطح دسترسی</summary><form method="post" action="/blackhorse">${fields(client.id)}
+        <td><details class="account-actions"><summary aria-label="عملیات حساب ${escape(client.name)}">⋯</summary><div class="account-actions-list"><a href="/blackhorse?view=questionnaires&amp;client=${encodeURIComponent(client.id)}">پرسشنامه‌ها و پاسخ‌ها</a><a href="/blackhorse?view=discovery&amp;client=${encodeURIComponent(client.id)}">بوم‌های کشف</a><form method="post" action="/blackhorse/activation"><input type="hidden" name="csrf" value="${hash(readCookie(request, "romava_team_session") + ":dashboard-activation")}"><button name="account" value="${escape(client.id)}">ساخت لینک فعال‌سازی</button></form><details><summary>تغییر سطح دسترسی</summary><form method="post" action="/blackhorse">${fields(client.id)}
           ${accessField(client.access)}<button name="action" value="client-account-access">ذخیرهٔ دسترسی</button></form></details><details><summary>تغییر رمز</summary><form method="post" action="/blackhorse">${fields(client.id)}
           <label>رمز موقت جدید<input name="temporary-password" type="password" autocomplete="new-password" minlength="8" maxlength="256" required></label>
           <button name="action" value="client-account-password">ذخیرهٔ رمز</button></form></details>
@@ -507,6 +512,21 @@ export async function POST(request: Request) {
   if (account && action && action !== "logout") {
     const setup = await requireOnboarding("team", account.id);
     if (setup) return setup;
+  }
+  if (action === "discovery-save" || action === "discovery-copy") {
+    if (roleForSetup !== "manager" || form.get("csrf") !== hash(readCookie(request,"romava_team_session")+":discovery")) return new Response("Forbidden",{status:403,headers});
+    const { saveCanvas, boardForArea, copyDiscovery } = await import("../../lib/discovery");
+    if (action === "discovery-copy") {
+      const client=String(form.get("client"));
+      const version=await copyDiscovery(client,form);
+      if (!version) return new Response("اسم نسخه تکراریه یا اطلاعات تغییر کرده. صفحه رو تازه کن.",{status:409,headers});
+      const query=new URLSearchParams({view:"discovery",client,version,board:new URL(request.url).searchParams.get("board") || "vision"});
+      return new Response(null,{status:303,headers:{...headers,Location:"/blackhorse?"+query}});
+    }
+    const status = await saveCanvas(form);
+    if (status !== 200) return new Response(status === 409 ? "جواب‌ها تغییر کردن. صفحه رو تازه کن و دوباره ویرایش کن." : "جواب‌ها رو بررسی کن.", { status, headers });
+    const query = new URLSearchParams({ view:"discovery", client:String(form.get("client")), version:String(form.get("version") ?? "original"), board:boardForArea(String(form.get("area"))) });
+    return new Response(null,{status:303,headers:{...headers,Location:"/blackhorse?"+query+"#tile-"+form.get("area")}});
   }
   if (action === "survey-save") {
     if (roleForSetup !== "manager" || form.get("csrf") !== hash(readCookie(request,"romava_team_session")+":survey")) return new Response("Forbidden",{status:403,headers});
