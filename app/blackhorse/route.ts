@@ -1,3 +1,4 @@
+import { recordingRules } from "../../lib/recording-rules";
 import { cultureAddendumCards } from "../../lib/team-culture-content";
 import { dashboardSetup, teamMemberRoles } from "../../lib/dashboard-password";
 import { teamCollaboration, teamCollaborationRole } from "../../lib/team-collaboration";
@@ -7,7 +8,7 @@ import { dashboardOnboarding, requireOnboarding } from "../../lib/onboarding";
 import { feedbackKinds, isFeedbackKind } from "../../lib/feedback-types";
 import { calculatorSettingsFromForm, getPricing, getStudioPricing, pricingFromForm, savePricing } from "../../lib/pricing-store";
 import { pricedPlans } from "../../lib/pricing-plans";
-import { dashboardBackIcon, dashboardLogo, teamNavigationLayout } from "../../lib/dashboard-navigation";
+import { dashboardLogo, teamNavigationLayout } from "../../lib/dashboard-navigation";
 import type { MongoClient } from "mongodb";
 import { bookingLines } from "@/lib/meeting-booking";
 import { hash, htmlHeaders } from "@/lib/report-auth";
@@ -18,7 +19,7 @@ export const dynamic = "force-dynamic";
 const escape = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]!));
 const headers = { ...htmlHeaders, "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'" };
 const labels: Record<string, string> = { liked: "چی به دلش نشست؟", improve: "کجا جای بهترشدن داره؟", results: "خبرهای پشت پیج", "next-month": "رویدادها و اتفاق‌های پیش رو", ideas: "ایده‌های پیشنهادی" };
-function page(body: string, view = "", backToShoots = false) { return teamNavigationLayout( `<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>پنل تیم روماوا</title><style>@font-face{font-family:Yekan;src:url('/fonts/YekanBakh-Regular.ttf')}*{box-sizing:border-box}body{font:14px/2 Yekan,sans-serif;background:#f7f8fa;color:#26324a;margin:0}.page{max-width:900px;margin:auto;padding:28px 20px}header{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid #e1e6f0;padding-bottom:20px}header img{width:100px}h1{font-size:26px;margin:30px 0 8px}p{color:#788397}button,input{font:inherit}button{cursor:pointer;background:#2855f5;color:white;border:0;border-radius:10px;padding:10px 20px}input{display:block;width:100%;border:1px solid #dce2ef;padding:12px;border-radius:10px;margin:8px 0 18px}.login{max-width:390px;margin:60px auto}.card{background:white;border:1px solid #e1e6ef;border-radius:16px;margin:16px 0;padding:20px}summary{cursor:pointer;font-weight:bold}small{color:#8792a5}.answer{padding:15px 0;border-bottom:1px solid #edf0f6}.answer:last-child{border:0}.answer h3{font-size:13px;margin:0}.answer p{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 0;color:#58677e}.notice{background:#fff3d6;border-radius:12px;padding:15px}.logout{background:white;color:#68738c;border:1px solid #dce2ef}label{display:block}.team-nav,.paging{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0}.team-nav a,.paging a{padding:6px 14px;border:1px solid #dce2ef;border-radius:10px;color:#26324a;text-decoration:none;background:white}.team-nav a[aria-current]{background:#2855f5;color:white;border-color:#2855f5}.contact-meta{margin:10px 0 0}.contact-meta div{display:flex;gap:10px;flex-wrap:wrap}.contact-meta dt{color:#58677e}.contact-meta dd{margin:0;overflow-wrap:anywhere}.analytics-list{list-style:none;padding:0;margin:0}.analytics-list li{display:flex;justify-content:space-between;gap:16px;padding:10px 0}.analytics-list li+li{border-top:1px solid #e5e8f0}select{font:inherit;display:block;width:100%;background:white;color:inherit;border:1px solid #dce2ef;border-radius:10px;padding:12px;margin:8px 0 18px}.shoot-items{margin:12px 0 18px}.shoot-items label{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #edf0f6;cursor:pointer}.shoot-items input{width:20px;height:20px;flex:none;margin:0;accent-color:#2855f5}
+function page(body: string, view = "", backLink?: readonly [string,string]) { return teamNavigationLayout( `<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>پنل تیم روماوا</title><style>@font-face{font-family:Yekan;src:url('/fonts/YekanBakh-Regular.ttf')}*{box-sizing:border-box}body{font:14px/2 Yekan,sans-serif;background:#f7f8fa;color:#26324a;margin:0}.page{max-width:900px;margin:auto;padding:28px 20px}header{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid #e1e6f0;padding-bottom:20px}header img{width:100px}h1{font-size:26px;margin:30px 0 8px}p{color:#788397}button,input{font:inherit}button{cursor:pointer;background:#2855f5;color:white;border:0;border-radius:10px;padding:10px 20px}input{display:block;width:100%;border:1px solid #dce2ef;padding:12px;border-radius:10px;margin:8px 0 18px}.login{max-width:390px;margin:60px auto}.card{background:white;border:1px solid #e1e6ef;border-radius:16px;margin:16px 0;padding:20px}summary{cursor:pointer;font-weight:bold}small{color:#8792a5}.answer{padding:15px 0;border-bottom:1px solid #edf0f6}.answer:last-child{border:0}.answer h3{font-size:13px;margin:0}.answer p{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 0;color:#58677e}.notice{background:#fff3d6;border-radius:12px;padding:15px}.logout{background:white;color:#68738c;border:1px solid #dce2ef}label{display:block}.team-nav,.paging{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0}.team-nav a,.paging a{padding:6px 14px;border:1px solid #dce2ef;border-radius:10px;color:#26324a;text-decoration:none;background:white}.team-nav a[aria-current]{background:#2855f5;color:white;border-color:#2855f5}.contact-meta{margin:10px 0 0}.contact-meta div{display:flex;gap:10px;flex-wrap:wrap}.contact-meta dt{color:#58677e}.contact-meta dd{margin:0;overflow-wrap:anywhere}.analytics-list{list-style:none;padding:0;margin:0}.analytics-list li{display:flex;justify-content:space-between;gap:16px;padding:10px 0}.analytics-list li+li{border-top:1px solid #e5e8f0}select{font:inherit;display:block;width:100%;background:white;color:inherit;border:1px solid #dce2ef;border-radius:10px;padding:12px;margin:8px 0 18px}.shoot-items{margin:12px 0 18px}.shoot-items label{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #edf0f6;cursor:pointer}.shoot-items input{width:20px;height:20px;flex:none;margin:0;accent-color:#2855f5}
 .team-brand{display:flex;align-items:center;gap:14px}
 .team-menu-toggle,.team-menu-heading button{display:grid;place-content:center;width:44px;height:44px;padding:0;background:#fff;color:#26324a;border:1px solid #dce2ef;border-radius:10px}
 .team-menu-toggle{gap:4px}
@@ -30,14 +31,14 @@ function page(body: string, view = "", backToShoots = false) { return teamNaviga
 .shoot-stages{margin:12px 0}.shoot-stages a{display:inline-flex;gap:6px;align-items:center}.stage-locked{display:inline-flex;align-items:center;padding:10px 14px;border:1px solid #e1e6ef;border-radius:10px;background:#f1f3f7;color:#68738c}.shoot-stages .stage-add{border-style:dashed}
 .shoot-stages .stage-complete:not([aria-current]){color:#176344;border-color:#a8d9c6;background:#edf9f3}.stage-mark{font-weight:bold}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.card textarea{display:block;width:100%;font:inherit;color:inherit;border:1px solid #dce2ef;border-radius:10px;padding:12px;margin:8px 0 18px;resize:vertical}</style></head><body class="team-panel"><div class="page">${body}</div></body></html>`, view, backToShoots); }
+.card textarea{display:block;width:100%;font:inherit;color:inherit;border:1px solid #dce2ef;border-radius:10px;padding:12px;margin:8px 0 18px;resize:vertical}</style></head><body class="team-panel"><div class="page">${body}</div></body></html>`, view, backLink); }
 function login(request: Request, error = "") {
   const nonce = loginNonce();
   return new Response(page(`<header><img src="${dashboardLogo}" alt="روماوا"><span>ورود تیم</span></header><form class="login" method="post"><h1>ورود به داشبورد تیم</h1>${error ? `<p role="alert">${escape(error)}</p>` : ""}<input type="hidden" name="csrf" value="${nonce}"><label>نام کاربری<input name="username" autocomplete="username" required></label><label>رمز عبور<input name="password" type="password" autocomplete="current-password" required></label><button>ورود به پنل تیم</button></form><p><a href="/access?for=team">ورود با گوشی</a></p>`), { headers: { ...headers, "Set-Cookie": `romava_team_csrf=${nonce}; Path=/blackhorse; HttpOnly; SameSite=Strict; Max-Age=600${new URL(request.url).protocol === "https:" ? "; Secure" : ""}` } });
 }
 const analyticsTestCookie = "romava_ga_test";
 
-async function teamNavigation(request: Request, active: "meetings" | "requests" | "analytics" | "qc" | "shoots" | "pricing" | "feedback" | "culture-addendum" | "project-shares" | "collaboration" | "client-accounts" | "discovery" | "team-members" | "onboarding-options") {
+async function teamNavigation(request: Request, active: "meetings" | "requests" | "analytics" | "qc" | "shoots" | "pricing" | "feedback" | "culture-addendum" | "recording-rules" | "project-shares" | "collaboration" | "client-accounts" | "discovery" | "team-members" | "onboarding-options") {
   return `<header>
     <div class="team-brand"${(await teamRole(request)) !== "manager" ? ' data-team-role="creator"' : ""}>
       <button type="button" class="team-menu-toggle" popovertarget="team-menu" aria-label="منوی پنل تیم">
@@ -305,7 +306,7 @@ export async function GET(request: Request) {
   if (view === "discovery" && role === "manager") {
     const { discoveryAdmin } = await import("../../lib/discovery");
     const content = await discoveryAdmin(url.searchParams, hash(readCookie(request,"romava_team_session")+":discovery"));
-    return new Response(page(await teamNavigation(request, "discovery") + content, "discovery"), { headers });
+    return new Response(page(await teamNavigation(request, "discovery") + content, "discovery", url.searchParams.has("client") ? ["/blackhorse?view=discovery","همهٔ کلاینت‌ها"] : undefined), { headers });
   }
   if (view === "questionnaires" && role === "manager") {
     const { listClientAccounts } = await import("../../lib/client-accounts");
@@ -328,7 +329,7 @@ export async function GET(request: Request) {
       const navigation = await teamNavigation(request,"client-accounts");
       const csrf = hash(readCookie(request,"romava_team_session")+":survey");
       return new Response(page(`${navigation}<h1>پرسشنامه‌های ${escape(client.name)}</h1>
-        <a href="/blackhorse?view=client-accounts">حساب‌های کلاینت‌ها</a>
+
         <section class="card"><h2>${selected ? "ویرایش پرسشنامه" : "ساخت پرسشنامه"}</h2>
         ${url.searchParams.has("saved") ? '<p role="status">پرسشنامه ذخیره شد.</p>' : ""}
         <form method="post" action="/blackhorse"><input type="hidden" name="csrf" value="${csrf}"><input type="hidden" name="client" value="${escape(client.id)}"><input type="hidden" name="token" value="${selected?._id ?? ""}"><input type="hidden" name="revision" value="${selected?.revision ?? 0}">
@@ -336,7 +337,7 @@ export async function GET(request: Request) {
         ${questionBuilder(questions)}
         <button name="action" value="survey-save">ذخیرهٔ پرسشنامه</button></form></section>
         ${selected ? `<section class="card"><h2>لینک فرم مشتری</h2><p dir="ltr" style="overflow-wrap:anywhere"><a href="${escape(share)}">${escape(share)}</a></p><div role="img" aria-label="کد QR همین پرسشنامه">${qr}</div><p><a download="romava-survey-${escape(selected._id)}.png" href="${qrPng}">دانلود QR به‌صورت PNG</a></p><a download="romava-survey-qr.svg" href="data:image/svg+xml;charset=utf-8,${encodeURIComponent(qr)}">ذخیرهٔ QR برای چاپ</a></section>
-        <section class="card"><h2>پاسخ‌های ${escape(selected.group)}</h2>${answerTable(entries.slice(0,20),selected.questions)}${entries.length>20?`<a href="${base}&amp;form=${selected._id}&amp;before=${entries[19]._id}">پاسخ‌های قدیمی‌تر</a>`:""}</section>` : ""}`, "client-accounts"),{headers});
+        <section class="card"><h2>پاسخ‌های ${escape(selected.group)}</h2>${answerTable(entries.slice(0,20),selected.questions)}${entries.length>20?`<a href="${base}&amp;form=${selected._id}&amp;before=${entries[19]._id}">پاسخ‌های قدیمی‌تر</a>`:""}</section>` : ""}`, "client-accounts", ["/blackhorse?view=client-accounts","برگشت به حساب‌های کلاینت‌ها"]),{headers});
     } catch { return new Response("دریافت پرسشنامه‌ها فعلاً ممکن نیست.",{status:503,headers}); }
   }
   if (view === "client-accounts" && role === "manager") {
@@ -361,7 +362,7 @@ export async function GET(request: Request) {
         <details><summary>حذف حساب</summary><form method="post" action="/blackhorse">${fields(client.id)}
           <label><input type="checkbox" name="confirm-delete" value="1" required>قطع دسترسی ${escape(client.name)} رو تأیید می‌کنم.</label>
           <button name="action" value="client-account-delete">حذف حساب</button></form></details></div></details></td></tr>`).join("");
-      return new Response(page(`${navigation}<main class="card"><a href="/blackhorse" aria-label="برگشت به داشبورد" style="float:left">${dashboardBackIcon}</a>
+      return new Response(page(`${navigation}<main class="card">
         <h1>حساب‌های کلاینت‌ها</h1>
         ${url.searchParams.has("access-saved") ? '<p role="status">سطح دسترسی ذخیره شد.</p>' : url.searchParams.has("saved") ? '<p role="status">حساب ساخته شد. از منوی عملیات همون حساب، لینک فعال‌سازی بساز.</p>' : url.searchParams.has("invalid") ? '<p role="alert">اسم و فامیل کامل وارد کن. اسم باید تکراری نباشه.</p>' : ""}
         ${url.searchParams.has("deleted") ? '<p role="status">حساب حذف شد و دسترسی کلاینت قطع شد.</p>' : url.searchParams.has("password-reset") ? '<p role="status">رمز موقت ذخیره شد. کلاینت در ورود بعدی باید رمز دلخواهش رو بذاره.</p>' : url.searchParams.has("not-found") ? '<p role="alert">حساب پیدا نشد.</p>' : url.searchParams.has("invalid-password") ? '<p role="alert">رمز موقت باید حداقل ۸ نویسه داشته باشه.</p>' : ""}
@@ -376,7 +377,7 @@ export async function GET(request: Request) {
           ${accessField()}
 
           <button name="action" value="client-account-create">ساخت حساب</button>
-        </form></main>`, "client-accounts"), { headers });
+        </form></main>`, "client-accounts", ["/blackhorse","برگشت به داشبورد"]), { headers });
     } catch {
       return new Response(page('<main class="card"><p role="alert">فهرست حساب‌های کلاینت‌ها فعلاً در دسترس نیست.</p></main>'), { status: 503, headers });
     }
@@ -451,7 +452,7 @@ export async function GET(request: Request) {
     const roleSlug = url.searchParams.get("role");
     if (roleSlug !== null) {
       const detail = teamCollaborationRole(roleSlug);
-      return new Response(page(navigation + (detail ?? '<p>این نقش پیدا نشد.</p><a href="/blackhorse?view=collaboration#collaboration-share">برگشت به نقش‌ها</a>'), view), { headers, status: detail ? 200 : 404 });
+      return new Response(page(navigation + (detail ?? '<p>این نقش پیدا نشد.</p>'), view, ["/blackhorse?view=collaboration#collaboration-share","برگشت به نقش‌ها"]), { headers, status: detail ? 200 : 404 });
     }
     try {
       const { pricing, calculator } = await getStudioPricing();
@@ -469,6 +470,10 @@ export async function GET(request: Request) {
       return new Response(page(navigation + '<p class="notice" role="alert">قیمت طرح‌ها فعلاً در دسترس نیست. دوباره تلاش کن.</p>', view), { status: 503, headers });
     }
   }
+  if (view === "recording-rules") {
+    const navigation = await teamNavigation(request, view);
+    return new Response(page(navigation + `<main class="card"><h1>قوانین ضبط</h1>${recordingRules}</main>`, view), { headers });
+  }
   if (view === "culture-addendum") return cultureAddendum(request);
   if (url.searchParams.get("view") === "shoots") {
     const navigation = await teamNavigation(request, "shoots");
@@ -479,7 +484,7 @@ export async function GET(request: Request) {
       const heading = body.match(/<h1>([\s\S]*?)<\/h1>/);
       const header = heading ? navigation.replace("</header>", () => `<h1>${heading[1]}</h1></header>`) : navigation;
       const content = heading ? body.replace(heading[0], "") : body;
-      return new Response(page(header + content, "shoots", url.searchParams.has("shoot") || url.searchParams.has("new")), { headers });
+      return new Response(page(header + content, "shoots", url.searchParams.has("shoot") || url.searchParams.has("new") ? ["/blackhorse?view=shoots","برگشت به آفیش‌ها"] : undefined), { headers });
     } catch {
       return new Response(page(navigation + '<p class="notice" role="alert">دسترسی به چک‌لیست آفیش فعلاً ممکن نیست. دوباره تلاش کن.</p>'), { status: 503, headers });
     }
@@ -550,7 +555,7 @@ export async function POST(request: Request) {
       const { changeShootChecklist } = await import("@/lib/shoot-checklists");
       const location = await changeShootChecklist(action, form);
       if (location) return new Response(null, { status: 303, headers: { ...headers, Location: location } });
-      return new Response(page(await teamNavigation(request, "shoots") + '<p role="alert">اطلاعات فرم رو چک کن.</p><a href="/blackhorse?view=shoots">برگشت به آفیش‌ها</a>'), { status: 400, headers });
+      return new Response(page(await teamNavigation(request, "shoots") + '<p role="alert">اطلاعات فرم رو چک کن.</p>', "shoots", ["/blackhorse?view=shoots","برگشت به آفیش‌ها"]), { status: 400, headers });
     } catch {
       return new Response(page(await teamNavigation(request, "shoots") + '<p role="alert">ذخیره انجام نشد. به فرم برگرد و دوباره تلاش کن.</p>'), { status: 503, headers });
     }

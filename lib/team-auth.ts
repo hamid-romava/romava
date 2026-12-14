@@ -132,6 +132,7 @@ export const memberDashboardSections = {
   qc: "QC سایت",
   collaboration: "مدل همکاری و درآمد",
   brandbook: "برندبوک",
+  "recording-rules": "قوانین ضبط",
   "culture-addendum": "متمم فرهنگ‌نامه",
   password: "تغییر رمز",
   shoots: "چک‌لیست آفیش",

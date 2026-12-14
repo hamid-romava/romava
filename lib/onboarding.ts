@@ -1,3 +1,4 @@
+import { recordingRules } from "./recording-rules";
 import { applyDashboardBrand } from "./dashboard-brand";
 import { clientTabSpotlight, dashboardBackIcon } from "./dashboard-navigation";
 import { teamCollaboration } from "./team-collaboration";
@@ -22,6 +23,7 @@ const steps: Record<Audience, readonly SetupStep[]> = {
     { title: "متمم فرهنگ‌نامه", text: "حالا متمم فرهنگ‌نامهٔ تیم رو بخون.", details: cultureIntroduction, check: "متمم فرهنگ‌نامه رو خوندم." },
     { title: "برندبوک روماوا", text: "برندبوک رو باز کن و با هویت بصری و لحن روماوا آشنا شو.", brandbook: true, check: "برندبوک رو خوندم." },
     { title: "مدل همکاری و درآمد", text: "نقش‌ها رو ببین، سهمت رو حساب کن و بعد شرایط همکاری رو مرور کن.", collaboration: true, check: "مدل همکاری و درآمد رو دیدم." },
+    { title: "قوانین ضبط", text: "قبل از اولین آفیش، این چهار تا قانون رو بخون.", details: recordingRules, check: "قوانین ضبط رو خوندم." },
   ],
 };
 
@@ -92,7 +94,8 @@ function screen(step: SetupStep, index: number, total: number, action: string, c
   const spotlight = step.spotlight && /^\/r\/[a-f0-9]{48}\?view=monthly$/.test(destination)
     ? clientTabSpotlight(destination.split("?")[0], step.spotlight)
     : undefined;
-  const guideSheet = audience === "client" && Boolean(step.details);
+  const guideSheet = Boolean(step.details);
+  const teamReader = audience === "team" && (guideSheet || step.culture || step.brandbook);
   const showInstall = !backTo && (!spotlight || audience === "client");
   const appLinks = showInstall ? `<link rel="manifest" href="/romava-${audience}.webmanifest"><link rel="apple-touch-icon" href="/brand/dashboard-app-180.png"><script src="/dashboard-install.js?v=3" defer></script>` : "";
   const fa = new Intl.NumberFormat("fa-IR");
@@ -131,6 +134,7 @@ function screen(step: SetupStep, index: number, total: number, action: string, c
   .setup-culture.setup-guide-sheet[open]{grid-template-rows:auto minmax(0,1fr)}
   .setup-guide-content{overflow:auto;padding:0 16px 24px;overscroll-behavior:contain}
   #setup-form[hidden]{display:none}
+  .setup-culture footer[hidden]{display:none}
   .setup-culture iframe{width:100%;height:100%;border:0}
   @media(prefers-reduced-motion:no-preference){.setup-culture[open]{animation:culture-up .25s ease-out}@keyframes culture-up{from{transform:translateY(100%)}}}
   :focus-visible{outline:2px solid #2855f5;outline-offset:3px}
@@ -150,25 +154,26 @@ function screen(step: SetupStep, index: number, total: number, action: string, c
   ` : ""}
   </style></head><body${spotlight ? ' class="setup-spotlight"' : ""}><main${step.collaboration ? ' class="setup-collaboration"' : ""}>${spotlight ? '<section class="setup-spotlight-card" aria-labelledby="spotlight-title">' : ""}<header>${backTo ? `<a class="setup-back" href="${backTo}" aria-label="بازگشت به داشبورد">${dashboardBackIcon}</a>` : ""}${spotlight ? "" : '<img src="/brand/romava-logo-focus.svg" alt="روماوا">'}${backTo ? "" : `<small>${fa.format(index+1)} از ${fa.format(total)}</small>`}<h1${spotlight ? ' id="spotlight-title"' : ""}>${step.title}</h1><p>${step.text}</p></header>
   ${guideSheet ? `<button type="button" id="open-culture" aria-haspopup="dialog">${step.title} رو بخون</button>
-    <dialog class="setup-culture setup-guide-sheet" id="setup-culture" aria-labelledby="setup-culture-title">
+    <dialog class="setup-culture${teamReader ? "" : " setup-guide-sheet"}" id="setup-culture" aria-labelledby="setup-culture-title">
       <header><strong id="setup-culture-title">${step.title}</strong><button type="button" aria-label="بستن" data-culture-close>×</button></header>
-      <div class="setup-guide-content">${step.details}<footer><button type="button" data-culture-continue>خوندم</button></footer></div>
+      <div class="setup-guide-content">${step.details}${teamReader ? "" : '<footer><button type="button" data-culture-continue>خوندم</button></footer>'}</div>
+      ${teamReader ? '<footer hidden><button type="button" data-culture-continue disabled>خوندم، ادامه</button></footer>' : ""}
     </dialog>` : step.details ? `<details><summary>${step.title} رو بخون</summary>${step.details}</details>` : ""}
   ${step.culture || step.brandbook ? `<button type="button" id="open-culture" aria-haspopup="dialog">باز کردن ${step.brandbook ? "برندبوک" : "فرهنگ‌نامه"}</button>
     <dialog class="setup-culture" id="setup-culture" data-reader-url="${step.brandbook ? "/blackhorse?view=brandbook" : "/culture"}" aria-labelledby="setup-culture-title">
       <header><strong id="setup-culture-title">${step.title}</strong><button type="button" aria-label="بستن" data-culture-close>×</button></header>
       <iframe title="${step.title}"></iframe>
-      <footer><button type="button" data-culture-continue${step.culture ? " disabled" : ""}>خوندم، ادامه</button></footer>
+      <footer hidden><button type="button" data-culture-continue disabled>خوندم، ادامه</button></footer>
     </dialog>` : ""}
   ${collaboration}
   ${installFirst ? `<div id="dashboard-install" data-audience="${audience}" data-first-step>
     <button type="button">نصب اپ روماوا</button>
     <p>از منوی مرورگر، گزینهٔ نصب برنامه یا افزودن به صفحهٔ اصلی رو انتخاب کن.</p>
   </div>` : ""}
-  <form id="setup-form"${guideSheet || installFirst ? " hidden" : ""}${passwordForm || step.inputs ? ' class="password-form"' : ""} method="post" action="${action.replaceAll("&","&amp;")}"><input type="hidden" name="csrf" value="${csrf}"><input type="hidden" name="step" value="${index}">${error ? `<p role="alert" class="setup-error">${error}</p>` : ""}${replay || installFirst || step.collaboration ? "" : fields}<button${!passwordForm && !step.inputs && !replay && !installFirst ? " disabled" : ""}>${replay ? "شروع مرور" : backTo ? "ذخیرهٔ رمز جدید" : index+1 === total ? "ورود به داشبورد" : "ادامه"}</button></form>
+  <form id="setup-form"${guideSheet || teamReader || installFirst ? " hidden" : ""}${passwordForm || step.inputs ? ' class="password-form"' : ""} method="post" action="${action.replaceAll("&","&amp;")}"><input type="hidden" name="csrf" value="${csrf}"><input type="hidden" name="step" value="${index}">${error ? `<p role="alert" class="setup-error">${error}</p>` : ""}${replay || installFirst || step.collaboration ? "" : fields}<button${!passwordForm && !step.inputs && !replay && !installFirst ? " disabled" : ""}>${replay ? "شروع مرور" : backTo ? "ذخیرهٔ رمز جدید" : index+1 === total ? "ورود به داشبورد" : "ادامه"}</button></form>
   ${showInstall && !installFirst ? `<details id="dashboard-install" data-audience="${audience}" hidden><summary>نصب اپ روماوا</summary><button type="button" hidden>نصب اپ</button><p>از منوی مرورگر، گزینهٔ نصب برنامه یا افزودن به صفحهٔ اصلی رو انتخاب کن.</p></details>` : ""}
   ${spotlight ? "</section>" : ""}
-  </main>${spotlight?.navigation ?? ""}<script src="/dashboard-onboarding.js" defer></script></body></html>`), { status: error ? 400 : 200, headers: htmlHeaders });
+  </main>${spotlight?.navigation ?? ""}<script src="/dashboard-onboarding.js?v=rules1" defer></script></body></html>`), { status: error ? 400 : 200, headers: htmlHeaders });
 }
 
 export async function dashboardOnboarding(

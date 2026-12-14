@@ -314,6 +314,6 @@ export async function discoveryAdmin(params: URLSearchParams, csrf: string) {
     : `<p class="card">پرسشنامه هنوز کامل نشده.</p>${game}`;
   return `<main class="strategy"><h1>بوم‌های کشف</h1>
     <style>.strategy .card{min-width:0;margin:12px 0;overflow-wrap:anywhere}.strategy details{padding:10px 0;border-top:1px solid #dedbd4}.strategy summary{cursor:pointer}.strategy p{white-space:pre-wrap}.strategy .answers{overflow:auto;max-height:36dvh}.game-answers table{min-width:650px}.game-answers td{white-space:pre-wrap}.game-answers{margin-bottom:16px}</style>
-    <a href="${base}">همهٔ کلاینت‌ها</a><h2>${escapeText(selected.name)}</h2>${canvas}
+    <h2>${escapeText(selected.name)}</h2>${canvas}
     ${params.has("before") && data?.completedAt ? '<script src="/discovery-game.js" defer></script>' : ""}</main>`;
 }

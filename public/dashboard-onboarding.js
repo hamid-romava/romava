@@ -18,6 +18,18 @@
       form.requestSubmit();
     });
     const frame = culture.querySelector("iframe");
+    const article = culture.querySelector(".setup-guide-content");
+    const revealAtEnd = area => {
+      if (!culture.open || !area?.clientHeight || area.scrollHeight - area.clientHeight - area.scrollTop > 2) return;
+      checkbox.disabled = false;
+      continueReading.disabled = false;
+      continueReading.closest("footer").hidden = false;
+    };
+    if (article && continueReading.disabled) {
+      const check = () => revealAtEnd(article);
+      article.addEventListener("scroll", check, { passive: true });
+      new ResizeObserver(check).observe(article);
+    }
     trigger.addEventListener("click", () => {
       culture.showModal();
       if (frame && !frame.hasAttribute("src")) frame.src = culture.dataset.readerUrl;
@@ -26,13 +38,9 @@
     frame?.addEventListener("load", () => {
       const doc = frame.contentDocument;
       if (!doc) return;
-      const checkEnd = () => {
-        const area = doc.scrollingElement;
-        if (culture.open && area && area.scrollHeight - area.clientHeight - area.scrollTop <= 2) {
-          checkbox.disabled = false;
-          continueReading.disabled = false;
-        }
-      };
+      if (doc.URL === "about:blank") return;
+      const checkEnd = () => revealAtEnd(doc.scrollingElement);
+      new ResizeObserver(checkEnd).observe(doc.documentElement);
       doc.addEventListener("scroll", checkEnd, { passive: true });
       doc.addEventListener("keydown", event => {
         if (event.key === "Escape" && culture.open) culture.close();

@@ -1,3 +1,4 @@
+import { recordingRules, rulesReminder } from "./recording-rules";
 import { listClientAccounts } from "./client-accounts";
 import type { MongoClient } from "mongodb";
 
@@ -11,7 +12,9 @@ const recordingGeneralItems = [
   ["water", "قرار دادن آب ولرم کنار مجری"],
   ["doctor-honesty-letter", "گرفتن صداقت‌نامه"],
 ] as const;
+const rulesItem = ["recording-rules", "رعایت قوانین ضبط"] as const;
 const arrivalItems = [
+  rulesItem,
   ["noise", "بررسی صداهای مزاحم"],
   ["presenter-appearance", "گریم اولیه مجری"],
   ["one-companion", "همراه صرفاً یک نفر"],
@@ -102,6 +105,7 @@ const optionalEquipment = new Set(
 const allChecked = (items: ReadonlyArray<readonly [string, string]>, checked: readonly string[]) =>
   items.every(([id]) => optionalEquipment.has(id) || checked.includes(id));
 const applicableArrivalItems = (shoot: Shoot) => [...arrivalItems, ...recordingGeneralItems.filter(([id]) => shoot.general.checked.includes(id))].filter(([id]) => {
+  if (id === "recording-rules") return shoot.general.checked.includes(id) || (!shoot.closedAt && !shoot.general.arrivalTime);
   if (id === "one-companion") return Boolean(shoot.equipmentRequired) || shoot.general.checked.includes(id) || (!shoot.closedAt && !shoot.general.arrivalTime);
   return (id !== "no-hard-feelings" && id !== "doctor-honesty-letter") || !shoot.closedAt || shoot.general.checked.includes(id);
 });
@@ -132,6 +136,7 @@ const recordingTypeItems = (shoot: Shoot, row: Recording) => {
 const recordingNeedsGeneral = (shoot: Shoot, row: Recording) =>
   Boolean(row.generalRequired || (!shoot.closedAt && !row.revision));
 const applicableRecordingItems = (shoot: Shoot, row: Recording) => [
+  ...(!shoot.closedAt && !row.revision || row.checked.includes(rulesItem[0]) ? [rulesItem] : []),
   ...(recordingNeedsGeneral(shoot, row) ? recordingGeneralItems : []),
   ...recordingTypeItems(shoot, row),
 ];
@@ -186,7 +191,7 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
   const shootId = url.searchParams.get("shoot");
   if (url.searchParams.has("new")) {
     const accounts = await listClientAccounts();
-    return `<p><a href="${path}">← برگشت به آفیش‌ها</a></p><h1>آفیش جدید</h1><section class="card">${form("shoot-create", `
+    return `<h1>آفیش جدید</h1><section class="card">${form("shoot-create", `
     ${hidden("shoot", newId)}
     <label>کلاینت<select name="client" required><option value="">انتخاب کن</option>
       ${accounts.map(({ id, name }) => `<option value="${escape(id)}">${escape(name)}</option>`).join("")}
@@ -199,7 +204,7 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
   }
   if (validId(shootId)) {
     const shoot = await collection.findOne({ _id: shootId });
-    if (!shoot) return `<h1>آفیش پیدا نشد</h1><a href="${path}">برگشت به آفیش‌ها</a>`;
+    if (!shoot) return `<h1>آفیش پیدا نشد</h1>`;
     const arrivalDone = arrivalComplete(shoot);
     const pendingRecording = firstBlockingRecording(shoot);
     const pendingIndex = pendingRecording ? shoot.recordings.indexOf(pendingRecording) : shoot.recordings.length;
@@ -222,7 +227,7 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
     const checked = new Set(checklist.checked);
     const status = url.searchParams.get("status");
     const renderItems = (group: ReadonlyArray<readonly [string, string]>) =>
-      group.map(([id, label]) => `<label><input type="checkbox" name="checked"${shoot.closedAt ? " disabled" : selected?.type === "before-after" || optionalEquipment.has(id) ? "" : " required"} value="${id}"${checked.has(id) ? " checked" : ""}> ${label}</label>`).join("");
+      group.map(([id, label]) => `<label><input type="checkbox" name="checked"${shoot.closedAt ? " disabled" : (selected?.type === "before-after" && id !== rulesItem[0]) || optionalEquipment.has(id) ? "" : " required"} value="${id}"${checked.has(id) ? " checked" : ""}> ${label}</label>`).join("");
     const renderEquipment = (groups: typeof incomingEquipment) => {
       const renderGroup = (group: typeof groups[number]) => {
         const visibleItems = group.items.filter(([id]) => !optionalEquipment.has(id) && items.some(([itemId]) => itemId === id));
@@ -238,12 +243,30 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
         (optional.length ? `<fieldset><legend>اختیاری‌ها</legend><div class="shoot-items">${renderItems(optional)}</div></fieldset>` : "");
     };
     const visibleSetupItems = setupItems.filter(([id]) => items.some(([itemId]) => itemId === id));
+    const rules = items.filter(([id]) => id === "recording-rules");
+    const rulesCard = rules.length ? `
+      <style>
+        .shoot-rules{margin:16px 0;padding:16px;border:1px solid #efae68;border-inline-start:5px solid #d8581b;border-radius:20px;background:linear-gradient(115deg,#fff7e6,#ffecd2);color:#542915;container-type:inline-size}
+        .shoot-rules>label{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700;cursor:pointer;margin:0;color:#782b0c}
+        .shoot-rules>label::after{content:"";margin-inline-start:auto;width:27px;height:25px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 26'%3E%3Cpath fill='%23bb400e' d='M11 3Q14-2 17 3L27 21Q29 25 24 25H4Q-1 25 1 21Z'/%3E%3Cpath stroke='white' stroke-width='3' stroke-linecap='round' d='M14 9v6m0 5v.1'/%3E%3C/svg%3E")}
+        .shoot-rules>label input{width:21px;height:21px;accent-color:#ad430f;margin:0}
+        .rule-sketches{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 4px;margin:16px 0;text-align:center;font-size:14px;line-height:1.55;font-weight:600;text-wrap:balance}
+        .rule-sketches svg{display:block;width:min(100%,72px);margin:0 auto 6px}
+        @container(max-width:370px){.rule-sketches{grid-template-columns:repeat(2,1fr)}.rule-sketches svg{width:54px}}
+        .shoot-rules summary{cursor:pointer;color:#863408;font-size:14px;padding-top:10px;border-top:1px solid #dfb489}
+        .shoot-rules .recording-rules{margin:0 auto}
+      </style>
+      <div class="shoot-rules">
+        ${renderItems(rules)}
+        ${rulesReminder}
+        <details><summary>مرور چهار قانون</summary>${recordingRules}</details>
+      </div>` : "";
     const checklistItems = equipmentStep ? renderEquipment(incomingEquipment)
       : departure ? `<div class="shoot-items">${renderItems(items.filter(([id]) => !id.startsWith("equipment-out-")))}</div>${renderEquipment(outgoingEquipment)}`
       : selected?.type === "before-after"
       ? `${visibleSetupItems.length ? `<fieldset><legend>ستاپ اولیه</legend><div class="shoot-items">${renderItems(visibleSetupItems)}</div></fieldset>` : ""}<fieldset><legend>قبل</legend><div class="shoot-items">${renderItems(items.filter(([id]) => id.startsWith("before-")))}</div></fieldset>
          <fieldset><legend>بعد</legend><div class="shoot-items">${renderItems(afterItems)}</div></fieldset>`
-      : `<div class="shoot-items">${renderItems(selected ? recordingTypeItems(shoot, selected) : items)}</div>`;
+      : `<div class="shoot-items">${renderItems(selected ? recordingTypeItems(shoot, selected) : items.filter(([id]) => id !== "recording-rules"))}</div>`;
     const recordingStartInput = selected
       ? `<label>ساعت شروع ضبط<input type="time" name="startTime" value="${escape(selected.startTime)}"${shoot.closedAt ? " disabled" : requiresRecordingStart(shoot, selected) && selected.type !== "before-after" ? " required" : ""}></label>`
       : "";
@@ -275,7 +298,7 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
     const checklistForm = form("shoot-save", `${hidden("shoot", shoot._id)}${hidden("recording", selected?.id ?? "")}${hidden("revision", checklist.revision)}
       ${sectionFields}${timeInput}
       ${showDraft && !selected?.name ? '<label>عنوان ضبط<input name="name" required maxlength="100"></label>' : ""}
-      ${recordingStartInput}${generalRecordingFields}${checklistItems}${lostTimeInput}${noteInput}
+      ${recordingStartInput}${rulesCard}${generalRecordingFields}${checklistItems}${lostTimeInput}${noteInput}
       ${shoot.closedAt ? "" : `<button>ذخیرهٔ چک‌لیست</button>
         ${showDraft && selected && !recordingComplete(shoot, selected) ? '<button name="saveMode" value="draft">ذخیرهٔ پیش‌نویس</button>' : ""}`}`);
     const checklistCard = `<section class="card">
@@ -309,7 +332,7 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
         ${stage.done ? '<span class="sr-only">، تکمیل شده</span>' : ""}
       </a>`;
 
-    return `<p><a href="${path}">← برگشت به آفیش‌ها</a></p><h1><bdi dir="ltr">${escape(displayShootName(shoot))}</bdi></h1>
+    return `<h1><bdi dir="ltr">${escape(displayShootName(shoot))}</bdi></h1>
       ${shoot.closedAt ? "<p>آفیش بسته‌شده</p>" : ""}
       <section class="shoot-progress" aria-label="پیشرفت آفیش">
         <div class="shoot-progress-label"><strong>پیشرفت آفیش</strong><span>${format.format(finished)} از ${format.format(stages.length)} مرحله تکمیل شده</span></div>

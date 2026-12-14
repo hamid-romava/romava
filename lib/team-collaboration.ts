@@ -13,17 +13,18 @@ const roleCopy: Record<string, { slug: string; color: string; title?: string; de
   "نویسنده و آنالیزور": { slug: "writing", color: "#844936", title: "اوستابنویس", description: "اوستابنویس میرزانویسی نمی‌کنه. اون نقاش محتواهای روماواست. ایده رو به قصه و سناریو تبدیل می‌کنه و بعد از انتشار می‌بینه چی جواب داده و دفعهٔ بعد چی بهتر می‌شه." },
   "کارگردان": { slug: "direction", color: "#270B03", description: "کارگردان سناریو رو از روی کاغذ میاره جلوی دوربین. قاب و اجرای ضبط رو می‌چینه و هماهنگی و انتشار رو جلو می‌بره." },
   "تصویرگر (ادیتور)": { slug: "editing", color: "#0F1433", title: "قابچین", description: "قابچین از بین راش‌ها لحظه‌های درست رو پیدا می‌کنه و با تصویر، صدا و ریتم، ویدئو رو برای انتشار می‌چینه." },
-  "آچار فرانسه": { slug: "production-support", color: "#C3B094", description: "آچار فرانسه هر جا دست کم داریم وارد می‌شه. سر آفیش کمک می‌کنه و برای پیج رشته‌استوری می‌سازه." },
+  "آفیش کمک": { slug: "production-support", color: "#C3B094", description: "سر ضبط حواست به آماده بودن وسایل و صحنه‌ست. تا کارگردان یه برداشت رو تموم می‌کنه، تو مقدمات برداشت بعدی رو آماده می‌کنی." },
+  "استوریست": { slug: "storyteller", color: "#65765B", description: "از یه سؤال یا دغدغه‌ی مخاطب شروع می‌کنی و براش رشته‌استوری می‌سازی. هر قاب باید یه دلیل بهش بده که قاب بعدی رو هم ببینه." },
   "مدیریت پروژه": { slug: "project-management", color: "#A58B73", title: "حواس‌جمع پروژه", description: "اگه یه کار بین ادیت و انتشار گیر کنه، حواس‌جمع پروژه پیداش می‌کنه. می‌دونه توپ تو زمین کیه و کمک می‌کنه کار بره مرحلهٔ بعد." },
   "جذب": { slug: "acquisition", color: "#C48562", description: "جذب مشتری مناسب رو پیدا می‌کنه و گفت‌وگو رو تا شروع همکاری جلو می‌بره." },
 };
 
 function roleExamples(onboarding: boolean) {
   const rows = (project: typeof smallProject) => [
-    ...project.teamShares.map(role => ({
+    ...project.teamShares.flatMap(role => role.name === "آچار فرانسه" ? role.tasks.map(({ name, amount }: { name: string; amount: number }) => ({ name, amount })) : [{
       name: role.name,
       amount: role.tasks.reduce((sum: number, task: { amount: number }) => sum + task.amount, 0),
-    })),
+    }]),
     project.projectManagement,
     project.acquisitionShare,
   ];
@@ -160,7 +161,6 @@ export function teamCollaborationRole(slug: string) {
   if (!entry) return null;
   const [name, role] = entry;
   return `<main class="card" aria-labelledby="team-role-title">
-    <a class="app-button" style="float:left" href="/blackhorse?view=collaboration#collaboration-share" aria-label="برگشت به نقش‌ها">${dashboardBackIcon}</a>
     <h1 id="team-role-title">${role.title ?? name}</h1>
     <p>${role.description}</p>
   </main>`;

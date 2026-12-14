@@ -27,7 +27,7 @@ const css=`
 .app-header .month-picker{grid-area:2/1/3/-1}.app-header>.app-back{grid-area:1/3;justify-self:end}
 .app-button{display:inline-grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:1px solid #dce3f0;border-radius:12px;color:#2847a8;background:white;font:inherit;text-decoration:none;cursor:pointer}
 .team-header-actions{grid-area:1/3;justify-self:end;display:flex;gap:6px;align-items:center}
-.team-header-actions .app-button{position:relative}
+.team-header-actions .app-button{position:relative}.app-header:has(.team-header-actions .app-back){grid-template-columns:1fr minmax(0,2fr) minmax(max-content,1fr)}
 .team-notification-count{position:absolute;top:-5px;right:-5px;min-width:20px;padding:0 4px;border-radius:12px;background:#2855f5;color:#fff;font-size:11px;line-height:20px}
 .team-notification-count[hidden]{display:none}
 .team-notifications{position:fixed;inset:70px auto auto 16px;width:min(360px,calc(100vw - 32px));max-height:70vh;margin:0;padding:16px;border:1px solid #dce3f0;border-radius:16px;background:#fff;color:#26324a;box-shadow:0 12px 35px #15243c26;overflow:auto}
@@ -125,7 +125,7 @@ export function clientNavigation(html: string, token: string, current: string, d
   return applyDashboardBrand(html.replace('</head>',`<style>${css}</style></head>`).replace('</body>',()=>drawer+tabs(clientTabs(home),current, true, demo ? [home, home + "?view=monthly", "/r/meeting"] : [])+'</body>'));
 }
 
-export function teamNavigationLayout(html: string, view: string, backToShoots: boolean) {
+export function teamNavigationLayout(html: string, view: string, backLink?: readonly [string,string]) {
   if (!html.includes('id="team-menu"')) return applyDashboardBrand(html);
   const active = html.match(/href="\/blackhorse\?view=([a-z-]+)" aria-current="page"/)?.[1] ?? view;
   const team='/blackhorse';
@@ -150,7 +150,7 @@ export function teamNavigationLayout(html: string, view: string, backToShoots: b
       ["کلاینت‌ها", creator ? [] : [linkTo("client-accounts", "حساب‌های کلاینت‌ها"), team, linkTo("discovery", "پرسشنامهٔ کشف"), linkTo("feedback", "تیکت کلاینت‌ها")]],
       ["روماوا و تیم", [
         ...(!creator ? [linkTo("team-members", "حساب‌های تیم")] : []),
-        team + "?view=collaboration", team + "?view=brandbook", team + "?view=culture-addendum",
+        team + "?view=collaboration", team + "?view=brandbook", team + "?view=culture-addendum", linkTo("recording-rules", "قوانین ضبط"),
         onboarding, team + "?view=password",
       ]],
       ["استراتژی و تنظیمات", creator ? [] : [team + "?view=pricing", team + "?view=project-shares", team + "?view=qc"]],
@@ -160,15 +160,14 @@ export function teamNavigationLayout(html: string, view: string, backToShoots: b
       return items ? `<section class="team-menu-group" aria-label="${label}"><h2>${label}</h2>${items}</section>` : "";
     }).join("") + "</nav>";
   });
-  html=html.replace(/<header[^>]*>/,'<header class="app-header">')
-    .replace(/<p><a href="\/blackhorse\?view=shoots">← برگشت به آفیش‌ها<\/a><\/p>/,'');
+  html=html.replace(/<header[^>]*>/,'<header class="app-header">');
   const header = html.match(/<header class="app-header">[\s\S]*?<\/header>/)?.[0];
   const pageTitle = html.match(/<h1(?:\s[^>]*)?>[\s\S]*?<\/h1>/)?.[0];
   if (header && pageTitle && !header.includes("<h1")) {
     html = html.replace(pageTitle, "").replace("</header>", () => pageTitle + "</header>");
   }
   const notificationButton = creator ? "" : `<button id="team-notification-toggle" class="app-button" type="button" popovertarget="team-notifications" aria-label="نوتیفیکیشن‌ها">${icon('bell')}<span class="team-notification-count" id="team-notification-count" hidden></span></button>`;
-  html=html.replace('</header>',()=>`<div class="team-header-actions">${notificationButton}${backToShoots ? back(team+'?view=shoots','برگشت به آفیش‌ها') : ''}</div></header>`);
+  html=html.replace('</header>',()=>`<div class="team-header-actions">${notificationButton}${backLink ? back(...backLink) : ''}</div></header>`);
   const notifications = creator ? '' : '<section class="team-notifications" id="team-notifications" popover aria-labelledby="team-notification-title"><h2 id="team-notification-title">نوتیفیکیشن‌ها</h2><p id="team-notification-status" role="status">در حال دریافت…</p><ul id="team-notification-list"></ul></section><script src="/team-notifications.js" defer></script>';
   return applyDashboardBrand(html.replace('</head>',`<style>${css}</style></head>`).replace('</body>',()=>notifications+tabs(bottomTabs,active?team+'?view='+active:team)+'</body>'));
 }
