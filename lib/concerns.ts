@@ -108,7 +108,7 @@ export async function saveClient(client: string, form: FormData) {
     if (saved.matchedCount) return "?draft=" + _id;
     return;
   }
-  const question = read(form, "question", 300),
+  const question = read(form, "question", 2000),
     answer = read(form, "answer", 4100);
   if (!question || !answer) return;
   const final = {

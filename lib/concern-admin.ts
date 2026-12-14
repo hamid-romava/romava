@@ -18,7 +18,7 @@ export async function saveBank(form: FormData, manager: boolean) {
   const db = await storage();
   const id = read(form, "id", 40),
     revision = Number(form.get("revision"));
-  const question = read(form, "question", 300);
+  const question = read(form, "question", form.get("mode") === "prompt" ? 300 : 2000);
   if (!question || !Number.isSafeInteger(revision) || revision < 0) return;
   if (form.get("mode") === "prompt") {
     if (!manager) return;
@@ -158,7 +158,7 @@ export async function renderBank(
   const editor = (r?: (typeof rows)[number]) =>
     form(
       hidden("client", client.id) +
-        field("question", "سؤال مخاطب", r?.question, true, 300) +
+        field("question", "سؤال مخاطب", r?.question, true, 2000) +
         field("answer", "پاسخ متخصص", r?.answer, true, 4100) +
         field("concern", "دغدغه", r?.concern) +
         field("assumption", "بچه ایده", r?.assumption) +

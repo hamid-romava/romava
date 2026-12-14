@@ -60,7 +60,7 @@ async function handle(request: Request) {
     `<form method="post" action="${path}">${hidden("csrf", csrf) + hidden("id", id)}${body}</form>`;
   const final = (q = "", a = "", id?: string, rev = 0) =>
     form(
-      `${hidden("revision", rev)}${field("question", "سؤال از زبون مخاطب", q, true, 300)}${field("answer", "جواب تو", a, true, 4100)}<button name="action" value="${id ? "finish" : "free"}">ثبت سؤال و جواب</button>`,
+      `${hidden("revision", rev)}${field("question", "سؤال از زبون مخاطب", q, true, 2000)}${field("answer", "جواب تو", a, true, 4100)}<button name="action" value="${id ? "finish" : "free"}">ثبت سؤال و جواب</button>`,
       id,
     );
 
@@ -73,7 +73,7 @@ async function handle(request: Request) {
     const review = `<details${params.has("finish") || n >= 3 ? " open" : ""}><summary>جواب‌های قبلی‌ت</summary>${transcript(row)}</details>`;
     content =
       params.has("finish") || n >= 3
-        ? `<small>جمع‌بندی</small><h1>مخاطبت چی می‌پرسه؟</h1>${review}${final(row.replies[0].length <= 300 && /[?؟]$/.test(row.replies[0]) ? row.replies[0] : "", row.replies.slice(1).filter(Boolean).join("\n"), draft, row.revision)}`
+        ? `<small>جمع‌بندی</small><h1>مخاطبت چی می‌پرسه؟</h1>${review}${final(row.replies[0], row.replies.slice(1).filter(Boolean).join("\n"), draft, row.revision)}`
         : `<small>یه کم بیشتر بگو · اختیاری</small><h1>${esc(n === 1 ? row.prompt.first : row.prompt.second)}</h1>${review}${form(hidden("revision", row.revision) + `<textarea required name="reply" aria-label="جواب" maxlength="2000" rows="4" placeholder="اینجا بنویس…"></textarea><button name="action" value="reply">ذخیره و ادامه</button><button class="light" name="action" value="skip" formnovalidate>رد کردن این سؤال</button>`, draft)}<a href="?draft=${draft}&amp;finish=1">مستقیم برم سراغ جمع‌بندی</a>`;
     content += `<a href="${path}">بعداً ادامه می‌دم</a>`;
   } else if (params.has("free"))
