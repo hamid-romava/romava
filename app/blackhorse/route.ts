@@ -293,7 +293,8 @@ export async function GET(request: Request) {
   if (view === "concerns" && (role === "manager" || role === "discovery")) {
     const {renderBank}=await import("../../lib/concern-admin");
     const content=await renderBank(url.searchParams,hash(readCookie(request,"romava_team_session")+":concerns"),role==="manager");
-    const back=url.searchParams.has("client")||url.searchParams.has("manage");
+    if(url.searchParams.has("services")&&role==="manager")return new Response(page(await teamNavigation(request,"concerns")+content,"concerns",["/blackhorse?view=client-accounts","حساب‌های کلاینت‌ها"]),{headers});
+    const back=["client","manage","edit","new"].some(key=>url.searchParams.has(key));
     return new Response(page(await teamNavigation(request,"concerns")+content,"concerns",back?["/blackhorse?view=concerns","بانک محتوای اولیه"]:undefined),{headers});
   }
   if (role !== "manager") {
@@ -362,7 +363,7 @@ export async function GET(request: Request) {
         <td>${client.access === "demo" ? "دمو" : "فول"}</td><td>${client.lastVisit ? visitFormat.format(client.lastVisit) : "—"}</td>
         <td>${client.onboardingDone ? "تکمیل شده" : "تکمیل نشده"}</td>
         <td><bdi>${escape(client.profile?.nationalId ?? "—")}</bdi></td><td>${escape(client.profile?.address ?? "—")}</td><td><bdi>${escape(client.profile?.email ?? "—")}</bdi></td><td><bdi>${escape(client.profile?.birthday ?? "—")}</bdi></td>
-        <td><details class="account-actions"><summary aria-label="عملیات حساب ${escape(client.name)}">⋯</summary><div class="account-actions-list"><a href="/blackhorse?view=questionnaires&amp;client=${encodeURIComponent(client.id)}">پرسشنامه‌ها و پاسخ‌ها</a><a href="/blackhorse?view=discovery&amp;client=${encodeURIComponent(client.id)}">بوم‌های کشف</a><form method="post" action="/blackhorse/activation"><input type="hidden" name="csrf" value="${hash(readCookie(request, "romava_team_session") + ":dashboard-activation")}"><button name="account" value="${escape(client.id)}">ساخت لینک فعال‌سازی</button></form><details><summary>تغییر سطح دسترسی</summary><form method="post" action="/blackhorse">${fields(client.id)}
+        <td><details class="account-actions"><summary aria-label="عملیات حساب ${escape(client.name)}">⋯</summary><div class="account-actions-list"><a href="/blackhorse?view=questionnaires&amp;client=${encodeURIComponent(client.id)}">پرسشنامه‌ها و پاسخ‌ها</a><a href="/blackhorse?view=discovery&amp;client=${encodeURIComponent(client.id)}">بوم‌های کشف</a><a href="/blackhorse?view=concerns&amp;services=1&amp;client=${encodeURIComponent(client.id)}">دسته‌های خدمات</a><form method="post" action="/blackhorse/activation"><input type="hidden" name="csrf" value="${hash(readCookie(request, "romava_team_session") + ":dashboard-activation")}"><button name="account" value="${escape(client.id)}">ساخت لینک فعال‌سازی</button></form><details><summary>تغییر سطح دسترسی</summary><form method="post" action="/blackhorse">${fields(client.id)}
           ${accessField(client.access)}<button name="action" value="client-account-access">ذخیرهٔ دسترسی</button></form></details><details><summary>تغییر رمز</summary><form method="post" action="/blackhorse">${fields(client.id)}
           <label>رمز موقت جدید<input name="temporary-password" type="password" autocomplete="new-password" minlength="8" maxlength="256" required></label>
           <button name="action" value="client-account-password">ذخیرهٔ رمز</button></form></details>
@@ -530,7 +531,7 @@ export async function POST(request: Request) {
       return new Response("Forbidden",{status:403,headers});
     const {saveBank}=await import("../../lib/concern-admin");
     try {
-      const location=await saveBank(form,roleForSetup==="manager");
+      const location=await saveBank(form,roleForSetup==="manager",account!.id);
       if(location)return new Response(null,{status:303,headers:{...headers,Location:location+"&ok=1"}});
     } catch (e) {
       if (!(e instanceof RangeError) && (e as {code?:number}).code!==11000) throw e;

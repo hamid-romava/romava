@@ -11,6 +11,8 @@ export type Entry = {
   prompt?: Prompt;
   replies: string[];
   done: boolean;
+  service?: string;
+  author?: string;
   source: "client" | "team";
   question?: string;
   answer?: string;
@@ -26,6 +28,9 @@ export async function storage() {
   if (!connection) throw Error("Storage unavailable");
   const db = (await connection).db("mydb");
   return {
+    services: db.collection<{ _id: string; items: string[]; revision: number }>(
+      "concern_services",
+    ),
     entries: db.collection<Entry>("content_concerns"),
     prompts: db.collection<Prompt>("concern_prompts"),
   };
@@ -114,7 +119,25 @@ export async function saveClient(client: string, form: FormData) {
   const question = read(form, "question", 2000),
     answer = read(form, "answer", 4100);
   if (!question || !answer) return;
+  const service = await serviceValue(
+    db,
+    client,
+    form,
+    action === "edit" ? _id : undefined,
+  );
+  if (service === null) return;
+  if (action === "edit") {
+    const saved = await db.entries.updateOne(
+      { ...filter, done: true, source: "client" },
+      {
+        $set: { question, answer, service, updated: now },
+        $inc: { revision: 1 },
+      },
+    );
+    return saved.matchedCount ? "?edited=1" : undefined;
+  }
   const final = {
+    service,
     done: true,
     question,
     answer,
@@ -147,4 +170,57 @@ export function transcript(row: Entry) {
       ? `<strong>${esc(row.original.question)}</strong><p>${esc(row.original.answer)}</p>`
       : "")
   );
+}
+
+export function ideaTable(
+  rows: Entry[],
+  page: number,
+  url: string,
+  names?: Map<string, string>,
+) {
+  const href = (n: number) =>
+    url + (url.includes("?") ? "&amp;" : "?") + "page=" + n;
+  if (!rows.length && !page) return "<p>هنوز بچه ایده‌ای ثبت نشده.</p>";
+  return `<style>
+  .ideas table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:15px}
+  .ideas th,.ideas td{padding:12px 6px;text-align:right;white-space:pre-wrap;overflow-wrap:anywhere;vertical-align:top;border-bottom:1px solid #deddd6}
+  .ideas th{color:#52594d;font-size:14px;background:#f6f5f0}
+  .ideas .by{width:23%}.ideas .edit{width:51px}
+  .ideas td a{color:#78422f;font-size:14px;padding:0;text-decoration:underline}
+  .ideas .by span{display:block;color:#656965;font-size:13px}
+  .ideas .service{display:block;color:#6b4935;font-size:13px;margin-top:5px}.ideas nav{display:flex;justify-content:space-between}
+  @media(max-width:500px){.ideas td,.ideas th{padding:10px 3px;font-size:13px}}
+  </style><section class="ideas"><table aria-label="بچه ایده‌ها"><thead><tr><th>سؤال مخاطب</th><th>جواب متخصص</th>${names ? '<th class="by">ثبت‌کننده</th>' : ""}<th class="edit" aria-label="ویرایش"></th></tr></thead><tbody>
+  ${rows
+    .slice(0, 20)
+    .map((r) => {
+      const owner = names?.get(r.client) || "کلاینت";
+      const author = r.source === "client" ? owner : r.author || "تیم";
+      return `<tr><td>${esc(r.question)}${r.service ? `<span class="service">${esc(r.service)}</span>` : ""}</td><td>${esc(r.answer)}</td>${names ? `<td class="by">${esc(author)}${r.source === "team" ? `<span>برای ${esc(owner)}</span>` : ""}</td>` : ""}<td><a href="${href(page)}&amp;edit=${r._id}">ویرایش</a></td></tr>`;
+    })
+    .join(
+      "",
+    )}</tbody></table><nav>${page ? `<a href="${href(page - 1)}">جدیدتر</a>` : ""}${rows.length > 20 ? `<a href="${href(page + 1)}">قدیمی‌تر</a>` : ""}</nav></section>`;
+}
+
+export function servicePicker(list: string[], current = "") {
+  if (!list.length) return hidden("service", current);
+  return `<label>این سؤال مربوط به کدوم خدمته؟
+  <select name="service" required style="width:100%;font:inherit;padding:12px;border:1px solid #dcded6;border-radius:14px;background:white;color:inherit">
+  <option value="">انتخاب خدمت</option>${list.map((item) => `<option ${current === item ? "selected" : ""} value="${esc(item)}">${esc(item)}</option>`).join("")}</select></label>`;
+}
+export async function serviceValue(
+  db: Awaited<ReturnType<typeof storage>>,
+  client: string,
+  form: FormData,
+  id?: string,
+) {
+  const list = (await db.services.findOne({ _id: client }))?.items || [];
+  if (!list.length)
+    return id
+      ? (await db.entries.findOne({ _id: id, client, done: true }))?.service ||
+          ""
+      : "";
+  const value = read(form, "service", 64);
+  return list.includes(value) ? value : null;
 }

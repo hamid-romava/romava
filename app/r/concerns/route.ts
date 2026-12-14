@@ -7,6 +7,8 @@ import {
   meetingCsrf,
 } from "@/lib/report-auth";
 import {
+  servicePicker,
+  ideaTable,
   storage,
   questions,
   uid,
@@ -55,18 +57,32 @@ async function handle(request: Request) {
   }
   const db = await storage(),
     params = new URL(request.url).searchParams;
+  const edit = params.get("edit");
   const draft = params.get("draft");
+  const services =
+    edit || draft || params.has("free")
+      ? (await db.services.findOne({ _id: client }))?.items || []
+      : [];
   const form = (body: string, id = uid()) =>
     `<form method="post" action="${path}">${hidden("csrf", csrf) + hidden("id", id)}${body}</form>`;
   const final = (q = "", a = "", id?: string, rev = 0) =>
     form(
-      `${hidden("revision", rev)}${field("question", "سؤال از زبون مخاطب", q, true, 2000)}${field("answer", "جواب تو", a, true, 4100)}<button name="action" value="${id ? "finish" : "free"}">ثبت سؤال و جواب</button>`,
+      `${hidden("revision", rev)}${field("question", "سؤال از زبون مخاطب", q, true, 2000)}${field("answer", "جواب تو", a, true, 4100)}${servicePicker(services)}<button name="action" value="${id ? "finish" : "free"}">ثبت سؤال و جواب</button>`,
       id,
     );
 
   const bank = params.has("bank") || params.has("skip");
   let content = "";
-  if (draft) {
+  if (edit) {
+    const row = await db.entries.findOne({
+      _id: edit,
+      client,
+      done: true,
+      source: "client",
+    });
+    if (!row) return redirect(path);
+    content = `<h1>ویرایش بچه ایده</h1>${form(hidden("revision", row.revision) + field("question", "سؤال مخاطب", row.question, true, 2000) + field("answer", "جواب متخصص", row.answer, true, 4100) + servicePicker(services, row.service) + '<button name="action" value="edit">ذخیره تغییرات</button>', edit)}`;
+  } else if (draft) {
     const row = await db.entries.findOne({ _id: draft, client, done: false });
     if (!row?.prompt) return redirect(path);
     const n = row.replies.length;
@@ -110,11 +126,22 @@ async function handle(request: Request) {
       ${prompts.length > 1 ? `<a href="?skip=${skip}">↻ یه سؤال دیگه بپرس</a>` : ""}`
       : '<p>فعلاً سؤالی توی بانک نیست.</p><a href="?free=1">خودم یه چیزی ثبت کنم</a>';
   } else {
+    const page = Math.min(
+      100000,
+      Math.max(0, Math.floor(Number(params.get("page")) || 0)),
+    );
+    const history = await db.entries
+      .find({ client, done: true, source: "client" })
+      .sort({ created: -1, _id: 1 })
+      .skip(page * 20)
+      .limit(21)
+      .toArray();
     const pending = await db.entries
       .find({ client, done: false })
       .sort({ updated: -1 })
       .toArray();
     content =
+      (params.has("edited") ? '<p role="status">تغییرات ذخیره شد.</p>' : "") +
       (params.has("saved") ? '<p role="status">سؤال و جوابت ثبت شد.</p>' : "") +
       `<section class="start"><h1>چطور شروع کنیم؟</h1>
         <a href="?bank=1">از بانک سؤال‌ها استفاده کنم</a>
@@ -122,11 +149,12 @@ async function handle(request: Request) {
       (pending.length
         ? `<details><summary>نیمه‌کاره‌ها</summary>${pending.map((r) => `<a href="?draft=${r._id}">${esc(r.replies[0].slice(0, 75))} ←</a>`).join("")}</details>`
         : "");
+    if (history.length || page) content += ideaTable(history, page, path);
   }
   const html = `<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>کشف دغدغه</title>
   <style>@font-face{font-family:Yekan;src:url('/fonts/YekanBakh-Regular.ttf')}*{box-sizing:border-box}body{margin:0;font:16px/1.85 Yekan,sans-serif;background:#f8f7f3;color:#202734}.page{max-width:760px;margin:auto;padding:16px 16px 135px}
   .ask{margin:clamp(22px,6vh,68px) auto 0;max-width:510px;overflow-wrap:anywhere}.ask small{color:#78422f;background:#f3e8df;padding:5px 13px;border-radius:20px}.ask h1{font-size:clamp(22px,4vw,29px);line-height:1.55;margin:16px 0 8px}.ask p{color:#525b62;white-space:pre-wrap;margin:6px 0 16px}.ask label{display:block;margin:12px 0}.ask textarea,.ask button{display:block;font:inherit;width:100%;padding:12px 16px;border-radius:17px;border:1px solid #dcded6;margin:8px 0 14px;resize:vertical}.ask button{background:#343e31;color:white;cursor:pointer}.ask a,.ask .light{display:block;text-align:center;padding:9px;color:#76412f;background:transparent;border:0;text-decoration:none;margin:0}.ask details{border-top:1px solid #ddd9d2;margin:16px 0;padding:12px 0}.ask summary{cursor:pointer}.ask details a{text-align:right}.ask [role=status]{color:#31593c;background:#e6eee4;padding:10px;border-radius:12px}
-  .ask .start{padding:6vh 0 12px;text-align:center}
+  .ask .start{padding:1vh 0 12px;text-align:center}
   .ask .start h1{margin-bottom:26px}
   .ask .start a{background:#ffffffdb;color:#343e31;border:1px solid #343e3133;border-radius:18px;padding:15px 10px;margin:12px 0;font-size:17px}
   .ask .start a:first-of-type{background:#343e31;color:white}
@@ -139,7 +167,7 @@ async function handle(request: Request) {
       report.token,
       path,
       report.access === "demo",
-      draft || bank || params.has("free")
+      edit || draft || bank || params.has("free")
         ? [path, "بازگشت به کشف دغدغه"]
         : undefined,
     ),
