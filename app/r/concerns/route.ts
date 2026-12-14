@@ -1,0 +1,137 @@
+import { clientNavigation } from "@/lib/dashboard-navigation";
+import { requireOnboarding } from "@/lib/onboarding";
+import {
+  activeReport,
+  hash,
+  htmlHeaders,
+  meetingCsrf,
+} from "@/lib/report-auth";
+import {
+  storage,
+  questions,
+  uid,
+  hidden,
+  field,
+  esc,
+  saveClient,
+  transcript,
+} from "@/lib/concerns";
+
+const path = "/r/concerns";
+const redirect = (Location: string) =>
+  new Response(null, { status: 303, headers: { ...htmlHeaders, Location } });
+const error = (status: number) =>
+  new Response(`اطلاعات ثبت نشد. <a href="${path}">دوباره امتحان کن</a>`, {
+    status,
+    headers: htmlHeaders,
+  });
+async function handle(request: Request) {
+  const report = await activeReport(request);
+  if (report === null) return error(503);
+  if (!report) return redirect("/admin");
+  const client = "client:" + hash(report.token);
+  const gate = await requireOnboarding("client", client);
+  if (gate) return gate;
+  const csrf = meetingCsrf(request);
+  if (request.method === "POST") {
+    if (
+      !request.headers
+        .get("content-type")
+        ?.startsWith("application/x-www-form-urlencoded")
+    )
+      return error(415);
+    if (Number(request.headers.get("content-length")) > 50000)
+      return error(413);
+    const form = await request.formData();
+    if (form.get("csrf") !== csrf) return error(403);
+    try {
+      const next = await saveClient(client, form);
+      return next ? redirect(path + next) : error(409);
+    } catch (e) {
+      if (e instanceof RangeError) return error(422);
+      if ((e as { code?: number }).code === 11000) return error(409);
+      throw e;
+    }
+  }
+  const db = await storage(),
+    params = new URL(request.url).searchParams;
+  const draft = params.get("draft");
+  const form = (body: string, id = uid()) =>
+    `<form method="post" action="${path}">${hidden("csrf", csrf) + hidden("id", id)}${body}</form>`;
+  const final = (q = "", a = "", id?: string, rev = 0) =>
+    form(
+      `${hidden("revision", rev)}${field("question", "سؤال از زبون مخاطب", q, true, 300)}${field("answer", "جواب تو", a, true, 4100)}<button name="action" value="${id ? "finish" : "free"}">ثبت سؤال و جواب</button>`,
+      id,
+    );
+
+  let content = "";
+  if (draft) {
+    const row = await db.entries.findOne({ _id: draft, client, done: false });
+    if (!row?.prompt) return redirect(path);
+    const n = row.replies.length;
+    const review = `<details${params.has("finish") || n >= 3 ? " open" : ""}><summary>جواب‌های قبلی‌ت</summary>${transcript(row)}</details>`;
+    content =
+      params.has("finish") || n >= 3
+        ? `<small>جمع‌بندی</small><h1>مخاطبت چی می‌پرسه؟</h1>${review}${final(row.replies[0].length <= 300 && /[?؟]$/.test(row.replies[0]) ? row.replies[0] : "", row.replies.slice(1).filter(Boolean).join("\n"), draft, row.revision)}`
+        : `<small>یه کم بیشتر بگو · اختیاری</small><h1>${esc(n === 1 ? row.prompt.first : row.prompt.second)}</h1>${review}${form(hidden("revision", row.revision) + `<textarea required name="reply" aria-label="جواب" maxlength="2000" rows="4" placeholder="اینجا بنویس…"></textarea><button name="action" value="reply">ذخیره و ادامه</button><button class="light" name="action" value="skip" formnovalidate>رد کردن این سؤال</button>`, draft)}<a href="?draft=${draft}&amp;finish=1">مستقیم برم سراغ جمع‌بندی</a>`;
+    content += `<a href="${path}">بعداً ادامه می‌دم</a>`;
+  } else if (params.has("free"))
+    content = `<small>ثبت آزاد</small><h1>چی توی ذهنته؟</h1>${final()}`;
+  else {
+    const prompts = (await questions(db)).filter((p) => p.active);
+    const recent = await db.entries
+      .find(
+        { client, prompt: { $exists: true } },
+        { projection: { "prompt._id": 1 } },
+      )
+      .sort({ created: -1 })
+      .limit(prompts.length || 1)
+      .toArray();
+    const seen = new Set(recent.map((r) => r.prompt?._id));
+    const passed = (params.get("skip") || "")
+      .split(",")
+      .filter((id) => prompts.some((p) => p._id === id))
+      .slice(-50);
+    const choices = prompts.filter((p) => !passed.includes(p._id));
+    const fresh = choices.filter((p) => !seen.has(p._id));
+    const pool = fresh.length
+      ? fresh
+      : choices.length
+        ? choices
+        : prompts.filter((p) => p._id !== passed.at(-1));
+    const p = pool[Math.floor(Math.random() * pool.length)] ?? prompts[0];
+    const pending = await db.entries
+      .find({ client, done: false })
+      .sort({ updated: -1 })
+      .toArray();
+    const skip = encodeURIComponent(
+      [...(choices.length ? passed : []), p?._id].join(","),
+    );
+    content =
+      (params.has("saved") ? '<p role="status">سؤال و جوابت ثبت شد.</p>' : "") +
+      (p
+        ? `<small>${esc(p.category)}</small><h1>${esc(p.question)}</h1><p>همون‌طور که یادت میاد بنویس. اسم و مشخصات کسی رو ننویس.</p>
+      ${form(hidden("prompt", p._id) + hidden("version", p.revision) + `<textarea required name="reply" aria-label="جواب" rows="4" maxlength="2000" placeholder="مثلاً یکی ازم پرسید…"></textarea><button name="action" value="begin">ذخیره و ادامه</button>`)}
+      ${prompts.length > 1 ? `<a href="?skip=${skip}">↻ یه سؤال دیگه بپرس</a>` : ""}`
+        : "") +
+      `<a href="?free=1">＋ خودم یه سؤال و جواب دارم</a>` +
+      (pending.length
+        ? `<details open><summary>نیمه‌کاره‌ها</summary>${pending.map((r) => `<a href="?draft=${r._id}">${esc(r.replies[0].slice(0, 75))} ←</a>`).join("")}</details>`
+        : "");
+  }
+  const html = `<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>کشف دغدغه</title>
+  <style>@font-face{font-family:Yekan;src:url('/fonts/YekanBakh-Regular.ttf')}*{box-sizing:border-box}body{margin:0;font:16px/1.85 Yekan,sans-serif;background:#f8f7f3;color:#202734}.page{max-width:760px;margin:auto;padding:16px 16px 135px}
+  .ask{margin:clamp(22px,6vh,68px) auto 0;max-width:510px;overflow-wrap:anywhere}.ask small{color:#78422f;background:#f3e8df;padding:5px 13px;border-radius:20px}.ask h1{font-size:clamp(22px,4vw,29px);line-height:1.55;margin:16px 0 8px}.ask p{color:#525b62;white-space:pre-wrap;margin:6px 0 16px}.ask label{display:block;margin:12px 0}.ask textarea,.ask button{display:block;font:inherit;width:100%;padding:12px 16px;border-radius:17px;border:1px solid #dcded6;margin:8px 0 14px;resize:vertical}.ask button{background:#343e31;color:white;cursor:pointer}.ask a,.ask .light{display:block;text-align:center;padding:9px;color:#76412f;background:transparent;border:0;text-decoration:none;margin:0}.ask details{border-top:1px solid #ddd9d2;margin:16px 0;padding:12px 0}.ask summary{cursor:pointer}.ask details a{text-align:right}.ask [role=status]{color:#31593c;background:#e6eee4;padding:10px;border-radius:12px}</style></head>
+  <body><div class="page"><header class="topbar"></header><main class="ask">${content}</main></div></body></html>`;
+  return new Response(
+    clientNavigation(
+      html,
+      report.token,
+      path,
+      report.access === "demo",
+      draft || params.has("free") ? [path, "بازگشت به کشف دغدغه"] : undefined,
+    ),
+    { headers: htmlHeaders },
+  );
+}
+export { handle as GET, handle as POST };

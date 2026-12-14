@@ -38,9 +38,10 @@ function login(request: Request, error = "") {
 }
 const analyticsTestCookie = "romava_ga_test";
 
-async function teamNavigation(request: Request, active: "meetings" | "requests" | "analytics" | "qc" | "shoots" | "pricing" | "feedback" | "culture-addendum" | "recording-rules" | "project-shares" | "collaboration" | "client-accounts" | "discovery" | "team-members" | "onboarding-options") {
+async function teamNavigation(request: Request, active: "meetings" | "requests" | "analytics" | "qc" | "shoots" | "pricing" | "feedback" | "culture-addendum" | "recording-rules" | "project-shares" | "collaboration" | "client-accounts" | "concerns" | "discovery" | "team-members" | "onboarding-options") {
+  const menuRole = await teamRole(request);
   return `<header>
-    <div class="team-brand"${(await teamRole(request)) !== "manager" ? ' data-team-role="creator"' : ""}>
+    <div class="team-brand"${menuRole==="discovery" ? ' data-can-discover="true"' : ""}${menuRole !== "manager" ? ' data-team-role="creator"' : ""}>
       <button type="button" class="team-menu-toggle" popovertarget="team-menu" aria-label="منوی پنل تیم">
         <span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span>
       </button>
@@ -289,6 +290,12 @@ export async function GET(request: Request) {
     }
   }
   if (!role) return login(request);
+  if (view === "concerns" && (role === "manager" || role === "discovery")) {
+    const {renderBank}=await import("../../lib/concern-admin");
+    const content=await renderBank(url.searchParams,hash(readCookie(request,"romava_team_session")+":concerns"),role==="manager");
+    const back=url.searchParams.has("client")||url.searchParams.has("manage");
+    return new Response(page(await teamNavigation(request,"concerns")+content,"concerns",back?["/blackhorse?view=concerns","بانک محتوای اولیه"]:undefined),{headers});
+  }
   if (role !== "manager") {
     if (!view) return new Response(null, { status: 303, headers: { ...headers, Location: "/blackhorse?view=shoots" } });
     if (!Object.hasOwn(memberDashboardSections, view)) {
@@ -400,7 +407,7 @@ export async function GET(request: Request) {
         <button name="account" value="team:manager">ساخت لینک فعال‌سازی</button>
       </form></div></details></td></tr>`;
     const rows = members.map(member => `<tr>
-      <th scope="row">${escape(member.name)}</th><td>${escape(teamMemberRoles[member.role])}</td><td>${access}</td><td>${percent.format((member.romavaPercent ?? 0) / 100)}</td>
+      <th scope="row">${escape(member.name)}</th><td>${escape(teamMemberRoles[member.role])}</td><td>${access}${member.role==="discovery"?"، بانک محتوای اولیه":""}</td><td>${percent.format((member.romavaPercent ?? 0) / 100)}</td>
       <td>${member.collaborationAccepted ? "موافقت کرده" : "ثبت نشده"}</td>
       <td><details class="account-actions"><summary aria-label="عملیات حساب ${escape(member.name)}">⋯</summary><div class="account-actions-list"><form method="post" action="/blackhorse/activation"><input type="hidden" name="csrf" value="${hash(readCookie(request, "romava_team_session") + ":dashboard-activation")}"><button name="account" value="${escape(member.id)}">ساخت لینک فعال‌سازی</button></form><details><summary aria-label="حذف حساب ${escape(member.name)}">حذف</summary>
         <form method="post" action="/blackhorse">
@@ -517,6 +524,18 @@ export async function POST(request: Request) {
   if (account && action && action !== "logout") {
     const setup = await requireOnboarding("team", account.id);
     if (setup) return setup;
+  }
+  if (action === "concern-save") {
+    if ((roleForSetup!=="manager" && roleForSetup!=="discovery") || form.get("csrf")!==hash(readCookie(request,"romava_team_session")+":concerns"))
+      return new Response("Forbidden",{status:403,headers});
+    const {saveBank}=await import("../../lib/concern-admin");
+    try {
+      const location=await saveBank(form,roleForSetup==="manager");
+      if(location)return new Response(null,{status:303,headers:{...headers,Location:location+"&ok=1"}});
+    } catch (e) {
+      if (!(e instanceof RangeError) && (e as {code?:number}).code!==11000) throw e;
+    }
+    return new Response("ذخیره نشد. صفحه رو تازه کن و دوباره امتحان کن.",{status:409,headers});
   }
   if (action === "discovery-save" || action === "discovery-copy") {
     if (roleForSetup !== "manager" || form.get("csrf") !== hash(readCookie(request,"romava_team_session")+":discovery")) return new Response("Forbidden",{status:403,headers});
