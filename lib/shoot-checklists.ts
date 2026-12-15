@@ -324,15 +324,15 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
         ${showDraft && selected && !recordingComplete(shoot, selected) ? '<button name="saveMode" value="draft">ذخیرهٔ مرحلهٔ قبل و شروع ضبط</button>' : ""}`}`);
     const timerPanel = selected?.actionStartedAt && !shoot.closedAt ? `
       <style>
-        .shoot-timer{position:sticky;top:calc(8px + env(safe-area-inset-top,0px));z-index:20;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;justify-items:center;gap:4px 8px;margin:10px 0;padding:6px 10px;border:1px solid #fff9;border-radius:16px;background:#f7f1e7cf;color:#30241a;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 4px 14px #3528141a}
-        .shoot-timer-dial{--timer-progress:100%;display:grid;place-items:center;width:clamp(76px,20vw,88px);aspect-ratio:1;border-radius:50%;padding:2px;background:conic-gradient(#d48132 var(--timer-progress),#ddcbb7 0)}
-        .shoot-timer-face{display:grid;place-content:center;text-align:center;width:100%;height:100%;border-radius:50%;background:#f7f1e7}
+        .shoot-timer{position:sticky;top:calc(8px + env(safe-area-inset-top,0px));z-index:20;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;justify-items:center;gap:4px 8px;margin:10px 0;padding:6px 10px;border:1px solid #57766a;border-radius:16px;background:#264a40e8;color:#f9fff9;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 4px 14px #3528141a}
+        .shoot-timer-dial{--timer-progress:100%;display:grid;place-items:center;width:clamp(76px,20vw,88px);aspect-ratio:1;border-radius:50%;padding:2px;background:conic-gradient(#ffb268 var(--timer-progress),#638075 0)}
+        .shoot-timer-face{display:grid;place-content:center;text-align:center;width:100%;height:100%;border-radius:50%;background:#25443b}
         .shoot-timer [role=timer]{display:block;color:inherit;font:500 clamp(18px,4.5vw,22px)/1.1 system-ui,sans-serif;font-variant-numeric:tabular-nums}
         .shoot-timer button{width:auto;min-height:40px;margin:0;padding:6px 13px;border:0;border-radius:999px;background:#e9ddcf;color:#38291f}
         .shoot-timer [data-timer-toggle]{background:#ffb25e;color:#2b1c11;font-weight:700}
         .shoot-timer button:disabled{opacity:.45}
         .shoot-timer button:focus-visible{outline:2px solid #664327;outline-offset:2px}
-        .shoot-timer[data-expired] [role=timer]{color:#9d3525}
+        .shoot-timer[data-expired] [role=timer]{color:#ffb6a9}
         .shoot-timer [role=status]{grid-column:1/-1}
         .shoot-timer [role=status]:empty{display:none}
       </style>
@@ -379,16 +379,30 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
       const actionUrl = link(shoot._id, selected.id);
       return `<style>
         .shoot-action{position:fixed;inset:0;z-index:100;overflow:auto;background:#f7f3eb;padding:16px max(14px,calc((100% - 620px)/2)) max(24px,env(safe-area-inset-bottom,0px));overscroll-behavior:contain}
-        .shoot-action h1{margin:12px 0;font-size:22px}.shoot-action fieldset{margin:12px 0;padding:10px 14px;border:1px solid #dacdb9;border-radius:14px;background:#fffaf1}
+        .shoot-action-header{position:sticky;top:0;z-index:21;display:grid;grid-template-columns:40px 1fr 40px;align-items:center;min-height:50px;padding:4px 8px;border:1px solid #fff9;border-radius:18px;background:#f8f5edeb;backdrop-filter:blur(14px)}
+        .shoot-action-header h1{margin:0;text-align:center;font-size:18px;background:none}
+        .shoot-action-header a{display:grid;place-items:center;min-height:36px;font-size:22px;color:inherit;text-decoration:none}
+        .shoot-action .shoot-timer{top:58px}
+        .shoot-action-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:#ede6d9}
+        .shoot-action-tabs label{justify-content:center;border-radius:10px;cursor:pointer}
+        .shoot-action-tabs label:has(input:checked){background:#fffaf1;color:#304d3f;font-weight:700}
+        .shoot-action-tabs label:has(input:focus-visible){outline:2px solid #527260}
+        .shoot-action form:has(#action-tab-0:checked) [data-action-panel="1"],
+        .shoot-action form:has(#action-tab-1:checked) [data-action-panel="0"]{display:none}
+.shoot-action fieldset{margin:12px 0;padding:10px 14px;border:1px solid #dacdb9;border-radius:14px;background:#fffaf1}
         .shoot-action label{display:flex;align-items:center;gap:8px;padding:6px 0}.shoot-action label input{width:auto;margin:0}
         .shoot-action .action-nested{padding-inline-start:24px}.shoot-action footer{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
       </style><main class="shoot-action" aria-labelledby="shoot-action-title">
-        ${timerPanel}<h1 id="shoot-action-title">چک‌لیست حین ضبط</h1>
+        <div class="shoot-action-header"><a href="${escape(actionUrl)}" aria-label="برگشت به مراحل ضبط">‹</a><h1 id="shoot-action-title">چک‌لیست حین ضبط</h1></div>
+        ${timerPanel}
         ${status === "action-saved" ? '<p role="status">چک‌لیست حین ضبط ذخیره شد.</p>' : status === "conflict" ? '<p role="alert">چک‌لیست تغییر کرده. دوباره ذخیره کن.</p>' : ""}
         ${form("shoot-action-save", `${hidden("shoot", shoot._id)}${hidden("recording", selected.id)}${hidden("revision", selected.revision)}
-          ${actionGroups.map(group => `<fieldset><legend>${group.title}</legend>${group.items.map(([id, label]) =>
+          <div class="shoot-action-tabs" role="group" aria-label="بخش‌های چک‌لیست حین ضبط">
+            ${actionGroups.map((group, index) => `<label><input class="sr-only" type="radio" name="actionTab" id="action-tab-${index}" value="${index}"${index === 0 ? " checked" : ""} aria-controls="action-panel-${index}"> ${group.title}</label>`).join("")}
+          </div>
+          ${actionGroups.map((group, index) => `<fieldset id="action-panel-${index}" data-action-panel="${index}"><legend class="sr-only">${group.title}</legend>${group.items.map(([id, label]) =>
             `<label${id === "concision" ? ' class="action-nested"' : ""}><input type="checkbox" name="checked" value="${id}"${selected.actionChecked?.includes(id) ? " checked" : ""}> <span>${id === "quantify" ? label.replace("کمی‌اش کن", "<strong>کمی‌اش کن</strong>") : label}</span></label>`).join("")}</fieldset>`).join("")}
-          <footer><button type="submit">ذخیرهٔ چک‌لیست حین ضبط</button><a href="${escape(actionUrl)}">برگشت به مراحل ضبط</a></footer>`)}
+          <footer><button type="submit">ذخیرهٔ چک‌لیست حین ضبط</button></footer>`)}
       </main>`;
     }
 
