@@ -258,7 +258,8 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
         .shoot-rules .recording-rules{margin:0 auto}
       </style>
       <div class="shoot-rules">
-        <details><summary>مرور قوانین</summary>${rulesReminder}${recordingRules}</details>
+        ${rulesReminder}
+        <details><summary>متن کامل قوانین ضبط</summary>${recordingRules}</details>
       </div>` : "";
     const checklistItems = equipmentStep ? renderEquipment(incomingEquipment)
       : departure ? `<div class="shoot-items">${renderItems(items.filter(([id]) => !id.startsWith("equipment-out-")))}</div>${renderEquipment(outgoingEquipment)}`
