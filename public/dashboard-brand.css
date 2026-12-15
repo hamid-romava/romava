@@ -319,3 +319,11 @@ body [data-dashboard-login] [data-password-toggle] {
   font:inherit;
   cursor:pointer;
 }
+
+body .app-drawer .app-drawer-links {gap:16px}
+body .app-drawer .team-menu-group h2 {padding-inline:6px;margin-block:0 6px}
+body .app-drawer .drawer-signout {margin:0;padding:0}
+body .app-drawer .app-drawer-links .drawer-signout button {
+  display:flex;
+  border-bottom:0;
+}
