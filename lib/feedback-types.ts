@@ -1,4 +1,4 @@
-export const feedbackKinds = { criticism: "انتقاد", suggestion: "پیشنهاد", idea: "ایده" } as const;
+export const feedbackKinds = { criticism: "انتقاد", suggestion: "پیشنهاد" } as const;
 export type FeedbackKind = keyof typeof feedbackKinds;
 
 export function isFeedbackKind(value: unknown): value is FeedbackKind {

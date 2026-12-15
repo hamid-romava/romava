@@ -199,7 +199,7 @@ async function customerFeedback(request: Request, url: URL) {
       .find({}, { projection: { clientName: 1, kind: 1, message: 1, createdAt: 1 } })
       .sort({ createdAt: -1, _id: -1 }).skip((current - 1) * pageSize).limit(pageSize + 1).toArray();
     const cards = rows.slice(0, pageSize).map(row => {
-      const kind = isFeedbackKind(row.kind) ? feedbackKinds[row.kind] : "بازخورد";
+      const kind = isFeedbackKind(row.kind) ? feedbackKinds[row.kind] : row.kind === "idea" ? "ایده" : "بازخورد";
       return `<article class="card"><h2>${kind} · ${escape(row.clientName) || "بدون نام"}</h2><small>${escape(contactDate(row.createdAt))}</small><div class="answer"><p>${escape(row.message) || "—"}</p></div></article>`;
     }).join("");
     const previous = current > 1 ? `<a href="?view=feedback&amp;page=${current - 1}">صفحه قبل</a>` : "";
