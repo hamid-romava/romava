@@ -9,12 +9,13 @@
   const reset = timer.querySelector("[data-timer-reset]");
   const status = timer.querySelector("[role=status]");
   let remaining = duration;
-  let deadline = null;
+  const started = Number(timer.dataset.timerStarted);
+  let deadline = Number.isFinite(started) && started > 0 ? started + duration : null;
   try {
     const saved = JSON.parse(localStorage.getItem(key));
     if (saved && Number.isFinite(saved.remaining)) {
       remaining = Math.max(0, Math.min(duration, saved.remaining));
-      if (Number.isFinite(saved.deadline)) deadline = saved.deadline;
+      deadline = Number.isFinite(saved.deadline) ? saved.deadline : null;
     }
   } catch {}
 

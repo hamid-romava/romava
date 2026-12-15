@@ -12,7 +12,6 @@ const recordingGeneralItems = [
   ["water", "قرار دادن آب ولرم کنار مجری"],
   ["doctor-honesty-letter", "گرفتن صداقت‌نامه"],
 ] as const;
-const timerItem = ["recording-timer", "تایمر"] as const;
 const rulesItem = ["recording-rules", "رعایت قوانین ضبط"] as const;
 const arrivalItems = [
   rulesItem,
@@ -93,8 +92,28 @@ const setupItems = [
 const beforeDraftItems = [...setupItems, ...beforePreparationItems, ...beforeItems];
 const captureItems = [...beforeItems, ...afterItems];
 
+const actionGroups = [
+  { title: "نازک‌کاری", items: [
+    ["quantify", "اگه قید کیفی هست، کمی‌اش کن. مثلاً کم چقدر کمه؟"],
+    ["story", "اگه داستانه، ایضاح"],
+    ["spoken", "محاوره‌ای"],
+    ["persian", "فارسی"],
+    ["visual", "تصویردار"],
+    ["specific", "غیرشعاری"],
+  ] },
+  { title: "بلوک‌سازی", items: [
+    ["example", "یه مثال براش می‌زنین؟"],
+    ["if", "اگه …"],
+    ["summary", "جمع‌بندی (پس، تهش چی؟)"],
+    ["concision", "توی تودو، فکت ایجاز"],
+    ["why", "چون و چرا"],
+    ["bridge", "جمله‌های پل"],
+    ["connections", "مثال تو جاهای دیگه؟ #اتصال عمومی"],
+  ] },
+] as const;
+
 type RecordingType = "interview" | "before-after";
-type Recording = Checklist & { id: string; name: string; type?: RecordingType; setupRequired?: boolean; generalRequired?: boolean; startTime?: string; startTimeRequired?: boolean };
+type Recording = Checklist & { id: string; name: string; type?: RecordingType; setupRequired?: boolean; generalRequired?: boolean; startTime?: string; startTimeRequired?: boolean; actionStartedAt?: Date; actionChecked?: string[] };
 type Shoot = {
   _id: string; name: string; client: string; clientName?: string; contract: string; number: string;
   createdAt: Date; equipmentRequired?: boolean; closedAt?: Date; general: GeneralChecklist; recordings: Recording[];
@@ -103,7 +122,7 @@ type Shoot = {
 const optionalEquipment = new Set(
   ["in", "out"].flatMap(direction => ["gimbal", "marker", "chocolate"].map(item => `equipment-${direction}-${item}`)),
 );
-const isOptionalItem = (id: string) => id === timerItem[0] || optionalEquipment.has(id);
+const isOptionalItem = (id: string) => optionalEquipment.has(id);
 const allChecked = (items: ReadonlyArray<readonly [string, string]>, checked: readonly string[]) =>
   items.every(([id]) => isOptionalItem(id) || checked.includes(id));
 const applicableArrivalItems = (shoot: Shoot) => [...arrivalItems, ...recordingGeneralItems.filter(([id]) => shoot.general.checked.includes(id))].filter(([id]) => {
@@ -140,7 +159,6 @@ const recordingNeedsGeneral = (shoot: Shoot, row: Recording) =>
 const applicableRecordingItems = (shoot: Shoot, row: Recording) => [
   ...(!shoot.closedAt && !row.revision || row.checked.includes(rulesItem[0]) ? [rulesItem] : []),
   ...(recordingNeedsGeneral(shoot, row) ? recordingGeneralItems : []),
-  ...(!shoot.closedAt || row.checked.includes(timerItem[0]) ? [timerItem] : []),
   ...recordingTypeItems(shoot, row),
 ];
 const requiresRecordingStart = (shoot: Shoot, row: Recording) =>
@@ -272,11 +290,9 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
       : "";
     const generalItems = selected ? [
       ...(recordingNeedsGeneral(shoot, selected) ? recordingGeneralItems : []),
-      ...items.filter(([id]) => id === timerItem[0]),
-      ...rules,
     ] : [];
     const generalRecordingFields = generalItems.length
-      ? `<fieldset><legend>عمومی</legend><div class="shoot-items">${renderItems(generalItems)}${rulesDetails}</div></fieldset>`
+      ? `<fieldset><legend>عمومی</legend><div class="shoot-items">${renderItems(generalItems)}</div></fieldset>`
       : "";
     const timeField = departure ? "departureTime" : "arrivalTime";
     const timeInput = selected || equipmentStep ? "" : `<label>${departure ? "ساعت خروج" : "ساعت ورود"}<input type="time" name="${timeField}"${shoot.closedAt ? " disabled" : " required"} value="${escape(shoot.general[timeField])}"></label>`;
@@ -303,10 +319,10 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
     const checklistForm = form("shoot-save", `${hidden("shoot", shoot._id)}${hidden("recording", selected?.id ?? "")}${hidden("revision", checklist.revision)}
       ${sectionFields}${timeInput}
       ${showDraft && !selected?.name ? '<label>عنوان ضبط<input name="name" required maxlength="100"></label>' : ""}
-      ${recordingStartInput}${generalRecordingFields}${checklistItems}${lostTimeInput}${noteInput}
-      ${shoot.closedAt ? "" : `<button>ذخیرهٔ چک‌لیست</button>
-        ${showDraft && selected && !recordingComplete(shoot, selected) ? '<button name="saveMode" value="draft">ذخیرهٔ پیش‌نویس</button>' : ""}`}`);
-    const timerPanel = selected && !shoot.closedAt ? `
+      ${recordingStartInput}${selected && rules.length ? `<div class="shoot-items">${renderItems(rules)}${rulesDetails}</div>` : ""}${generalRecordingFields}${checklistItems}${lostTimeInput}${noteInput}
+      ${shoot.closedAt ? "" : `<button>${selected ? (selected.actionStartedAt ? "ذخیره و برگشت به حین ضبط" : "ذخیره و شروع ضبط") : "ذخیرهٔ چک‌لیست"}</button>
+        ${showDraft && selected && !recordingComplete(shoot, selected) ? '<button name="saveMode" value="draft">ذخیرهٔ مرحلهٔ قبل و شروع ضبط</button>' : ""}`}`);
+    const timerPanel = selected?.actionStartedAt && !shoot.closedAt ? `
       <style>
         .shoot-timer{position:sticky;top:calc(8px + env(safe-area-inset-top,0px));z-index:20;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;justify-items:center;gap:4px 8px;margin:10px 0;padding:6px 10px;border:1px solid #fff9;border-radius:16px;background:#f7f1e7cf;color:#30241a;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 4px 14px #3528141a}
         .shoot-timer-dial{--timer-progress:100%;display:grid;place-items:center;width:clamp(76px,20vw,88px);aspect-ratio:1;border-radius:50%;padding:2px;background:conic-gradient(#d48132 var(--timer-progress),#ddcbb7 0)}
@@ -320,7 +336,7 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
         .shoot-timer [role=status]{grid-column:1/-1}
         .shoot-timer [role=status]:empty{display:none}
       </style>
-      <section class="shoot-timer" aria-label="تایمر یک‌ساعتهٔ ضبط" data-recording-timer="${escape(shoot._id + ":" + selected.id)}">
+      <section class="shoot-timer" aria-label="تایمر یک‌ساعتهٔ ضبط" data-recording-timer="${escape(shoot._id + ":" + selected.id)}" data-timer-started="${new Date(selected.actionStartedAt).getTime()}">
         <button type="button" data-timer-reset disabled>از اول</button>
         <div class="shoot-timer-dial" data-timer-dial><div class="shoot-timer-face"><time role="timer" aria-live="off" dir="ltr">1:00:00</time></div></div>
         <button type="button" data-timer-toggle>شروع</button>
@@ -328,7 +344,8 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
       </section><script src="/shoot-timer.js" defer></script>` : "";
     const checklistCard = `<section class="card">
       <h2>${selected ? escape(selected.name || `ضبط ${format.format(shoot.recordings.indexOf(selected) + 1)}`) : title}</h2>
-      ${timerPanel}
+      ${selected ? "<h3>چک‌لیست پیش از ضبط</h3>" : ""}
+      ${selected?.actionStartedAt && !shoot.closedAt ? `<p><a href="${escape(link(shoot._id, selected.id) + "&phase=action")}">باز کردن حین ضبط</a></p>` : ""}
       <p>${progress}</p>
       ${feedback}${checklistForm}
       ${selected && !shoot.closedAt ? `<details><summary>حذف ضبط</summary>${form("shoot-delete", `
@@ -357,6 +374,23 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
         <span class="stage-mark" aria-hidden="true">${stage.done ? "✓" : "○"}</span>${escape(stage.label)}
         ${stage.done ? '<span class="sr-only">، تکمیل شده</span>' : ""}
       </a>`;
+
+    if (selected?.actionStartedAt && !shoot.closedAt && requestedRecording === selected.id && url.searchParams.get("phase") === "action") {
+      const actionUrl = link(shoot._id, selected.id);
+      return `<style>
+        .shoot-action{position:fixed;inset:0;z-index:100;overflow:auto;background:#f7f3eb;padding:16px max(14px,calc((100% - 620px)/2)) max(24px,env(safe-area-inset-bottom,0px));overscroll-behavior:contain}
+        .shoot-action h1{margin:12px 0;font-size:22px}.shoot-action fieldset{margin:12px 0;padding:10px 14px;border:1px solid #dacdb9;border-radius:14px;background:#fffaf1}
+        .shoot-action label{display:flex;align-items:center;gap:8px;padding:6px 0}.shoot-action label input{width:auto;margin:0}
+        .shoot-action .action-nested{padding-inline-start:24px}.shoot-action footer{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+      </style><main class="shoot-action" aria-labelledby="shoot-action-title">
+        ${timerPanel}<h1 id="shoot-action-title">چک‌لیست حین ضبط</h1>
+        ${status === "action-saved" ? '<p role="status">چک‌لیست حین ضبط ذخیره شد.</p>' : status === "conflict" ? '<p role="alert">چک‌لیست تغییر کرده. دوباره ذخیره کن.</p>' : ""}
+        ${form("shoot-action-save", `${hidden("shoot", shoot._id)}${hidden("recording", selected.id)}${hidden("revision", selected.revision)}
+          ${actionGroups.map(group => `<fieldset><legend>${group.title}</legend>${group.items.map(([id, label]) =>
+            `<label${id === "concision" ? ' class="action-nested"' : ""}><input type="checkbox" name="checked" value="${id}"${selected.actionChecked?.includes(id) ? " checked" : ""}> <span>${id === "quantify" ? label.replace("کمی‌اش کن", "<strong>کمی‌اش کن</strong>") : label}</span></label>`).join("")}</fieldset>`).join("")}
+          <footer><button type="submit">ذخیرهٔ چک‌لیست حین ضبط</button><a href="${escape(actionUrl)}">برگشت به مراحل ضبط</a></footer>`)}
+      </main>`;
+    }
 
     return `<h1><bdi dir="ltr">${escape(displayShootName(shoot))}</bdi></h1>
       ${shoot.closedAt ? "<p>آفیش بسته‌شده</p>" : ""}
@@ -431,7 +465,7 @@ export async function changeShootChecklist(action: string, form: FormData) {
     }, { $push: { recordings: { id: recording, name, type, generalRequired: true, startTimeRequired: true, ...(type === "before-after" ? { setupRequired: true } : {}), ...blank() } } });
     return result.matchedCount ? link(shoot, recording) : link(shoot, "new") + "&status=conflict";
   }
-  if ((action !== "shoot-save" && action !== "shoot-delete") || !/^\d{1,10}$/.test(field(form, "revision"))) return null;
+  if ((action !== "shoot-save" && action !== "shoot-delete" && action !== "shoot-action-save") || !/^\d{1,10}$/.test(field(form, "revision"))) return null;
   const revision = Number(field(form, "revision"));
   if (action === "shoot-delete") {
     if (!recording || field(form, "confirmed") !== "yes") return null;
@@ -441,6 +475,15 @@ export async function changeShootChecklist(action: string, form: FormData) {
     return link(shoot) + (result.matchedCount ? "&status=recording-deleted" : "&status=conflict");
   }
   const requested = new Set(form.getAll("checked"));
+  if (action === "shoot-action-save") {
+    if (!recording) return null;
+    const checked = actionGroups.flatMap(group => group.items.map(([id]) => id)).filter(id => requested.has(id));
+    const result = await (await shoots()).updateOne({
+      _id: shoot, closedAt: { $exists: false },
+      recordings: { $elemMatch: { id: recording, revision, actionStartedAt: { $type: "date" } } },
+    }, { $set: { "recordings.$.actionChecked": checked }, $inc: { "recordings.$.revision": 1 } });
+    return link(shoot, recording) + "&phase=action&status=" + (result.matchedCount ? "action-saved" : "conflict");
+  }
   if (recording) {
     const collection = await shoots();
     const current = await collection.findOne({ _id: shoot });
@@ -462,12 +505,10 @@ export async function changeShootChecklist(action: string, form: FormData) {
       return link(shoot, recording) + "&status=locked";
     }
     const result = await collection.updateOne({ _id: shoot, closedAt: { $exists: false }, "general.revision": current.general.revision, recordings: { $elemMatch: { id: recording, revision } } }, {
-      $set: { "recordings.$.checked": checked, ...(recordingNeedsGeneral(current, row) ? { "recordings.$.generalRequired": true } : {}), "recordings.$.startTime": startTime, ...(requiresRecordingStart(current, row) ? { "recordings.$.startTimeRequired": true } : {}), ...(setupRequired ? { "recordings.$.setupRequired": true, "recordings.$.name": row.name || name } : {}) }, $inc: { "recordings.$.revision": 1 },
+      $set: { "recordings.$.checked": checked, ...(!row.actionStartedAt ? { "recordings.$.actionStartedAt": new Date() } : {}), ...(recordingNeedsGeneral(current, row) ? { "recordings.$.generalRequired": true } : {}), "recordings.$.startTime": startTime, ...(requiresRecordingStart(current, row) ? { "recordings.$.startTimeRequired": true } : {}), ...(setupRequired ? { "recordings.$.setupRequired": true, "recordings.$.name": row.name || name } : {}) }, $inc: { "recordings.$.revision": 1 },
     });
     if (!result.matchedCount) return link(shoot, recording) + "&status=conflict";
-    if (draft) return link(shoot, recording) + "&status=draft-saved";
-    const next = current.recordings.slice(index + 1).find(row => !recordingComplete(current, row));
-    return link(shoot, next?.id ?? "new") + "&status=recording-saved";
+    return link(shoot, recording) + "&phase=action";
   }
   const section = field(form, "section");
   if (section !== "arrival" && section !== "departure" && section !== "equipment") return null;
