@@ -327,3 +327,8 @@ body .app-drawer .app-drawer-links .drawer-signout button {
   display:flex;
   border-bottom:0;
 }
+body :is(.app-drawer,.team-menu) .team-menu-group + .team-menu-group {
+  border-top: 0;
+  padding-top: 0;
+}
+body .team-menu .team-menu-group + .team-menu-group {margin-top:16px}
