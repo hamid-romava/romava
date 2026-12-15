@@ -127,7 +127,7 @@ export function versionControls(selection: Selection, csrf:string, url:string, c
     <input type="hidden" name="revision" value="${data.revision}">
     <label>اسم نسخه<input name="label" required maxlength="60" placeholder="مثلاً بهار ۱۴۰۶"></label>
     <button type="submit">کپی از نسخهٔ انتخاب‌شده</button></form></details></div>
-    <style>.season nav{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.season nav a{padding:5px 12px;border-radius:20px;background:#ecebe6;color:#384338;text-decoration:none}.season nav a[aria-current]{background:#37412f;color:white}.season summary{cursor:pointer}.season input,.season button{font:inherit;padding:8px;border:1px solid #ccc;border-radius:10px;margin:6px}</style>`;
+    <style>.season{display:flex;align-items:flex-start;flex-wrap:wrap;gap:8px;margin:12px 0}.season nav{display:flex;flex-wrap:wrap;gap:6px;margin:0}.season>details{padding:0;border:0}.season>details>summary{list-style:none;display:block;padding:5px 12px;border:1px solid #d6dacd;border-radius:20px;background:#fff;color:#384338}.season>details>summary::-webkit-details-marker{display:none}.season>details form{margin-top:8px}.season nav a{padding:5px 12px;border-radius:20px;background:#ecebe6;color:#384338;text-decoration:none}.season nav a[aria-current]{background:#37412f;color:white}.season summary{cursor:pointer}.season input,.season button{font:inherit;padding:8px;border:1px solid #ccc;border-radius:10px;margin:6px}</style>`;
 }
 export async function copyDiscovery(id:string, form:FormData | URLSearchParams) {
   const label=String(form.get("label") || "").trim();
