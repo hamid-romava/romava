@@ -83,7 +83,7 @@ const css=`
 .client-dock{position:fixed;inset:auto 0 calc(12px + env(safe-area-inset-bottom,0px));z-index:30;display:flex;align-items:center;gap:8px;width:min(calc(100% - 28px),408px);margin-inline:auto}
 body .client-dock .app-tabs.app-tabs-floating{position:relative;inset:auto;flex:1;min-width:0;width:auto;margin:0}
 .client-dock .client-more{flex:none}
-.client-quick-menu{position:fixed;inset:auto 0 calc(72px + env(safe-area-inset-bottom,0px));margin:0 auto;width:max-content;padding:6px;border:1px solid #d6dacd;border-radius:16px;background:#fcfcf8;color:#233323;box-shadow:0 6px 24px #17261a26}
+.client-quick-menu{position:fixed;inset:auto auto calc(72px + env(safe-area-inset-bottom,0px)) max(14px,calc((100% - 408px)/2));margin:0;width:max-content;padding:6px;border:1px solid #d6dacd;border-radius:16px;background:#fcfcf8;color:#233323;box-shadow:0 6px 24px #17261a26}
 .client-quick-menu a{display:flex;align-items:center;gap:8px;padding:12px;color:inherit;text-decoration:none}
 .client-quick-menu::backdrop{background:transparent}
 .app-tabs-floating svg { width: 18px; height: 18px; }
