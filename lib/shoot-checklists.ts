@@ -270,13 +270,15 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
       ? `${visibleSetupItems.length ? `<fieldset><legend>ستاپ اولیه</legend><div class="shoot-items">${renderItems(visibleSetupItems)}</div></fieldset>` : ""}<fieldset><legend>قبل</legend><div class="shoot-items">${renderItems(items.filter(([id]) => id.startsWith("before-")))}</div></fieldset>
          <fieldset><legend>بعد</legend><div class="shoot-items">${renderItems(afterItems)}</div></fieldset>`
       : `<div class="shoot-items">${renderItems(selected ? recordingTypeItems(shoot, selected) : items.filter(([id]) => id !== "recording-rules"))}</div>`;
-    const timerCheckbox = selected && items.some(([id]) => id === timerItem[0])
-      ? `<div class="shoot-items">${renderItems([timerItem])}</div>` : "";
     const recordingStartInput = selected
       ? `<label>ساعت شروع ضبط<input type="time" name="startTime" value="${escape(selected.startTime)}"${shoot.closedAt ? " disabled" : requiresRecordingStart(shoot, selected) && selected.type !== "before-after" ? " required" : ""}></label>`
       : "";
-    const generalRecordingFields = selected && recordingNeedsGeneral(shoot, selected)
-      ? `<fieldset><legend>عمومی</legend><div class="shoot-items">${renderItems(recordingGeneralItems)}</div></fieldset>`
+    const generalItems = selected ? [
+      ...(recordingNeedsGeneral(shoot, selected) ? recordingGeneralItems : []),
+      ...items.filter(([id]) => id === timerItem[0]),
+    ] : [];
+    const generalRecordingFields = generalItems.length
+      ? `<fieldset><legend>عمومی</legend><div class="shoot-items">${renderItems(generalItems)}</div></fieldset>`
       : "";
     const timeField = departure ? "departureTime" : "arrivalTime";
     const timeInput = selected || equipmentStep ? "" : `<label>${departure ? "ساعت خروج" : "ساعت ورود"}<input type="time" name="${timeField}"${shoot.closedAt ? " disabled" : " required"} value="${escape(shoot.general[timeField])}"></label>`;
@@ -303,7 +305,7 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
     const checklistForm = form("shoot-save", `${hidden("shoot", shoot._id)}${hidden("recording", selected?.id ?? "")}${hidden("revision", checklist.revision)}
       ${sectionFields}${timeInput}
       ${showDraft && !selected?.name ? '<label>عنوان ضبط<input name="name" required maxlength="100"></label>' : ""}
-      ${recordingStartInput}${timerCheckbox}${rulesCard}${generalRecordingFields}${checklistItems}${lostTimeInput}${noteInput}
+      ${recordingStartInput}${rulesCard}${generalRecordingFields}${checklistItems}${lostTimeInput}${noteInput}
       ${shoot.closedAt ? "" : `<button>ذخیرهٔ چک‌لیست</button>
         ${showDraft && selected && !recordingComplete(shoot, selected) ? '<button name="saveMode" value="draft">ذخیرهٔ پیش‌نویس</button>' : ""}`}`);
     const timerPanel = selected && !shoot.closedAt ? `
