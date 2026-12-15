@@ -16,7 +16,7 @@
     (usingPassword ? newPassword : button).focus();
   });
   const fields = form.querySelector("fieldset");
-  const button = form.querySelector("button[type=submit], button:not([type])");
+  const button = form.querySelector("[data-biometric-login]") || form.querySelector("button[type=submit], button:not([type])");
   const status = form.querySelector("[role=status]") || document.querySelector("[role=status]");
   const token = new URLSearchParams(location.hash.slice(1)).get("invite");
   const audience = new URLSearchParams(location.search).get("for") || form.dataset.dashboardLogin || "client";
@@ -66,18 +66,25 @@
       clientExtensionResults: credential.getClientExtensionResults(), response };
   }
   if (loginPassword) {
-    const username = form.elements.username;
-    const updateMode = () => {
-      button.disabled = false;
-      button.textContent = loginPassword.value ? "ورود با رمز" : "ورود با اثر انگشت / Face ID";
-      username.required = Boolean(loginPassword.value);
+    const passwordFields = form.querySelector("[data-password-fields]");
+    const toggle = form.querySelector("[data-password-toggle]");
+    const showPassword = (show) => {
+      passwordFields.hidden = passwordFields.disabled = !show;
+      toggle.setAttribute("aria-expanded", String(show));
     };
-    loginPassword.addEventListener("input", updateMode);
-    window.addEventListener("pageshow", updateMode);
-    updateMode();
+    button.hidden = toggle.hidden = false;
+    loginPassword.required = true;
+    showPassword(Boolean(form.querySelector("[role=alert]")));
+    toggle.addEventListener("click", () => {
+      showPassword(passwordFields.hidden);
+      if (!passwordFields.hidden) form.elements.username.focus();
+    });
+    button.addEventListener("click", startDeviceLogin);
+  } else {
+    form.addEventListener("submit", startDeviceLogin);
   }
-  form.addEventListener("submit", async event => {
-    if (loginPassword?.value) return;
+
+  async function startDeviceLogin(event) {
     event.preventDefault();
     const collectingProfile = token && !profile;
     if (!collectingProfile && !usingPassword && (!window.PublicKeyCredential || !navigator.credentials)) {
@@ -113,5 +120,5 @@
     } catch (error) {
       status.textContent = error.name === "NotAllowedError" ? "گوشی تأیید ورود رو کامل نکرد. قفل صفحه رو چک کن و دوباره امتحان کن." : error.message;
     } finally { button.disabled = false; }
-  });
+  }
 })();

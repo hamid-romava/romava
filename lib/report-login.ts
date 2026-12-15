@@ -48,6 +48,9 @@ export function loginTemplate(csrfToken: string, error: boolean | "expired" = fa
       <form method="post" id="login-form" data-dashboard-login="client">
         <input type="hidden" name="csrf" value="${csrfToken}">
         ${error ? `<p class="error" role="alert">${error === "expired" ? "فرم ورود قدیمی شده. دوباره نام کاربری و رمزت رو وارد کن." : "نام کاربری یا رمز عبور درست نیست."}</p>` : ''}
+        <button class="submit" type="button" data-biometric-login hidden>ورود با اثر انگشت / Face ID</button>
+        <button type="button" data-password-toggle aria-expanded="false" hidden>ورود با رمز</button>
+        <fieldset data-password-fields>
         <div>
           <label for="username">نام و نام خانوادگی</label>
           <input id="username" name="username" autocomplete="username" placeholder="اسم و فامیلت به فارسی" required maxlength="100" spellcheck="false" autocapitalize="none">
@@ -59,7 +62,7 @@ export function loginTemplate(csrfToken: string, error: boolean | "expired" = fa
             <button class="toggle" type="button" id="toggle-password" aria-controls="password">نمایش</button>
           </div>
         </div>
-        <button class="submit" type="submit">ورود با اثر انگشت / Face ID</button><p role="status"></p>
+        <button class="submit" type="submit">ورود با رمز</button></fieldset><p role="status"></p>
       </form>
       <a class="home" href="/">برگشت به سایت</a>
     </section>
@@ -68,7 +71,7 @@ export function loginTemplate(csrfToken: string, error: boolean | "expired" = fa
     const form = document.getElementById('login-form');
     const password = document.getElementById('password');
     const toggle = document.getElementById('toggle-password');
-    const submit = form.querySelector('.submit');
+    const submit = form.querySelector('[data-password-fields] .submit');
     toggle.addEventListener('click', () => {
       const reveal = password.type === 'password';
       password.type = reveal ? 'text' : 'password';
@@ -81,10 +84,10 @@ export function loginTemplate(csrfToken: string, error: boolean | "expired" = fa
     });
     window.addEventListener('pageshow', () => {
       submit.disabled = false;
-      submit.textContent = password.value ? 'ورود با رمز' : 'ورود با اثر انگشت / Face ID';
+      submit.textContent = 'ورود با رمز';
     });
   </script>
-<script src="/dashboard-passkeys.js?v=5" defer></script>
+<script src="/dashboard-passkeys.js?v=6" defer></script>
 </body>
 </html>`);
 }
