@@ -115,7 +115,7 @@ const clientBottomNav = (home: string, current: string, demo = false) => {
   const nav = tabs(clientTabs(home), active, true, demo ? [home, "/r/meeting"] : []);
   return `<div class="client-dock">${nav}
     <button type="button" class="client-more" popovertarget="client-quick-menu" aria-label="باز کردن گزینه‌های ایده‌ها"${active === bank ? ' aria-current="page"' : ""}>＋</button></div>`
-    + `<div id="client-quick-menu" class="client-quick-menu" popover><a href="${bank}">${icon("idea")}<span>بانک بچه ایده‌ها</span></a><a href="${bank}?new=1"><span aria-hidden="true">＋</span><span>ایده‌ی جدید</span></a></div>`;
+    + `<div id="client-quick-menu" class="client-quick-menu" popover><a href="${bank}?bank=1">${icon("book")}<span>ایده با بانک</span></a><a href="${bank}?free=1">${icon("idea")}<span>ایده از خودم</span></a></div>`;
 };
 const clientTabs = (home: string): Tab[] => [
   [home, "گزارش‌ها", "chart"],
