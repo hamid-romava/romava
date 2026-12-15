@@ -320,15 +320,15 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
       ${sectionFields}${timeInput}
       ${showDraft && !selected?.name ? '<label>عنوان ضبط<input name="name" required maxlength="100"></label>' : ""}
       ${recordingStartInput}${selected && rules.length ? `<div class="shoot-items">${renderItems(rules)}${rulesDetails}</div>` : ""}${generalRecordingFields}${checklistItems}${lostTimeInput}${noteInput}
-      ${shoot.closedAt ? "" : `<button>${selected ? (selected.actionStartedAt ? "ذخیره و برگشت به حین ضبط" : "ذخیره و شروع ضبط") : "ذخیرهٔ چک‌لیست"}</button>
-        ${showDraft && selected && !recordingComplete(shoot, selected) ? '<button name="saveMode" value="draft">ذخیرهٔ مرحلهٔ قبل و شروع ضبط</button>' : ""}`}`);
+      ${shoot.closedAt ? "" : `<button class="shoot-save-button">ذخیره</button>
+        ${showDraft && selected && !recordingComplete(shoot, selected) ? '<button class="shoot-save-button" name="saveMode" value="draft">ذخیرهٔ قبل</button>' : ""}`}`);
     const timerPanel = selected?.actionStartedAt && !shoot.closedAt ? `
       <style>
         .shoot-timer{position:sticky;top:calc(8px + env(safe-area-inset-top,0px));z-index:20;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;justify-items:center;gap:4px 8px;margin:10px 0;padding:6px 10px;border:1px solid #ffffff26;border-radius:16px;background:rgba(0,0,0,.82);color:#fff;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 4px 14px #3528141a}
         .shoot-timer-dial{--timer-progress:100%;display:grid;place-items:center;width:clamp(76px,20vw,88px);aspect-ratio:1;border-radius:50%;padding:2px;background:conic-gradient(#ffb268 var(--timer-progress),#ffffff38 0)}
         .shoot-timer-face{display:grid;place-content:center;text-align:center;width:100%;height:100%;border-radius:50%;background:#101010}
         .shoot-timer [role=timer]{display:block;color:inherit;font:500 clamp(18px,4.5vw,22px)/1.1 system-ui,sans-serif;font-variant-numeric:tabular-nums}
-        .shoot-timer button{width:auto;min-height:40px;margin:0;padding:6px 13px;border:0;border-radius:999px;background:#ffffff20;color:#fff}
+        .shoot-timer button{width:100%;min-height:40px;margin:0;padding:6px 13px;border:0;border-radius:999px;background:#ffffff20;color:#fff}
         .shoot-timer [data-timer-toggle]{background:#ffb25e;color:#2b1c11;font-weight:700}
         .shoot-timer button:disabled{opacity:.45}
         .shoot-timer button:focus-visible{outline:2px solid #664327;outline-offset:2px}
@@ -342,7 +342,8 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
         <button type="button" data-timer-reset disabled>از اول</button>
         <span role="status"></span>
       </section><script src="/shoot-timer.js" defer></script>` : "";
-    const checklistCard = `<section class="card">
+    const checklistCard = `<section class="card shoot-checklist-card">
+      <style>.shoot-checklist-card form button{display:block;width:100%;box-sizing:border-box}</style>
       <h2>${selected ? escape(selected.name || `ضبط ${format.format(shoot.recordings.indexOf(selected) + 1)}`) : title}</h2>
       ${selected ? "<h3>چک‌لیست پیش از ضبط</h3>" : ""}
       ${selected?.actionStartedAt && !shoot.closedAt ? `<p><a href="${escape(link(shoot._id, selected.id) + "&phase=action")}">باز کردن حین ضبط</a></p>` : ""}
@@ -391,7 +392,7 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
         .shoot-action form:has(#action-tab-1:checked) [data-action-panel="0"]{display:none}
 .shoot-action fieldset{margin:12px 0;padding:10px 14px;border:1px solid #dacdb9;border-radius:14px;background:#fffaf1}
         .shoot-action label{display:flex;align-items:center;gap:8px;padding:6px 0}.shoot-action label input{width:auto;margin:0}
-        .shoot-action .action-nested{padding-inline-start:24px}.shoot-action footer{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+        .shoot-action .action-nested{padding-inline-start:24px}.shoot-action footer{display:block}.shoot-action footer button{display:block;width:100%;box-sizing:border-box}
       </style><main class="shoot-action" aria-labelledby="shoot-action-title">
         <div class="shoot-action-header"><a href="${escape(actionUrl)}" aria-label="برگشت به مراحل ضبط">‹</a><h1 id="shoot-action-title">چک‌لیست حین ضبط</h1></div>
         ${timerPanel}
@@ -402,7 +403,7 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
           </div>
           ${actionGroups.map((group, index) => `<fieldset id="action-panel-${index}" data-action-panel="${index}"><legend class="sr-only">${group.title}</legend>${group.items.map(([id, label]) =>
             `<label${id === "concision" ? ' class="action-nested"' : ""}><input type="checkbox" name="checked" value="${id}"${selected.actionChecked?.includes(id) ? " checked" : ""}> <span>${id === "quantify" ? label.replace("کمی‌اش کن", "<strong>کمی‌اش کن</strong>") : label}</span></label>`).join("")}</fieldset>`).join("")}
-          <footer><button type="submit">ذخیرهٔ چک‌لیست حین ضبط</button></footer>`)}
+          <footer><button type="submit" class="shoot-save-button">ذخیره</button></footer>`)}
       </main>`;
     }
 
