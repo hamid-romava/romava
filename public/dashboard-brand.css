@@ -209,7 +209,7 @@ body.team-panel .member-table thead th {
 body.team-panel, body:has(.app-header .app-brand) {
   --brand-line: #dedad3;
   --brand-focus: #79372d;
-  background: radial-gradient(ellipse at 88% 0, #f2e9da 0, transparent 33rem), #f7f6f3;
+  background: #f3f0e9;
   color: #232a38;
 }
 body .app-header, body.team-panel .app-header {
@@ -285,9 +285,7 @@ body.team-panel:has([data-dashboard-login]) {
     #f5f2eb;
 }
 body.dashboard-sign-in .login,
-body.team-panel [data-dashboard-login],
-body :is(.app-drawer,.team-menu),
-body.team-panel .team-menu {
+body.team-panel [data-dashboard-login] {
   background: rgb(255 254 249 / 82%);
   backdrop-filter: blur(26px) saturate(115%);
   -webkit-backdrop-filter: blur(26px) saturate(115%);
@@ -305,7 +303,30 @@ body.dashboard-sign-in #password-choice {
   background: transparent;
   color: #33392e;
 }
-body :is(.app-drawer,.team-menu)::backdrop {background: rgb(23 26 20 / 27%)}
+body :is(.app-drawer,.team-menu), body.team-panel .team-menu {
+  background: #f7f4ed;
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  body :is(.app-drawer,.team-menu), body.team-panel .team-menu {
+    background: rgb(249 246 239 / 65%);
+    backdrop-filter: blur(26px) saturate(115%);
+    -webkit-backdrop-filter: blur(26px) saturate(115%);
+  }
+}
+body :is(.app-drawer,.team-menu)::backdrop {background: transparent}
+body .app-drawer .app-drawer-links .drawer-signout button,
+body.team-panel .team-menu form button {
+  width: 100%;
+  justify-content: center;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid #e8c9c3;
+  border-radius: 12px;
+  background: #fae9e5;
+  color: #85413a;
+}
+body .app-drawer .app-drawer-links .drawer-signout button:hover,
+body.team-panel .team-menu form button:hover {background:#f5dad4}
 
 [data-dashboard-login] [hidden] {display:none!important}
 [data-dashboard-login] [data-password-fields] {display:grid;gap:12px;border:0;padding:0;margin:0;min-width:0}
@@ -325,7 +346,6 @@ body .app-drawer .team-menu-group h2 {padding-inline:6px;margin-block:0 6px}
 body .app-drawer .drawer-signout {margin:0;padding:0}
 body .app-drawer .app-drawer-links .drawer-signout button {
   display:flex;
-  border-bottom:0;
 }
 body :is(.app-drawer,.team-menu) .team-menu-group + .team-menu-group {
   border-top: 0;

@@ -86,15 +86,6 @@ const css=`
 body:has(.app-tabs-floating) {
   padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
 }
-body:has(.app-tabs-floating)::after {
-  content: "";
-  position: fixed;
-  inset: auto 0 0;
-  z-index: 29;
-  height: calc(66px + env(safe-area-inset-bottom, 0px));
-  background: linear-gradient(to bottom, transparent, rgb(0 0 0 / 21%));
-  pointer-events: none;
-}
 body:has(.app-tabs):not(:has(.app-tabs-floating)){padding-bottom:calc(80px + env(safe-area-inset-bottom))}
 .app-drawer,.team-menu{position:fixed;inset:0;width:100%;height:100vh;height:100dvh;max-width:none;max-height:none;box-sizing:border-box;margin:0;padding:calc(20px + env(safe-area-inset-top)) max(20px,calc((100% - 560px)/2)) calc(20px + env(safe-area-inset-bottom));border:0;background:#fff;color:#26324a;overflow-y:auto;overscroll-behavior:contain}
 .app-drawer:popover-open,.team-menu:popover-open{display:flex;flex-direction:column}
