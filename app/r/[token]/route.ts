@@ -43,12 +43,12 @@ export async function GET(request: Request, { params }: Context) {
           radial-gradient(ellipse at 42% 42%,#fff5db 0%,transparent 55%),
           radial-gradient(ellipse at 85% 85%,#d1d6bd 0%,transparent 55%),#e9ddc9}
         .page{width:min(100%,760px);margin:auto;padding:16px}
-        .welcome{display:grid;grid-template-columns:1fr 1fr;gap:clamp(20px,5vw,48px);place-items:center;min-height:max(320px,calc(100svh - 172px));padding:24px 12px;text-align:center;color:#34382b}
+        .welcome{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(14px,4vw,32px);width:min(100%,520px);margin:auto;align-content:center;place-items:center;min-height:max(320px,calc(100svh - 172px));padding:24px 12px;text-align:center;color:#34382b}
         .welcome-page .app-header img.dashboard-mark{display:none}
-        .welcome-art{width:100%;display:grid;justify-items:center;gap:14px}.welcome .welcome-symbol{width:clamp(34px,6vw,48px);height:auto;display:block}.welcome-copy{min-width:0}
+        .welcome-art{display:grid;justify-items:center}.welcome .welcome-symbol{width:clamp(34px,6vw,48px);height:auto;display:block}.welcome-copy{min-width:0;justify-self:start;text-align:right}
         .welcome h1{margin:0;padding:0 .12em .2em;font:400 clamp(48px,8vw,84px)/1.28 Lalezar,Yekan,sans-serif;background:none;color:#803d30;text-shadow:1px 1px 0 #f6e1bb,2px 2px 0 #b87959}
         .welcome p{margin:16px 0 0;font-size:clamp(17px,4vw,25px);color:#655340}
-        .welcome-tv{width:100%;max-width:330px;margin:0;padding:13px;display:grid;grid-template-columns:minmax(0,1fr) 31px;gap:9px;direction:ltr;align-items:center;border:1px solid #684d35;border-radius:22px;background:linear-gradient(145deg,#987351,#503827);box-shadow:inset 0 1px 3px #f7d1a063,0 12px 24px #49372135}
+        .welcome-tv{grid-column:1/-1;width:100%;max-width:330px;margin:0;padding:13px;display:grid;grid-template-columns:minmax(0,1fr) 31px;gap:9px;direction:ltr;align-items:center;border:1px solid #684d35;border-radius:22px;background:linear-gradient(145deg,#987351,#503827);box-shadow:inset 0 1px 3px #f7d1a063,0 12px 24px #49372135}
         .welcome-screen{margin:0;overflow:hidden;aspect-ratio:4/3;border:4px solid #2c261e;border-radius:17px;background:#1f2429;box-shadow:0 0 0 1px #e3c18b6e}
         .welcome-screen img{display:block;width:100%;height:100%;object-fit:cover}
         .welcome-tv-controls{display:grid;justify-items:center;gap:9px}
@@ -65,12 +65,12 @@ export async function GET(request: Request, { params }: Context) {
       <body class="welcome-page"><div class="page"><header></header><main class="welcome">
       <div class="welcome-art">
         <img class="welcome-symbol" src="/brand/romava-symbol-focus.svg" alt="روماوا">
+      </div>
+      <div class="welcome-copy"><h1>خوش اومدی</h1><p>به سفر نور، با روماوا…</p></div>
         <figure class="welcome-tv" aria-label="تلویزیون قدیمی روماوا">
           <div class="welcome-screen"><img src="/studio/v4-assets/theatre-hero.png" alt="صندلی روی صحنه زیر نور با پرده‌های قرمز"></div>
           <div class="welcome-tv-controls" aria-hidden="true"><i></i><i></i><span></span></div>
         </figure>
-      </div>
-      <div class="welcome-copy"><h1>خوش اومدی</h1><p>به سفر نور، با روماوا…</p></div>
       </main></div></body></html>`;
     return new Response(clientNavigation(welcome, token, path, report.access === "demo"), { headers: htmlHeaders });
   }
