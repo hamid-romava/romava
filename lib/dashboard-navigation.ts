@@ -84,7 +84,10 @@ const css=`
 body .client-dock .app-tabs.app-tabs-floating{position:relative;inset:auto;flex:1;min-width:0;width:auto;margin:0}
 .client-dock .client-more{flex:none}
 .client-quick-menu{position:fixed;inset:auto auto calc(72px + env(safe-area-inset-bottom,0px)) max(14px,calc((100% - 408px)/2));margin:0;width:max-content;padding:6px;border:1px solid #d6dacd;border-radius:16px;background:#fcfcf8;color:#233323;box-shadow:0 6px 24px #17261a26}
-.client-quick-menu a{display:flex;align-items:center;gap:8px;padding:12px;color:inherit;text-decoration:none}
+.client-quick-menu a{display:flex;align-items:center;gap:8px;padding:12px;border-radius:11px;color:inherit;text-decoration:none}
+.client-quick-menu .quick-primary{background:#374831;color:#fff;font-weight:700}
+.client-quick-menu .quick-primary:hover{background:#293a25}
+.client-quick-menu a + a{margin-top:4px}
 .client-quick-menu::backdrop{background:transparent}
 .app-tabs-floating svg { width: 18px; height: 18px; }
 .app-tabs-floating a:focus-visible {
@@ -115,7 +118,7 @@ const clientBottomNav = (home: string, current: string, demo = false) => {
   const nav = tabs(clientTabs(home), active, true, demo ? [home, "/r/meeting"] : []);
   return `<div class="client-dock">${nav}
     <button type="button" class="client-more" popovertarget="client-quick-menu" aria-label="باز کردن گزینه‌های ایده‌ها"${active === bank ? ' aria-current="page"' : ""}>＋</button></div>`
-    + `<div id="client-quick-menu" class="client-quick-menu" popover><a href="${bank}?bank=1">${icon("book")}<span>ایده با بانک</span></a><a href="${bank}?free=1">${icon("idea")}<span>ایده از خودم</span></a></div>`;
+    + `<div id="client-quick-menu" class="client-quick-menu" popover><a class="quick-primary" href="${bank}?bank=1">${icon("book")}<span>ایده با بانک</span></a><a href="${bank}?free=1">${icon("idea")}<span>ایده از خودم</span></a></div>`;
 };
 const clientTabs = (home: string): Tab[] => [
   [home, "گزارش‌ها", "chart"],
