@@ -63,6 +63,20 @@ export async function activationProfile(token: string, name: string) {
   return account;
 }
 
+export async function activateWithPassword(token: string, name: string, password: unknown) {
+  if (typeof password !== "string" || password.trim().length < 8 || password.length > 256 ||
+      !/\p{L}/u.test(password) || !/\p{Nd}/u.test(password)) {
+    throw new ActivationInputError("رمز باید حداقل ۸ نویسه و ترکیبی از حرف و عدد باشه.");
+  }
+  const account = await activationProfile(token, name);
+  if (!account) return null;
+  const credential = await createDashboardPassword(password);
+  return (await dashboardSetup()).findOneAndUpdate({ _id: account._id, ...activeInvite(token) }, {
+    $set: { password: credential, requirePasswordChange: false, updatedAt: new Date() },
+    $unset: { activation: "" },
+  }, { returnDocument: "after" });
+}
+
 export async function registrationOptions(token: string, rpID: string, name: string) {
   const account = await activationProfile(token, name);
   if (!account) return null;

@@ -3,6 +3,11 @@ import { applyDashboardBrand, dashboardLogo, dashboardSymbol } from "./dashboard
 export { dashboardLogo };
 
 const paths = {
+ lock:'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4m-4 4v2',
+ people:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-4M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8',
+ book:'M4 4h15v16H4zm4 0v16m3-12h5m-5 4h5',
+ idea:'M9 18h6m-5 3h4m-5-6a6 6 0 1 1 6 0v3H9z',
+ exit:'M11 4H4v16h7m-2-8h12m-4-4 4 4-4 4',
  home:'M3 10l9-7 9 7v10H3zM9 20v-7h6v7',
  prep:'M5 5h14v15H5zM8 3v4m8-4v4m-8 6 3 3 5-6',
  renewal:'M4 6h16v14H4zM8 3v5m8-5v5M4 10h16m-5 4a3.2 3.2 0 1 0 .3 3m.2-5v3h-3',
@@ -17,6 +22,22 @@ const paths = {
 type Icon = keyof typeof paths;
 type Tab = [href: string, label: string, icon: Icon];
 const icon = (name: Icon) =>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]}"/></svg>`;
+const menuIcons: Record<string, Icon> = {
+  "/": "home", "/blackhorse": "renewal", "/r/plans": "chart", "/r/collaboration": "book",
+  "/r/discovery": "prep", "/r/concerns": "idea", "/r/feedback": "meet",
+  "/r/onboarding?view=replay": "renewal", "/r/onboarding?view=password": "lock",
+  concerns: "idea", "client-accounts": "people", discovery: "prep", feedback: "meet",
+  "team-members": "people", collaboration: "people", brandbook: "book",
+  "culture-addendum": "book", "recording-rules": "shoot", "onboarding-options": "renewal",
+  password: "lock", pricing: "chart", "project-shares": "chart", qc: "prep",
+};
+function menuRows(markup: string) {
+  return markup.replace(/(<a\b[^>]*href="([^"]+)"[^>]*>)([^<]+)(<\/a>)/g,
+    (_, open, href: string, label: string, close) => {
+      const key = href.startsWith("/blackhorse?view=") ? href.slice("/blackhorse?view=".length) : href;
+      return open + icon(menuIcons[key] ?? "book") + "<span>" + label + "</span>" + icon("back") + close;
+    });
+}
 const css=`
 .app-header{display:grid!important;grid-template-columns:minmax(60px,1fr) minmax(0,2fr) minmax(60px,1fr);align-items:center;gap:8px}
 .app-header>.app-brand,.app-header>.team-brand{grid-area:1/1;display:flex;align-items:center;gap:6px;min-width:0}
@@ -118,11 +139,11 @@ export function clientNavigation(html: string, token: string, current: string, d
   const picker=hero[1].match(/<form class="month-picker"[\s\S]*?<\/form>/)?.[0]??'';
   const title=context?.[1]??(current===home+'?view=monthly'?'گزارش ماهانه':null)??(({ '/r/collaboration':'شناخت و اصول همکاری','/r/concerns?new=1':'ایده جدید','/r/concerns':'بانک بچه ایده‌ها','/r/discovery':'پرسشنامهٔ کشف','/r/feedback':'انتقادات و پیشنهادات','/r/preparation':'آمادگی ضبط','/r/plans':'طرح‌های پیشنهادی تولید محتوا','/r/meeting':'جلسه ماهانه' } as Record<string, string>)[current]??'گزارش عملکرد');
   const header=`<header class="topbar app-header"><div class="app-brand"><button class="app-button" type="button" popovertarget="client-drawer" aria-label="منوی بیشتر">${icon('menu')}</button><img class="dashboard-mark" src="${dashboardSymbol}" alt="روماوا"></div><p class="app-title"${isMeeting?' id="meeting-context"':''}>${title}</p>${current===home?'':parent ? back(...parent) : back(demo ? '/r/preparation' : home,'بازگشت به داشبورد')}${current.startsWith(home)?'<span id="accountName" hidden></span>':''}${picker}</header>`;
-  const drawer=`<div id="client-drawer" class="app-drawer" popover><div class="app-drawer-head"><img class="drawer-logo" src="${dashboardLogo}" alt="روماوا"><button class="app-button" type="button" popovertarget="client-drawer" popovertargetaction="hide" aria-label="بستن منو">×</button></div><nav class="app-drawer-links" aria-label="بخش‌های داشبورد">${archived??''}<a class="app-link" href="/r/plans">طرح‌های پیشنهادی تولید محتوا</a>${demo ? "" : `<a class="app-link" href="/r/collaboration"${current==="/r/collaboration"?' aria-current="page"':""}>شناخت و اصول همکاری</a>`}<a class="app-link" href="/r/discovery"${current==="/r/discovery"?' aria-current="page"':""}>پرسشنامهٔ کشف</a><a class="app-link" href="/r/concerns"${current==="/r/concerns"?' aria-current="page"':""}>بانک بچه ایده‌ها</a><a class="app-link" href="/r/feedback"${current==="/r/feedback"?' aria-current="page"':""}>انتقادات و پیشنهادات</a><a class="app-link" href="/r/onboarding?view=replay">مرور دوبارهٔ آنبوردینگ</a><a class="app-link" href="/r/onboarding?view=password">تغییر رمز</a><a class="app-link" href="/">سایت روماوا</a></nav><form method="post" action="${home}"><input type="hidden" name="action" value="logout"><button class="app-link">خروج از حساب</button></form>${dashboardVersionLabel}</div>`;
+  const drawer=`<div id="client-drawer" class="app-drawer" popover><div class="app-drawer-head"><img class="drawer-logo" src="${dashboardLogo}" alt="روماوا"><button class="app-button" type="button" popovertarget="client-drawer" popovertargetaction="hide" aria-label="بستن منو">×</button></div><nav class="app-drawer-links" aria-label="بخش‌های داشبورد">${archived??''}<a class="app-link" href="/r/plans">طرح‌های پیشنهادی تولید محتوا</a>${demo ? "" : `<a class="app-link" href="/r/collaboration"${current==="/r/collaboration"?' aria-current="page"':""}>شناخت و اصول همکاری</a>`}<a class="app-link" href="/r/discovery"${current==="/r/discovery"?' aria-current="page"':""}>پرسشنامهٔ کشف</a><a class="app-link" href="/r/concerns"${current==="/r/concerns"?' aria-current="page"':""}>بانک بچه ایده‌ها</a><a class="app-link" href="/r/feedback"${current==="/r/feedback"?' aria-current="page"':""}>انتقادات و پیشنهادات</a><a class="app-link" href="/r/onboarding?view=replay">مرور دوبارهٔ آنبوردینگ</a><a class="app-link" href="/r/onboarding?view=password">تغییر رمز</a><a class="app-link" href="/">سایت روماوا</a></nav><form method="post" action="${home}"><input type="hidden" name="action" value="logout"><button class="app-link">${icon("exit")}<span>خروج از حساب</span></button></form>${dashboardVersionLabel}</div>`;
   html=html.replace(hero[0],()=>header);
   if(archived)html=html.replace(archived,'');
   if(context)html=html.replace(context[0],'');
-  return applyDashboardBrand(html.replace('</head>',`<style>${css}</style></head>`).replace('</body>',()=>drawer+tabs(clientTabs(home),current, true, demo ? [home, home + "?view=monthly", "/r/meeting"] : [])+'</body>'));
+  return applyDashboardBrand(html.replace('</head>',`<style>${css}</style></head>`).replace('</body>',()=>menuRows(drawer)+tabs(clientTabs(home),current, true, demo ? [home, home + "?view=monthly", "/r/meeting"] : [])+'</body>'));
 }
 
 export function teamNavigationLayout(html: string, view: string, backLink?: readonly [string,string]) {
@@ -131,7 +152,7 @@ export function teamNavigationLayout(html: string, view: string, backLink?: read
   const team='/blackhorse';
   const creator = html.includes('data-team-role="creator"');
   const logout=html.match(/<form method="post" action="\/blackhorse">[\s\S]*?<\/form>/)?.[0];
-  if(logout)html=html.replace(logout,'').replace('</nav>\n  </div>',()=>'</nav>'+logout.replace('>خروج<','>خروج از حساب<')+dashboardVersionLabel+'</div>');
+  if(logout)html=html.replace(logout,'').replace('</nav>\n  </div>',()=>'</nav>'+logout.replace('>خروج<',`>${icon("exit")}<span>خروج از حساب</span><`)+dashboardVersionLabel+'</div>');
   const bottomTabs: Tab[] = creator
     ? [[team+'?view=shoots','چک‌لیست آفیش','shoot'],[team+'?view=qc','QC سایت','prep']]
     : [[team+'?view=requests','درخواست‌ها','inbox'],[team+'?view=analytics','آمار سایت','chart'],[team+'?view=shoots','چک‌لیست آفیش','shoot']];
@@ -156,7 +177,7 @@ export function teamNavigationLayout(html: string, view: string, backLink?: read
       ["استراتژی و تنظیمات", creator ? [] : [team + "?view=pricing", team + "?view=project-shares", team + "?view=qc"]],
     ] as const;
     return open + groups.map(([label, hrefs]) => {
-      const items = hrefs.map(href => menuLinks.get(href) ?? "").join("");
+      const items = menuRows(hrefs.map(href => menuLinks.get(href) ?? "").join(""));
       return items ? `<section class="team-menu-group" aria-label="${label}"><h2>${label}</h2>${items}</section>` : "";
     }).join("") + "</nav>";
   });

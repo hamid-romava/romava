@@ -45,7 +45,7 @@ export function loginTemplate(csrfToken: string, error: boolean | "expired" = fa
         <img class="brand" src="/brand/romava-logo-focus.svg" alt="روماوا">
         <h1 id="login-title">ورود به داشبورد</h1>
       </header>
-      <p><a href="/access?for=client">ورود با گوشی</a></p><form method="post" id="login-form">
+      <form method="post" id="login-form" data-dashboard-login="client">
         <input type="hidden" name="csrf" value="${csrfToken}">
         ${error ? `<p class="error" role="alert">${error === "expired" ? "فرم ورود قدیمی شده. دوباره نام کاربری و رمزت رو وارد کن." : "نام کاربری یا رمز عبور درست نیست."}</p>` : ''}
         <div>
@@ -55,11 +55,11 @@ export function loginTemplate(csrfToken: string, error: boolean | "expired" = fa
         <div>
           <label for="password">رمز عبور</label>
           <div class="password-wrap">
-            <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="256">
+            <input id="password" name="password" type="password" autocomplete="current-password" maxlength="256">
             <button class="toggle" type="button" id="toggle-password" aria-controls="password">نمایش</button>
           </div>
         </div>
-        <button class="submit" type="submit">ورود</button>
+        <button class="submit" type="submit">ورود با اثر انگشت / Face ID</button><p role="status"></p>
       </form>
       <a class="home" href="/">برگشت به سایت</a>
     </section>
@@ -75,14 +75,16 @@ export function loginTemplate(csrfToken: string, error: boolean | "expired" = fa
       toggle.textContent = reveal ? 'پنهان' : 'نمایش';
     });
     form.addEventListener('submit', () => {
+      if (!password.value) return;
       submit.disabled = true;
       submit.textContent = 'در حال ورود…';
     });
     window.addEventListener('pageshow', () => {
       submit.disabled = false;
-      submit.textContent = 'ورود';
+      submit.textContent = password.value ? 'ورود با رمز' : 'ورود با اثر انگشت / Face ID';
     });
   </script>
+<script src="/dashboard-passkeys.js?v=5" defer></script>
 </body>
 </html>`);
 }

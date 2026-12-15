@@ -34,7 +34,7 @@ function page(body: string, view = "", backLink?: readonly [string,string]) { re
 .card textarea{display:block;width:100%;font:inherit;color:inherit;border:1px solid #dce2ef;border-radius:10px;padding:12px;margin:8px 0 18px;resize:vertical}</style></head><body class="team-panel"><div class="page">${body}</div></body></html>`, view, backLink); }
 function login(request: Request, error = "") {
   const nonce = loginNonce();
-  return new Response(page(`<header><img src="${dashboardLogo}" alt="روماوا"><span>ورود تیم</span></header><form class="login" method="post"><h1>ورود به داشبورد تیم</h1>${error ? `<p role="alert">${escape(error)}</p>` : ""}<input type="hidden" name="csrf" value="${nonce}"><label>نام کاربری<input name="username" autocomplete="username" required></label><label>رمز عبور<input name="password" type="password" autocomplete="current-password" required></label><button>ورود به پنل تیم</button></form><p><a href="/access?for=team">ورود با گوشی</a></p>`), { headers: { ...headers, "Set-Cookie": `romava_team_csrf=${nonce}; Path=/blackhorse; HttpOnly; SameSite=Strict; Max-Age=600${new URL(request.url).protocol === "https:" ? "; Secure" : ""}` } });
+  return new Response(page(`<header><img src="${dashboardLogo}" alt="روماوا"><span>ورود تیم</span></header><form class="login" method="post" data-dashboard-login="team"><h1>ورود به داشبورد تیم</h1>${error ? `<p role="alert">${escape(error)}</p>` : ""}<input type="hidden" name="csrf" value="${nonce}"><label>نام کاربری<input name="username" autocomplete="username" required></label><label>رمز عبور<input name="password" type="password" autocomplete="current-password"></label><button type="submit">ورود با اثر انگشت / Face ID</button><p role="status"></p></form><script src="/dashboard-passkeys.js?v=5" defer></script>`), { headers: { ...headers, "Set-Cookie": `romava_team_csrf=${nonce}; Path=/blackhorse; HttpOnly; SameSite=Strict; Max-Age=600${new URL(request.url).protocol === "https:" ? "; Secure" : ""}` } });
 }
 const analyticsTestCookie = "romava_ga_test";
 
@@ -672,7 +672,7 @@ export async function POST(request: Request) {
   if (!/^[a-f0-9]{48}$/.test(csrf) || form.get("csrf") !== csrf) return login(request, "فرم ورود منقضی شده. دوباره وارد شو.");
   const password = form.get("password");
   const username = String(form.get("username") || "").trim().toLowerCase();
-  const role: TeamRole | null = username === "romava" ? "manager" : username === "creator" ? "creator" : null;
+  const role: TeamRole | null = (username === "romava" || username === "روماوا") ? "manager" : username === "creator" ? "creator" : null;
   if (typeof password !== "string" || password.length > 256) return login(request, "نام کاربری یا رمز عبور درست نیست.");
   try {
     if (!role) {

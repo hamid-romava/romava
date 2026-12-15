@@ -29,7 +29,7 @@ const steps: Record<Audience, readonly SetupStep[]> = {
 
 const profileSteps: SetupStep[] = [
   { title: "اطلاعات قرارداد", text: "برای تنظیم قرارداد، کد ملی و آدرس پستی‌ات رو وارد کن.", check: "", inputs: '<label>کد ملی<input name="nationalId" dir="ltr" inputmode="numeric" minlength="10" maxlength="10" required></label><label>آدرس پستی<textarea name="address" maxlength="600" autocomplete="street-address" rows="3" required></textarea></label>' },
-  { title: "ایمیل جلسات آنلاین", text: "دعوت‌نامهٔ جلسه‌های آنلاین رو به این ایمیل می‌فرستیم.", check: "", inputs: '<label>ایمیل<input type="email" name="email" dir="ltr" autocomplete="email" maxlength="254" required></label>' },
+  { title: "ایمیل جلسات آنلاین", text: "جیمیل فعالی رو وارد کن که باهاش می‌تونی وارد Google Meet بشی. دعوت‌نامهٔ جلسه‌ها رو به همین جیمیل می‌فرستیم.", check: "", inputs: '<label>جیمیل<input type="email" name="email" placeholder="name@gmail.com" dir="ltr" autocomplete="email" maxlength="254" required></label>' },
   { title: "تاریخ تولد", text: "تاریخ تولدت رو برای برنامه‌ریزی مناسبت‌ها می‌پرسیم.", check: "", inputs: '<label>تاریخ تولد (شمسی)<input name="birthday" dir="ltr" placeholder="۱۳۷۰/۰۶/۱۵" maxlength="10" required></label>' },
 ];
 
@@ -132,6 +132,7 @@ function screen(step: SetupStep, index: number, total: number, action: string, c
   .setup-culture footer{padding:8px 16px;text-align:center}
   .setup-culture footer button{width:100%}
   .setup-culture.setup-guide-sheet[open]{grid-template-rows:auto minmax(0,1fr)}
+  .setup-guide-content .guide-rules li{font:inherit;color:inherit}
   .setup-guide-content{overflow:auto;padding:0 16px 24px;overscroll-behavior:contain}
   #setup-form[hidden]{display:none}
   .setup-culture footer[hidden]{display:none}
@@ -277,8 +278,8 @@ export async function dashboardOnboarding(
         next.address = field("address");
         if (!/^\d{10}$/.test(next.nationalId) || !next.address || next.address.length > 600) return render("کد ملی ۱۰ رقمی و آدرس پستی رو وارد کن.");
       } else if (profileIndex === 1) {
-        next.email = field("email");
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(next.email) || next.email.length > 254) return render("آدرس ایمیل رو کامل بنویس.");
+        next.email = field("email").toLowerCase();
+        if (!/^[^\s@]+@gmail\.com$/.test(next.email) || next.email.length > 254) return render("یه آدرس جیمیل کامل وارد کن.");
       } else {
         next.birthday = digits(field("birthday")).replace(/-/g,"/");
         if (!validBirthday(next.birthday)) return render("تاریخ تولد شمسی رو مثل ۱۳۷۰/۰۶/۱۵ وارد کن.");

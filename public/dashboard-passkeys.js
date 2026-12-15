@@ -1,10 +1,25 @@
 (() => {
-  const form = document.querySelector("#device-login");
+  const form = document.querySelector("#device-login, [data-dashboard-login]");
+  if (!form) return;
+  const loginPassword = form.matches("[data-dashboard-login]") ? form.elements.password : null;
+  const passwordChoice = form.querySelector("#password-choice");
+  const passwordField = form.querySelector("#new-password-field");
+  const newPassword = form.elements.newPassword;
+  let usingPassword = false;
+  passwordChoice?.addEventListener("click", () => {
+    usingPassword = !usingPassword;
+    passwordField.hidden = newPassword.disabled = !usingPassword;
+    newPassword.required = usingPassword;
+    button.textContent = usingPassword ? "ذخیره رمز و ادامه" : "ورود با اثر انگشت / Face ID";
+    passwordChoice.textContent = usingPassword ? "ورود با اثر انگشت / Face ID" : "تعیین رمز";
+    status.textContent = "";
+    (usingPassword ? newPassword : button).focus();
+  });
   const fields = form.querySelector("fieldset");
-  const button = form.querySelector("button");
-  const status = document.querySelector("[role=status]");
+  const button = form.querySelector("button[type=submit], button:not([type])");
+  const status = form.querySelector("[role=status]") || document.querySelector("[role=status]");
   const token = new URLSearchParams(location.hash.slice(1)).get("invite");
-  const audience = new URLSearchParams(location.search).get("for") || "client";
+  const audience = new URLSearchParams(location.search).get("for") || form.dataset.dashboardLogin || "client";
   let profile;
   if (token) {
     fields.hidden = fields.disabled = false;
@@ -50,11 +65,23 @@
       authenticatorAttachment: credential.authenticatorAttachment ?? undefined,
       clientExtensionResults: credential.getClientExtensionResults(), response };
   }
+  if (loginPassword) {
+    const username = form.elements.username;
+    const updateMode = () => {
+      button.disabled = false;
+      button.textContent = loginPassword.value ? "ورود با رمز" : "ورود با اثر انگشت / Face ID";
+      username.required = Boolean(loginPassword.value);
+    };
+    loginPassword.addEventListener("input", updateMode);
+    window.addEventListener("pageshow", updateMode);
+    updateMode();
+  }
   form.addEventListener("submit", async event => {
+    if (loginPassword?.value) return;
     event.preventDefault();
     const collectingProfile = token && !profile;
-    if (!collectingProfile && (!window.PublicKeyCredential || !navigator.credentials)) {
-      status.textContent = "برای ورود با گوشی، صفحه رو مستقیم در Safari یا Chrome باز کن.";
+    if (!collectingProfile && !usingPassword && (!window.PublicKeyCredential || !navigator.credentials)) {
+      status.textContent = "برای ورود با اثر انگشت یا Face ID، صفحه رو مستقیم در Safari یا Chrome باز کن.";
       return;
     }
     button.disabled = true;
@@ -66,10 +93,15 @@
         await send({ action: "profile", ...details });
         profile = details;
         fields.hidden = fields.disabled = true;
-        document.querySelector("#access-title").textContent = "ورود با گوشی رو فعال کن";
-        document.querySelector("#device-setup-help").hidden = false;
-        button.textContent = "فعال‌کردن ورود با گوشی";
+        document.querySelector("#access-title").textContent = "روش ورودت رو انتخاب کن";
+        button.textContent = "ورود با اثر انگشت / Face ID";
+        passwordChoice.hidden = false;
         button.focus();
+        return;
+      }
+      if (usingPassword) {
+        const result = await send({ action: "password", password: newPassword.value, ...profile });
+        location.replace(result.destination);
         return;
       }
       const options = await send({ action: "options", ...profile });

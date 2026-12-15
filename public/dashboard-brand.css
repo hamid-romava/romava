@@ -251,3 +251,58 @@ body:not(.setup-spotlight) .app-tabs a[aria-current] {background:#ece5da;color:#
 @media(prefers-reduced-transparency:reduce){
   body .app-header, body.team-panel .app-header,body:not(.setup-spotlight) .app-tabs.app-tabs-floating,body.team-panel .app-tabs {background:#faf8f4;backdrop-filter:none;-webkit-backdrop-filter:none}
 }
+
+body :is(.app-drawer,.team-menu),
+body.team-panel .team-menu {
+  background: #fdfcf9;
+}
+body :is(.app-drawer .app-drawer-links,.team-menu .team-menu-links,.team-menu .team-menu-group) {
+  gap: 0;
+}
+body :is(.app-drawer .app-drawer-links .app-link,.team-menu .team-menu-links a),
+body.team-panel .team-menu .team-menu-links a {
+  display: grid;
+  grid-template-columns: 22px minmax(0,1fr) 16px;
+  align-items: center;
+  gap: 11px;
+  min-height: 48px;
+  padding: 10px 6px;
+  border: 0;
+  border-bottom: 1px solid #e8e5de;
+  border-radius: 0;
+  background: transparent;
+  color: #33392e;
+}
+body :is(.app-drawer,.team-menu) nav a svg:last-child {width: 15px;opacity: .6}
+body :is(.app-drawer,.team-menu) nav a:is(:hover,[aria-current="page"]) {background: #eeefe8}
+body :is(.app-drawer,.team-menu) form button {display:flex;align-items:center;gap:10px}
+
+body.dashboard-sign-in,
+body.team-panel:has([data-dashboard-login]) {
+  background:
+    radial-gradient(ellipse at 16% 12%, #d7ddcb 0, transparent 53%),
+    radial-gradient(ellipse at 90% 87%, #e9d8c6 0, transparent 57%),
+    #f5f2eb;
+}
+body.dashboard-sign-in .login,
+body.team-panel [data-dashboard-login],
+body :is(.app-drawer,.team-menu),
+body.team-panel .team-menu {
+  background: rgb(255 254 249 / 82%);
+  backdrop-filter: blur(26px) saturate(115%);
+  -webkit-backdrop-filter: blur(26px) saturate(115%);
+}
+body.dashboard-sign-in main.login {
+  min-height: auto;
+  width: min(390px, calc(100vw - 32px));
+  box-sizing: border-box;
+  padding: 28px;
+  border-radius: 24px;
+}
+body.dashboard-sign-in main.login h1 {font-size:clamp(23px,6vw,29px);text-align:center}
+body.dashboard-sign-in main.login .brand {display:block;margin:auto}
+body.dashboard-sign-in #password-choice {
+  background: transparent;
+  color: #33392e;
+}
+body :is(.app-drawer,.team-menu)::backdrop {background: rgb(23 26 20 / 27%)}
