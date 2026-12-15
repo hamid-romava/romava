@@ -362,3 +362,25 @@ body [data-dashboard-login] [data-login-back] {
   font:inherit;
   cursor:pointer;
 }
+
+body.team-panel:not(:has([data-dashboard-login])),
+body:has(.app-header .app-brand):not(.setup-spotlight) {
+  background: linear-gradient(145deg, #e8ede4 0%, #f6f7f3 60%, #eef0ea 100%) fixed;
+}
+body .app-header .app-brand > button[popovertarget="client-drawer"],
+body.team-panel .app-header .team-menu-toggle {
+  background: #dce5d8;
+  color: #233323;
+  border: 1px solid #aebdaa;
+  border-radius: 14px;
+}
+body .app-header .app-brand > button[popovertarget="client-drawer"]:is(:hover,:focus-visible),
+body.team-panel .app-header .team-menu-toggle:is(:hover,:focus-visible) {
+  background: #cad9c5;
+}
+body .app-drawer .app-drawer-links .drawer-signout button,
+body.team-panel .team-menu form button {
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.5;
+}
