@@ -337,9 +337,9 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
         .shoot-timer [role=status]:empty{display:none}
       </style>
       <section class="shoot-timer" aria-label="تایمر یک‌ساعتهٔ ضبط" data-recording-timer="${escape(shoot._id + ":" + selected.id)}" data-timer-started="${new Date(selected.actionStartedAt).getTime()}">
-        <button type="button" data-timer-reset disabled>از اول</button>
-        <div class="shoot-timer-dial" data-timer-dial><div class="shoot-timer-face"><time role="timer" aria-live="off" dir="ltr">1:00:00</time></div></div>
         <button type="button" data-timer-toggle>شروع</button>
+        <div class="shoot-timer-dial" data-timer-dial><div class="shoot-timer-face"><time role="timer" aria-live="off" dir="ltr">1:00:00</time></div></div>
+        <button type="button" data-timer-reset disabled>از اول</button>
         <span role="status"></span>
       </section><script src="/shoot-timer.js" defer></script>` : "";
     const checklistCard = `<section class="card">
