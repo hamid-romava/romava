@@ -307,13 +307,12 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
         ${showDraft && selected && !recordingComplete(shoot, selected) ? '<button name="saveMode" value="draft">ذخیرهٔ پیش‌نویس</button>' : ""}`}`);
     const timerPanel = selected && !shoot.closedAt ? `
       <style>
-        .shoot-timer{position:sticky;top:calc(8px + env(safe-area-inset-top,0px));z-index:20;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 12px;margin:10px 0;padding:6px 10px;border:1px solid #fff9;border-radius:16px;background:#f7f1e7cf;color:#30241a;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 4px 14px #3528141a}
+        .shoot-timer{position:sticky;top:calc(8px + env(safe-area-inset-top,0px));z-index:20;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;justify-items:center;gap:4px 8px;margin:10px 0;padding:6px 10px;border:1px solid #fff9;border-radius:16px;background:#f7f1e7cf;color:#30241a;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 4px 14px #3528141a}
         .shoot-timer-dial{--timer-progress:100%;display:grid;place-items:center;width:clamp(76px,20vw,88px);aspect-ratio:1;border-radius:50%;padding:2px;background:conic-gradient(#d48132 var(--timer-progress),#ddcbb7 0)}
         .shoot-timer-face{display:grid;place-content:center;text-align:center;width:100%;height:100%;border-radius:50%;background:#f7f1e7}
         .shoot-timer [role=timer]{display:block;color:inherit;font:500 clamp(18px,4.5vw,22px)/1.1 system-ui,sans-serif;font-variant-numeric:tabular-nums}
-        .shoot-timer [data-timer-controls]{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
-        .shoot-timer [data-timer-controls] button{width:auto;min-height:40px;margin:0;padding:6px 13px;border:0;border-radius:999px;background:#e9ddcf;color:#38291f}
-        .shoot-timer [data-timer-controls] [data-timer-toggle]{background:#ffb25e;color:#2b1c11;font-weight:700}
+        .shoot-timer button{width:auto;min-height:40px;margin:0;padding:6px 13px;border:0;border-radius:999px;background:#e9ddcf;color:#38291f}
+        .shoot-timer [data-timer-toggle]{background:#ffb25e;color:#2b1c11;font-weight:700}
         .shoot-timer button:disabled{opacity:.45}
         .shoot-timer button:focus-visible{outline:2px solid #664327;outline-offset:2px}
         .shoot-timer[data-expired] [role=timer]{color:#9d3525}
@@ -321,8 +320,9 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
         .shoot-timer [role=status]:empty{display:none}
       </style>
       <section class="shoot-timer" aria-label="تایمر یک‌ساعتهٔ ضبط" data-recording-timer="${escape(shoot._id + ":" + selected.id)}">
+        <button type="button" data-timer-reset disabled>از اول</button>
         <div class="shoot-timer-dial" data-timer-dial><div class="shoot-timer-face"><time role="timer" aria-live="off" dir="ltr">1:00:00</time></div></div>
-        <div data-timer-controls><button type="button" data-timer-toggle>شروع</button><button type="button" data-timer-reset disabled>از اول</button></div>
+        <button type="button" data-timer-toggle>شروع</button>
         <span role="status"></span>
       </section><script src="/shoot-timer.js" defer></script>` : "";
     const checklistCard = `<section class="card">
