@@ -12,6 +12,7 @@ const recordingGeneralItems = [
   ["water", "قرار دادن آب ولرم کنار مجری"],
   ["doctor-honesty-letter", "گرفتن صداقت‌نامه"],
 ] as const;
+const timerItem = ["recording-timer", "تایمر"] as const;
 const rulesItem = ["recording-rules", "رعایت قوانین ضبط"] as const;
 const arrivalItems = [
   rulesItem,
@@ -102,8 +103,9 @@ type Shoot = {
 const optionalEquipment = new Set(
   ["in", "out"].flatMap(direction => ["gimbal", "marker", "chocolate"].map(item => `equipment-${direction}-${item}`)),
 );
+const isOptionalItem = (id: string) => id === timerItem[0] || optionalEquipment.has(id);
 const allChecked = (items: ReadonlyArray<readonly [string, string]>, checked: readonly string[]) =>
-  items.every(([id]) => optionalEquipment.has(id) || checked.includes(id));
+  items.every(([id]) => isOptionalItem(id) || checked.includes(id));
 const applicableArrivalItems = (shoot: Shoot) => [...arrivalItems, ...recordingGeneralItems.filter(([id]) => shoot.general.checked.includes(id))].filter(([id]) => {
   if (id === "recording-rules") return shoot.general.checked.includes(id) || (!shoot.closedAt && !shoot.general.arrivalTime);
   if (id === "one-companion") return Boolean(shoot.equipmentRequired) || shoot.general.checked.includes(id) || (!shoot.closedAt && !shoot.general.arrivalTime);
@@ -138,6 +140,7 @@ const recordingNeedsGeneral = (shoot: Shoot, row: Recording) =>
 const applicableRecordingItems = (shoot: Shoot, row: Recording) => [
   ...(!shoot.closedAt && !row.revision || row.checked.includes(rulesItem[0]) ? [rulesItem] : []),
   ...(recordingNeedsGeneral(shoot, row) ? recordingGeneralItems : []),
+  ...(!shoot.closedAt || row.checked.includes(timerItem[0]) ? [timerItem] : []),
   ...recordingTypeItems(shoot, row),
 ];
 const requiresRecordingStart = (shoot: Shoot, row: Recording) =>
@@ -227,7 +230,7 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
     const checked = new Set(checklist.checked);
     const status = url.searchParams.get("status");
     const renderItems = (group: ReadonlyArray<readonly [string, string]>) =>
-      group.map(([id, label]) => `<label><input type="checkbox" name="checked"${shoot.closedAt ? " disabled" : (selected?.type === "before-after" && id !== rulesItem[0]) || optionalEquipment.has(id) ? "" : " required"} value="${id}"${checked.has(id) ? " checked" : ""}> ${label}</label>`).join("");
+      group.map(([id, label]) => `<label><input type="checkbox" name="checked"${shoot.closedAt ? " disabled" : (selected?.type === "before-after" && id !== rulesItem[0]) || isOptionalItem(id) ? "" : " required"} value="${id}"${checked.has(id) ? " checked" : ""}> ${label}</label>`).join("");
     const renderEquipment = (groups: typeof incomingEquipment) => {
       const renderGroup = (group: typeof groups[number]) => {
         const visibleItems = group.items.filter(([id]) => !optionalEquipment.has(id) && items.some(([itemId]) => itemId === id));
@@ -267,6 +270,8 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
       ? `${visibleSetupItems.length ? `<fieldset><legend>ستاپ اولیه</legend><div class="shoot-items">${renderItems(visibleSetupItems)}</div></fieldset>` : ""}<fieldset><legend>قبل</legend><div class="shoot-items">${renderItems(items.filter(([id]) => id.startsWith("before-")))}</div></fieldset>
          <fieldset><legend>بعد</legend><div class="shoot-items">${renderItems(afterItems)}</div></fieldset>`
       : `<div class="shoot-items">${renderItems(selected ? recordingTypeItems(shoot, selected) : items.filter(([id]) => id !== "recording-rules"))}</div>`;
+    const timerCheckbox = selected && items.some(([id]) => id === timerItem[0])
+      ? `<div class="shoot-items">${renderItems([timerItem])}</div>` : "";
     const recordingStartInput = selected
       ? `<label>ساعت شروع ضبط<input type="time" name="startTime" value="${escape(selected.startTime)}"${shoot.closedAt ? " disabled" : requiresRecordingStart(shoot, selected) && selected.type !== "before-after" ? " required" : ""}></label>`
       : "";
@@ -298,7 +303,7 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
     const checklistForm = form("shoot-save", `${hidden("shoot", shoot._id)}${hidden("recording", selected?.id ?? "")}${hidden("revision", checklist.revision)}
       ${sectionFields}${timeInput}
       ${showDraft && !selected?.name ? '<label>عنوان ضبط<input name="name" required maxlength="100"></label>' : ""}
-      ${recordingStartInput}${rulesCard}${generalRecordingFields}${checklistItems}${lostTimeInput}${noteInput}
+      ${recordingStartInput}${timerCheckbox}${rulesCard}${generalRecordingFields}${checklistItems}${lostTimeInput}${noteInput}
       ${shoot.closedAt ? "" : `<button>ذخیرهٔ چک‌لیست</button>
         ${showDraft && selected && !recordingComplete(shoot, selected) ? '<button name="saveMode" value="draft">ذخیرهٔ پیش‌نویس</button>' : ""}`}`);
     const checklistCard = `<section class="card">
