@@ -537,9 +537,15 @@ export async function POST(request: Request) {
     }
     return new Response("ذخیره نشد. صفحه رو تازه کن و دوباره امتحان کن.",{status:409,headers});
   }
-  if (action === "discovery-save" || action === "discovery-copy") {
+  if (action === "discovery-save" || action === "discovery-copy" || action === "discovery-draft") {
     if (roleForSetup !== "manager" || form.get("csrf") !== hash(readCookie(request,"romava_team_session")+":discovery")) return new Response("Forbidden",{status:403,headers});
-    const { saveCanvas, boardForArea, copyDiscovery } = await import("../../lib/discovery");
+    const { saveCanvas, boardForArea, copyDiscovery, saveDiscoveryDraft } = await import("../../lib/discovery");
+    if (action === "discovery-draft") {
+      const status = await saveDiscoveryDraft(form);
+      if (status !== 200) return new Response("پیش‌نویس ذخیره نشد. صفحه رو تازه کن و دوباره امتحان کن.", { status, headers });
+      const query = new URLSearchParams({ view: "discovery", client: String(form.get("client")), version: "original", "draft-saved": "1" });
+      return new Response(null, { status: 303, headers: { ...headers, Location: "/blackhorse?" + query } });
+    }
     if (action === "discovery-copy") {
       const client=String(form.get("client"));
       const version=await copyDiscovery(client,form);

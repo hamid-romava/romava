@@ -233,6 +233,38 @@ function renderTile([area,title,keys]: typeof tiles[number], data: Discovery, id
   </article>`;
 }
 
+export async function saveDiscoveryDraft(form: FormData) {
+  const { listClientAccounts } = await import("./client-accounts");
+  const id = form.get("client");
+  if (typeof id !== "string" || !(await listClientAccounts()).some(account => account.id === id)) return 404;
+  const db = await dashboardSetup();
+  const account = await db.findOne({ _id: id }, { projection: { discovery: 1, clientDeleted: 1 } });
+  if (account?.clientDeleted) return 404;
+  const draft = account?.discovery;
+  if (String(draft?.revision ?? 0) !== form.get("revision") || draft?.completedAt) return 409;
+  const updates: Record<string, string> = {};
+  for (const [, fields] of sections) {
+    for (const key of Object.keys(fields)) {
+      if (draft?.answers[key]) continue;
+      const value = form.get("answer-" + key);
+      if (typeof value !== "string" || value.length > 2000) return 422;
+      if (value.trim()) updates["discovery.answers." + key] = value.trim();
+    }
+  }
+  if (!Object.keys(updates).length) return 200;
+  try {
+    const saved = await db.updateOne({
+      _id: id, clientDeleted: { $ne: true },
+      "discovery.completedAt": { $exists: false },
+      "discovery.revision": draft?.revision ?? { $exists: false },
+    }, { $set: updates, $inc: { "discovery.revision": 1 } }, { upsert: !account });
+    return saved.matchedCount || saved.upsertedCount ? 200 : 409;
+  } catch (error) {
+    if ((error as { code?: number }).code === 11000) return 409;
+    throw error;
+  }
+}
+
 export async function discoveryAdmin(params: URLSearchParams, csrf: string) {
   const { listClientAccounts } = await import("./client-accounts");
   const clients = await listClientAccounts();
@@ -316,7 +348,21 @@ export async function discoveryAdmin(params: URLSearchParams, csrf: string) {
       const tile = tiles.find(item=>item[0] === area)!;
       return renderTile(tile,data,selected.id,csrf,game,version);
     }).join("")}</div>`
-    : `<p class="card">پرسشنامه هنوز کامل نشده.</p>${game}`;
+    : `<p class="card">پرسشنامه هنوز کامل نشده.</p>
+    ${params.has("draft-saved") ? '<p role="status">پیش‌نویس ذخیره شد.</p>' : ''}
+    <details class="card"><summary>ثبت جواب‌های نسخهٔ اولیه</summary>
+      <form method="post" action="${rootUrl}">
+        <input type="hidden" name="action" value="discovery-draft">
+        <input type="hidden" name="client" value="${selected.id}">
+        <input type="hidden" name="csrf" value="${csrf}">
+        <input type="hidden" name="revision" value="${data?.revision ?? 0}">
+        ${sections.map(([title, fields]) => `<fieldset><legend>${title}</legend>${Object.entries(fields).map(([key, label]) => {
+          const value = data?.answers[key] ?? "";
+          return `<label>${label}<textarea name="answer-${key}" maxlength="2000"${value ? " readonly" : ""}>${escapeText(value)}</textarea></label>`;
+        }).join("")}</fieldset>`).join("")}
+        <button type="submit">ذخیرهٔ پیش‌نویس</button>
+      </form>
+    </details>${game}`;
   return `<main class="strategy"><h1>بوم‌های کشف</h1>
     <style>.strategy .card{min-width:0;margin:12px 0;overflow-wrap:anywhere}.strategy details{padding:10px 0;border-top:1px solid #dedbd4}.strategy summary{cursor:pointer}.strategy p{white-space:pre-wrap}.strategy .answers{overflow:auto;max-height:36dvh}.game-answers table{min-width:650px}.game-answers td{white-space:pre-wrap}.game-answers{margin-bottom:16px}</style>
     <h2>${escapeText(selected.name)}</h2>${canvas}
