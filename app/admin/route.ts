@@ -40,7 +40,7 @@ export async function POST(request: Request) {
       if (!key) continue;
       if (normalizedName === "کلاینت تست") await resetTestOnboardingOnce(reportAccountId(report));
       await recordClientSignIn(report);
-      return new Response(null, { status: 303, headers: { ...reportHeaders, Location: `/r/${report.token}?view=monthly`, "Set-Cookie": createSession(request, report, key) } });
+      return new Response(null, { status: 303, headers: { ...reportHeaders, Location: `/r/${report.token}`, "Set-Cookie": createSession(request, report, key) } });
     }
     return new Response(loginTemplate(storedCsrf, true), { status: 401, headers: htmlHeaders });
   } catch { return new Response("Reports unavailable", { status: 503, headers: reportHeaders }); }

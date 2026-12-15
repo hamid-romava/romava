@@ -29,15 +29,25 @@ export async function GET(request: Request, { params }: Context) {
   if (!authorized) return new Response(null, { status: 303, headers: { ...reportHeaders, Location: "/admin" } });
   const setup = await requireOnboarding("client", "client:" + hash(report.token));
   if (setup) return setup;
+  const query = new URL(request.url).searchParams;
+  const path = `/r/${token}`;
+  if (!query.has("view") && !query.has("month") && query.get("sheet") !== "1") {
+    const name = reportDisplayName(report).replace(/[&<>]/g, character =>
+      character === "&" ? "&amp;" : character === "<" ? "&lt;" : "&gt;");
+    const welcome = `<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1"><title>خانه | روماوا</title>
+      <style>@font-face{font-family:Yekan;src:url('/fonts/YekanBakh-Regular.ttf')}*{box-sizing:border-box}body{margin:0;font:16px Yekan,sans-serif}.page{width:min(100%,760px);margin:auto;padding:16px}.welcome{margin-top:24px;padding:clamp(22px,6vw,42px);border:1px solid #fff;border-radius:26px;background:#ffffffa8}.welcome h1{margin:0 0 8px;font-size:clamp(25px,6vw,38px)}.welcome p{line-height:1.9;margin:0}</style></head>
+      <body><div class="page"><header></header><main class="welcome"><h1>${name ? `${name}، خوش اومدی!` : "خوش اومدی!"}</h1>
+      <p>برای ثبت ایده، دکمه‌ی «+» کنار نوار پایین رو بزن.${report.access === "demo" ? "" : " گزارش‌هات هم از تب «گزارش‌ها» در دسترسن."}</p></main></div></body></html>`;
+    return new Response(clientNavigation(welcome, token, path, report.access === "demo"), { headers: htmlHeaders });
+  }
   if (report.access === "demo") return new Response(null, { status: 303, headers: { ...reportHeaders, Location: "/r/preparation" } });
   if (report.managed) {
-    const path = `/r/${token}`;
     const empty = reportTemplate.replace(/<main\b[^>]*>[\s\S]*?<\/main>/, '<main><h1>گزارش عملکرد</h1><p>هنوز گزارشی برای این حساب ثبت نشده.</p></main>')
       .replace(/<script>[\s\S]*?<\/script>/, "").replace("__MONTH_PICKER__", "");
     return new Response(clientNavigation(empty, token, path + "?view=monthly"), { headers: htmlHeaders });
   }
   const months = Object.keys(report.months || {}).filter(key => /^[1-9]\d*$/.test(key)).sort((a, b) => Number(a) - Number(b));
-  const query = new URL(request.url).searchParams;
   const embedded = query.get("sheet") === "1";
   const requested = query.get("month");
   const selected = requested ?? months.at(-1);
@@ -46,7 +56,6 @@ export async function GET(request: Request, { params }: Context) {
   const data = JSON.stringify({ ...monthly, name: reportDisplayName(report) }).replace(/</g, "\\u003c");
   const labels: Record<string, string> = { "1": "ماه اول", "2": "ماه دوم", "3": "ماه سوم", "4": "ماه چهارم", "5": "ماه پنجم", "6": "ماه ششم", "7": "ماه هفتم", "8": "ماه هشتم", "9": "ماه نهم", "10": "ماه دهم", "11": "ماه یازدهم", "12": "ماه دوازدهم" };
   const monthPicker = months.length ? `<form class="month-picker" method="get"><div class="month-controls"><select id="report-month" name="month" aria-label="انتخاب ماه گزارش">${months.map(month => `<option value="${month}"${month === selected ? " selected" : ""}>${labels[month] || `ماه ${new Intl.NumberFormat("fa-IR").format(Number(month))}`}</option>`).join("")}</select><button type="submit">نمایش</button></div></form>` : "";
-  const path = `/r/${token}`;
   const monthHistory = months.map(month => ({
     id: month,
     label: labels[month] ?? `ماه ${new Intl.NumberFormat("fa-IR").format(Number(month))}`,
@@ -66,13 +75,13 @@ export async function GET(request: Request, { params }: Context) {
       ? page.replace(/<main(?:\s[^>]*)?>/, main => main + '<p role="status" style="margin:0 0 16px;padding:10px 14px;border-radius:12px;background:#e8f6ee;color:#087452">پیامت ثبت شد.</p>')
       : page, { headers: htmlHeaders });
   };
-  if (requested === null && !query.has("view")) return dashboard(reportOverview(monthHistory, "menu"), path);
+  if (requested === null && query.get("view") === "reports") return dashboard(reportOverview(monthHistory, "menu"), path + "?view=reports");
   if (requested === null && months.length) {
     const chooseMonth = query.get("view") === "monthly";
-    return dashboard(reportOverview(monthHistory, chooseMonth), chooseMonth ? path + "?view=monthly" : path);
+    return dashboard(reportOverview(monthHistory, chooseMonth), chooseMonth ? path + "?view=monthly" : path + "?view=full");
   }
   const html = reportTemplate.replace("__REPORT_DATA__", () => data).replace("__MONTH_PICKER__", () => monthPicker);
-  return dashboard(html, requested !== null || query.get("view") === "monthly" ? path + "?view=monthly" : path);
+  return dashboard(html, requested !== null || query.get("view") === "monthly" ? path + "?view=monthly" : path + "?view=full");
 }
 
 export async function POST(request: Request, { params }: Context) {

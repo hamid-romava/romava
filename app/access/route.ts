@@ -48,7 +48,7 @@ async function session(request: Request, account: DashboardSetup, activating: bo
   const report = account.clientToken ? await findReportByToken(account.clientToken) : reports()[account._id.slice("client:".length)];
   if (!report) return invalid();
   await recordClientSignIn(report);
-  return new Response(JSON.stringify({ destination: showInstall ? "/r/onboarding" : "/r/" + report.token + "?view=monthly" }), {
+  return new Response(JSON.stringify({ destination: showInstall ? "/r/onboarding" : "/r/" + report.token + "" }), {
     headers: { ...headers, "Content-Type": "application/json", "Set-Cookie": createSession(request, report, key) },
   });
 }

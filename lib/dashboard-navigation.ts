@@ -114,20 +114,20 @@ body:has(.app-tabs):not(:has(.app-tabs-floating)){padding-bottom:calc(80px + env
 const tabs = (items: Tab[], current: string, floating = false, locked: string[] = []) =>`<nav class="app-tabs${floating ? " app-tabs-floating" : ""}" aria-label="منوی اصلی داشبورد">${items.map(([href,label,glyph])=>locked.includes(href)?`<a aria-disabled="true" aria-label="${label}، قفل" style="opacity:.5">${icon(glyph)}<span>${label}</span></a>`:`<a href="${href}"${href===current?' aria-current="page"':''}>${icon(glyph)}<span>${label}</span></a>`).join('')}</nav>`;
 const clientBottomNav = (home: string, current: string, demo = false) => {
   const bank = "/r/concerns";
-  const active = current.startsWith(home) ? home : current.startsWith(bank) ? bank : current;
-  const nav = tabs(clientTabs(home), active, true, demo ? [home, "/r/meeting"] : []);
+  const active = current.startsWith(home + "?") ? home + "?view=reports" : current.startsWith(bank) ? bank : current;
+  const nav = tabs(clientTabs(home), active, true, demo ? [home + "?view=reports", "/r/meeting"] : []);
   return `<div class="client-dock">${nav}
     <button type="button" class="client-more" popovertarget="client-quick-menu" aria-label="باز کردن گزینه‌های ایده‌ها"${active === bank ? ' aria-current="page"' : ""}>＋</button></div>`
     + `<div id="client-quick-menu" class="client-quick-menu" popover><a class="quick-primary" href="${bank}?bank=1">${icon("book")}<span>ایده با بانک</span></a><a href="${bank}?free=1">${icon("idea")}<span>ایده از خودم</span></a></div>`;
 };
 const clientTabs = (home: string): Tab[] => [
-  [home, "گزارش‌ها", "chart"],
+  [home + "?view=reports", "گزارش‌ها", "chart"],
   ["/r/preparation", "آمادگی ضبط", "prep"],
   ["/r/meeting", "بررسی و تمدید", "renewal"],
 ];
 
 export function clientTabSpotlight(home: string, target: "monthly" | "preparation" | "idea", demo = false) {
-  const href = target === "monthly" ? home : target === "idea" ? "/r/concerns" : "/r/preparation";
+  const href = target === "monthly" ? home + "?view=reports" : target === "idea" ? "/r/concerns" : "/r/preparation";
   return {
     styles: css,
     navigation: `<div class="setup-tab-preview" inert aria-hidden="true">${clientBottomNav(home, href, demo)}</div>`,
@@ -146,7 +146,7 @@ export function clientNavigation(html: string, token: string, current: string, d
   const archived=isMeeting?html.match(/<details class="history">[\s\S]*?<\/details>/)?.[0]:null;
   const context=isMeeting?html.match(/<p class="meeting-context" id="meeting-context">([\s\S]*?)<\/p>/):null;
   const picker=hero[1].match(/<form class="month-picker"[\s\S]*?<\/form>/)?.[0]??'';
-  const title=context?.[1]??(current===home+'?view=monthly'?'گزارش ماهانه':current===home?'گزارش‌ها':null)??(({ '/r/collaboration':'شناخت و اصول همکاری','/r/concerns?new=1':'ایده جدید','/r/concerns':'بانک بچه ایده‌ها','/r/discovery':'پرسشنامهٔ کشف','/r/feedback':'انتقادات و پیشنهادات','/r/preparation':'آمادگی ضبط','/r/plans':'طرح‌های پیشنهادی تولید محتوا','/r/meeting':'جلسه ماهانه' } as Record<string, string>)[current]??'گزارش عملکرد');
+  const title=context?.[1]??(current===home+'?view=monthly'?'گزارش ماهانه':current===home?'خانه':current===home+'?view=reports'?'گزارش‌ها':null)??(({ '/r/collaboration':'شناخت و اصول همکاری','/r/concerns?new=1':'ایده جدید','/r/concerns':'بانک بچه ایده‌ها','/r/discovery':'پرسشنامهٔ کشف','/r/feedback':'انتقادات و پیشنهادات','/r/preparation':'آمادگی ضبط','/r/plans':'طرح‌های پیشنهادی تولید محتوا','/r/meeting':'جلسه ماهانه' } as Record<string, string>)[current]??'گزارش عملکرد');
   const header=`<header class="topbar app-header"><div class="app-brand"><button class="app-button" type="button" popovertarget="client-drawer" aria-label="منوی بیشتر">${dashboardMenuIcon}</button><img class="dashboard-mark" src="${dashboardSymbol}" alt="روماوا"></div><p class="app-title"${isMeeting?' id="meeting-context"':''}>${title}</p>${current===home?'':parent ? back(...parent) : back(demo ? '/r/preparation' : home,'بازگشت به داشبورد')}${current.startsWith(home)?'<span id="accountName" hidden></span>':''}${picker}</header>`;
   const drawerLink = (href: string, label: string) =>
     `<a class="app-link" href="${href}"${current === href ? ' aria-current="page"' : ""}>${label}</a>`;
