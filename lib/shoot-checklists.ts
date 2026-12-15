@@ -108,7 +108,7 @@ const actionGroups = [
     ["concision", "توی تودو، فکت ایجاز"],
     ["why", "چون و چرا"],
     ["bridge", "جمله‌های پل"],
-    ["connections", "مثال تو جاهای دیگه؟ #اتصال عمومی"],
+    ["connections", "مثال تو جاهای دیگه؟ #اتصال"],
   ] },
 ] as const;
 
@@ -286,7 +286,7 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
       : selected?.type === "before-after"
       ? `${visibleSetupItems.length ? `<fieldset><legend>ستاپ اولیه</legend><div class="shoot-items">${renderItems(visibleSetupItems)}</div></fieldset>` : ""}<fieldset><legend>قبل</legend><div class="shoot-items">${renderItems(items.filter(([id]) => id.startsWith("before-")))}</div></fieldset>
          <fieldset><legend>بعد</legend><div class="shoot-items">${renderItems(afterItems)}</div></fieldset>`
-      : `<div class="shoot-items">${renderItems(selected ? recordingTypeItems(shoot, selected) : items)}${selected ? "" : rulesDetails}</div>`;
+      : `<div class="shoot-items">${renderItems(selected ? recordingTypeItems(shoot, selected) : items.filter(([id]) => id !== rulesItem[0]))}</div>`;
     const recordingStartInput = selected
       ? `<label>ساعت شروع ضبط<input type="time" name="startTime" value="${escape(selected.startTime)}"${shoot.closedAt ? " disabled" : requiresRecordingStart(shoot, selected) && selected.type !== "before-after" ? " required" : ""}></label>`
       : "";
@@ -321,10 +321,10 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
     const checklistForm = form("shoot-save", `${hidden("shoot", shoot._id)}${hidden("recording", selected?.id ?? "")}${hidden("revision", checklist.revision)}
       ${sectionFields}${timeInput}
       ${showDraft && !selected?.name ? '<label>عنوان ضبط<input name="name" required maxlength="100"></label>' : ""}
-      ${selected && rules.length ? `<section class="shoot-items shoot-rules-card" aria-label="قوانین ضبط">${renderItems(rules)}${rulesDetails}</section>` : ""}
+      ${rules.length ? `<section class="shoot-items shoot-rules-card" aria-label="قوانین ضبط">${renderItems(rules)}${rulesDetails}</section>` : ""}
       ${recordingStartInput}${generalRecordingFields}${checklistItems}${lostTimeInput}${noteInput}
       ${shoot.closedAt ? "" : `<button class="shoot-save-button">ذخیره</button>
-        ${showDraft && selected && !recordingComplete(shoot, selected) ? '<button class="shoot-save-button" name="saveMode" value="draft">ذخیرهٔ قبل</button>' : ""}`}`);
+        `}`);
     const timerPanel = selected?.actionStartedAt && !shoot.closedAt ? `
       <style>
         .shoot-timer{position:sticky;top:calc(8px + env(safe-area-inset-top,0px));z-index:20;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;justify-items:center;gap:4px 8px;margin:10px 0;padding:6px 10px;border:1px solid #ffffff26;border-radius:16px;background:rgba(0,0,0,.82);color:#fff;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 4px 14px #3528141a}
@@ -347,7 +347,7 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
       </section><script src="/shoot-timer.js" defer></script>` : "";
     const checklistCard = `<section class="card shoot-checklist-card">
       <style>.shoot-checklist-card form button{display:block;width:100%;box-sizing:border-box}</style>
-      <h2>${selected ? escape(selected.name || `ضبط ${format.format(shoot.recordings.indexOf(selected) + 1)}`) : title}</h2>
+      ${selected?.name ? `<h2>${escape(selected.name)}</h2>` : ""}
       ${selected?.actionStartedAt && !shoot.closedAt ? `<p><a href="${escape(link(shoot._id, selected.id) + "&phase=action")}">باز کردن حین ضبط</a></p>` : ""}
       <p>${progress}</p>
       ${feedback}${checklistForm}
@@ -409,19 +409,20 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
       </main>`;
     }
 
-    return `<h1><bdi dir="ltr">${escape(displayShootName(shoot))}</bdi>${selected ? '<span class="shoot-nav-subtitle">چک‌لیست پیش از ضبط</span>' : ""}</h1>
-      <style>.shoot-nav-subtitle{display:block;font-size:11px;font-weight:400;line-height:1.45;color:#655b50}</style>
+    const stageTitle = selected ? `ضبط ${format.format(shoot.recordings.indexOf(selected) + 1)} - پیشا Action` : newRecording ? "ضبط جدید" : title;
+    return `<h1><bdi dir="ltr">${escape(displayShootName(shoot))}</bdi><span class="shoot-nav-subtitle">${escape(stageTitle)}</span></h1>
+      <style>.shoot-nav-subtitle{display:block;font-size:11px;font-weight:400;line-height:1.45;color:#655b50}.shoot-stage-picker{margin-top:10px}.shoot-stage-picker summary{cursor:pointer;padding:8px 12px;border:1px solid #d8cdbd;border-radius:10px;background:#fffaf2}.shoot-stage-picker .shoot-stages{display:flex;flex-wrap:wrap;gap:6px}</style>
       ${shoot.closedAt ? "<p>آفیش بسته‌شده</p>" : ""}
       <section class="shoot-progress" aria-label="پیشرفت آفیش">
         <div class="shoot-progress-label"><strong>پیشرفت آفیش</strong><span>${format.format(finished)} از ${format.format(stages.length)} مرحله تکمیل شده</span></div>
         <progress aria-label="پیشرفت آفیش" value="${finished}" max="${stages.length}"></progress>
-        <nav class="team-nav shoot-stages" aria-label="چک‌لیست‌های آفیش">
+        <details class="shoot-stage-picker"><summary>${escape(stageTitle)} · انتخاب مرحله</summary><nav class="team-nav shoot-stages" aria-label="چک‌لیست‌های آفیش">
           ${stageLink(equipmentStage)}
           ${stageLink(arrival)}
           ${recordings.map(stageLink).join("")}
           ${shoot.closedAt ? "" : arrivalDone && !pendingRecording ? `<a class="stage-add" href="${escape(link(shoot._id, "new"))}"${newRecording ? ' aria-current="step"' : ""}${focusAdd ? " autofocus" : ""}>ضبط جدید +</a>` : disabledStage("ضبط جدید +")}
           ${stageLink(exit)}
-        </nav>
+        </nav></details>
       </section>
       ${status === "draft-saved" ? '<p role="status">پیش‌نویس ذخیره شد. از نوار بالا می‌تونی ضبط تازه بسازی یا بعداً برگردی و بخش «بعد» رو کامل کنی.</p>' : ""}
       ${status === "recording-deleted" ? '<p role="status">ضبط حذف شد.</p>' : ""}
@@ -514,11 +515,12 @@ export async function changeShootChecklist(action: string, form: FormData) {
     const startTime = field(form, "startTime");
     if (!validTime(startTime) || (requiresRecordingStart(current, row) && !startTime)) return link(shoot, recording) + "&status=incomplete";
     const setupRequired = row.type === "before-after" && items.some(([id]) => id === "mark-camera-chair");
-    const draft = field(form, "saveMode") === "draft";
-    if (draft && (!setupRequired || recordingComplete(current, row))) return null;
+
     if (setupRequired && !(row.name || name)) return link(shoot, recording) + "&status=name-required";
     const checked = items.map(([id]) => id).filter(id => requested.has(id));
-    if (!allChecked(draft ? items.filter(([id]) => !id.startsWith("after-")) : items, checked)) return link(shoot, recording) + "&status=incomplete";
+    const startingBeforeAfter = setupRequired && !row.actionStartedAt;
+    const requiredItems = startingBeforeAfter ? items.filter(([id]) => !id.startsWith("after-")) : items;
+    if (!allChecked(requiredItems, checked)) return link(shoot, recording) + "&status=incomplete";
     if (!arrivalComplete(current) || current.recordings.slice(0, index).some(row => !recordingComplete(current, row) && !recordingDraft(row))) {
       return link(shoot, recording) + "&status=locked";
     }
