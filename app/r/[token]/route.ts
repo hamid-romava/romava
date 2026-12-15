@@ -32,13 +32,30 @@ export async function GET(request: Request, { params }: Context) {
   const query = new URL(request.url).searchParams;
   const path = `/r/${token}`;
   if (!query.has("view") && !query.has("month") && query.get("sheet") !== "1") {
-    const name = reportDisplayName(report).replace(/[&<>]/g, character =>
-      character === "&" ? "&amp;" : character === "<" ? "&lt;" : "&gt;");
     const welcome = `<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1"><title>خانه | روماوا</title>
-      <style>@font-face{font-family:Yekan;src:url('/fonts/YekanBakh-Regular.ttf')}*{box-sizing:border-box}body{margin:0;font:16px Yekan,sans-serif}.page{width:min(100%,760px);margin:auto;padding:16px}.welcome{margin-top:24px;padding:clamp(22px,6vw,42px);border:1px solid #fff;border-radius:26px;background:#ffffffa8}.welcome h1{margin:0 0 8px;font-size:clamp(25px,6vw,38px)}.welcome p{line-height:1.9;margin:0}</style></head>
-      <body><div class="page"><header></header><main class="welcome"><h1>${name ? `${name}، خوش اومدی!` : "خوش اومدی!"}</h1>
-      <p>برای ثبت ایده، دکمه‌ی «+» کنار نوار پایین رو بزن.${report.access === "demo" ? "" : " گزارش‌هات هم از تب «گزارش‌ها» در دسترسن."}</p></main></div></body></html>`;
+      <style>
+        @font-face{font-family:Yekan;src:url('/fonts/YekanBakh-Regular.ttf');font-display:swap}
+        @font-face{font-family:Yekan;src:url('/fonts/YekanBakh-Bold.ttf');font-weight:700;font-display:swap}
+        *{box-sizing:border-box}
+        body.welcome-page{margin:0;font:16px Yekan,sans-serif;background:
+          radial-gradient(ellipse at 42% 42%,#fff5db 0%,transparent 55%),
+          radial-gradient(ellipse at 85% 85%,#d1d6bd 0%,transparent 55%),#e9ddc9}
+        .page{width:min(100%,760px);margin:auto;padding:16px}
+        .welcome{display:grid;place-items:center;min-height:max(320px,calc(100svh - 172px));padding:24px 12px;text-align:center;color:#34382b}
+        .welcome img{width:clamp(34px,7vw,54px);height:auto;margin:0 auto 18px;display:block}
+        .welcome h1{margin:0;font-size:clamp(48px,12vw,100px);font-weight:700;line-height:1.2;background:none}
+        .welcome p{margin:16px 0 0;font-size:clamp(17px,4vw,25px);color:#655340}
+        @media(prefers-reduced-motion:no-preference){
+          .welcome img,.welcome h1,.welcome p{animation:welcome-reveal .8s cubic-bezier(.2,.65,.3,1) both}
+          .welcome h1{animation-delay:.1s}.welcome p{animation-delay:.28s}
+          @keyframes welcome-reveal{from{opacity:0;transform:translateY(9px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+        }
+      </style></head>
+      <body class="welcome-page"><div class="page"><header></header><main class="welcome"><div>
+      <img src="/brand/romava-symbol-focus.svg" alt="" aria-hidden="true">
+      <h1>خوش اومدی</h1><p>به سفر نور، با روماوا…</p>
+      </div></main></div></body></html>`;
     return new Response(clientNavigation(welcome, token, path, report.access === "demo"), { headers: htmlHeaders });
   }
   if (report.access === "demo") return new Response(null, { status: 303, headers: { ...reportHeaders, Location: "/r/preparation" } });

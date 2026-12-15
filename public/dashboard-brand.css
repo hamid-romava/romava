@@ -364,7 +364,7 @@ body [data-dashboard-login] [data-login-back] {
 }
 
 body.team-panel:not(:has([data-dashboard-login])),
-body:has(.app-header .app-brand):not(.setup-spotlight) {
+body:has(.app-header .app-brand):not(.setup-spotlight):not(.welcome-page) {
   background: linear-gradient(145deg, #e8ede4 0%, #f6f7f3 60%, #eef0ea 100%) fixed;
 }
 body .app-header .app-brand > button[popovertarget="client-drawer"],
