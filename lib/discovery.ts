@@ -39,16 +39,6 @@ export const sections = [
     result: "بعد از دریافت خدمات چه تغییر ملموسی توی زندگیشون اتفاق می‌افته؟",
     praise: "بعدش بیشتر از چی تعریف می‌کنن؟",
   }],
-  ["سوژه‌های محتوا", {
-    questions: "تقریباً همه چه سؤال‌هایی ازت می‌پرسن؟",
-    myths: "سه باور غلط رایج توی حوزهٔ کارت چیه؟",
-    errors: "سه اشتباهی که مراجعه‌کننده‌ها زیاد انجام می‌دن چیه؟",
-    story: "یه تجربهٔ جالب از مراجعه‌کننده‌ها تعریف کن. اسم و مشخصاتشون رو ننویس.",
-    turning: "نقطهٔ عطف زندگیت چی بوده؟",
-    decision: "چه تصمیم متفاوتی توی زندگیت گرفتی؟",
-    memory: "یه خاطرهٔ عجیب یا جالب از خودت تعریف کن.",
-    identity: "مراجعه‌کننده قبل از کار با تو خودش رو چطور می‌بینه و بعدش دوست داره چه تصویری از خودش داشته باشه؟",
-  }],
   ["هویت برند و نقطهٔ مطلوب", {
     character: "اگه برندت یه آدم بود، چه اخلاقی داشت؟ مثلاً خوش‌انرژی و شوخ بود یا آروم و جدی؟",
     signature: "چه کاری رو انجام می‌دی که اگه ادامه‌ش بدی، می‌تونه امضای کارت بشه و تو رو از بقیه متمایز کنه؟",
@@ -67,7 +57,18 @@ function canvasIcon(area: string) {
   return `<svg aria-hidden="true" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="/discovery-icons.svg#${area}"/></svg>`;
 }
 
-const questions = Object.assign({}, ...sections.map(([, fields]) => fields)) as Record<string,string>;
+// Keep previously submitted topics available on older canvases.
+const legacyTopics = {
+    questions: "تقریباً همه چه سؤال‌هایی ازت می‌پرسن؟",
+    myths: "سه باور غلط رایج توی حوزهٔ کارت چیه؟",
+    errors: "سه اشتباهی که مراجعه‌کننده‌ها زیاد انجام می‌دن چیه؟",
+    story: "یه تجربهٔ جالب از مراجعه‌کننده‌ها تعریف کن. اسم و مشخصاتشون رو ننویس.",
+    turning: "نقطهٔ عطف زندگیت چی بوده؟",
+    decision: "چه تصمیم متفاوتی توی زندگیت گرفتی؟",
+    memory: "یه خاطرهٔ عجیب یا جالب از خودت تعریف کن.",
+    identity: "مراجعه‌کننده قبل از کار با تو خودش رو چطور می‌بینه و بعدش دوست داره چه تصویری از خودش داشته باشه؟",
+  };
+const questions = Object.assign({}, legacyTopics, ...sections.map(([, fields]) => fields)) as Record<string,string>;
 const tiles: [string, string, string[]][] = [
   ["idea","One-Liner",[]],
   ["goal","هدف",["goal"]],
@@ -161,6 +162,7 @@ export async function saveCanvas(form: FormData) {
   }
   for (const key of tile[2]) {
     const value = form.get("answer-"+key);
+    if (key in legacyTopics && value === null) continue;
     if (typeof value !== "string" || !value.trim() || value.length > 2000) return 422;
     changes[path+".answers."+key] = value.trim();
   }
@@ -197,7 +199,9 @@ function oneLinerEditor(answers: Discovery["answers"]) {
 }
 
 function renderTile([area,title,keys]: typeof tiles[number], data: Discovery, id: string, csrf: string, game: string, version:string) {
-  const summary = (area === "archetype" && data.answers.archetypeProposal) || keys.slice(0,["subject","archetype","services"].includes(area) ? 1 : 2).map(key=>data.answers[key]).filter(Boolean).join(" · ");
+  const visibleKeys = keys.filter(key => !(key in legacyTopics) || data.answers[key]);
+  if (!visibleKeys.length && area === "stories") return "";
+  const summary = (area === "archetype" && data.answers.archetypeProposal) || visibleKeys.slice(0,["subject","archetype","services"].includes(area) ? 1 : 2).map(key=>data.answers[key]).filter(Boolean).join(" · ");
   const short = area === "idea" ? (data.answers.oneLiner || "مشکل مخاطب، راه‌حل برند و نتیجه رو توی یه جمله بنویس.") : summary.length > 145 ? summary.slice(0,145)+"…" : summary;
   return `<article id="tile-${area}" class="${area}" style="grid-area:${area}">
     <h3><button type="button" class="tile-open" popovertarget="edit-${area}" aria-label="مشاهده و ویرایش ${title}">${canvasIcon(area)}${title}${canvasIcon("edit")}</button></h3>
@@ -216,7 +220,7 @@ function renderTile([area,title,keys]: typeof tiles[number], data: Discovery, id
         <input type="hidden" name="csrf" value="${csrf}">
         ${area === "visual" ? "<h4>هویت بصری فعلی</h4>" : ""}
         ${area === "idea" ? oneLinerEditor(data.answers) : ""}
-        ${keys.map(key=>`<label>${questions[key]}<textarea name="answer-${key}" required rows="4" maxlength="2000">${escapeText(data.answers[key] || "")}</textarea></label>`).join("")}
+        ${visibleKeys.map(key=>`<label>${questions[key]}<textarea name="answer-${key}" required rows="4" maxlength="2000">${escapeText(data.answers[key] || "")}</textarea></label>`).join("")}
         ${area === "archetype" ? `${game.replace("&amp;before=", "&amp;editor=archetype&amp;before=")}
           <label><strong>آرکتایپ پیشنهادی روماوا</strong>
           <textarea name="archetypeProposal" rows="4" maxlength="2000" placeholder="از جواب‌ها و تشبیه‌ها چه ویژگی مشترکی برداشت کردی؟ کدوم آرکتایپ بهش نزدیکه و چرا؟">${escapeText(data.answers.archetypeProposal || "")}</textarea></label>` : ""}
@@ -267,6 +271,7 @@ export async function discoveryAdmin(params: URLSearchParams, csrf: string) {
     .vision article.goal h3{color:#e8cfaa;border-color:#ffffff30}
     .vision article.money{background:#faf1df}
     .vision article:is(.goal,.money)>p{font-size:clamp(21px,3vw,30px);margin-top:24px;font-weight:600}
+    .strategy-board:not(:has(.stories)) .market{grid-column:1/-1!important}
     .brand-map.strategy-board{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-areas:"idea idea idea idea" "who pain guide win" "services pain guide risk" "plan plan change change" "market market stories stories"}
     .brand-map.identity{grid-template-areas:"name subject" "archetype signature" "visual visual"}
     .identity article.name,.identity article.subject{background:#f8f1e7}
