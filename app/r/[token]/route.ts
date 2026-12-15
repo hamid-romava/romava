@@ -45,8 +45,8 @@ export async function GET(request: Request, { params }: Context) {
         .page{width:min(100%,760px);margin:auto;padding:16px}
         .welcome{display:grid;grid-template-columns:1fr 1fr;gap:clamp(20px,5vw,48px);place-items:center;min-height:max(320px,calc(100svh - 172px));padding:24px 12px;text-align:center;color:#34382b}
         .welcome-page .app-header img.dashboard-mark{display:none}
-        .welcome .welcome-symbol{width:clamp(34px,7vw,54px);height:auto;margin:0 auto 18px;display:block}
-        .welcome h1{margin:0;padding:0 .12em .2em;font:400 clamp(48px,8vw,84px)/1.28 Lalezar,Yekan,sans-serif;background:none}
+        .welcome-art{width:100%;display:grid;justify-items:center;gap:14px}.welcome .welcome-symbol{width:clamp(34px,6vw,48px);height:auto;display:block}.welcome-copy{min-width:0}
+        .welcome h1{margin:0;padding:0 .12em .2em;font:400 clamp(48px,8vw,84px)/1.28 Lalezar,Yekan,sans-serif;background:none;color:#803d30;text-shadow:1px 1px 0 #f6e1bb,2px 2px 0 #b87959}
         .welcome p{margin:16px 0 0;font-size:clamp(17px,4vw,25px);color:#655340}
         .welcome-tv{width:100%;max-width:330px;margin:0;padding:13px;display:grid;grid-template-columns:minmax(0,1fr) 31px;gap:9px;direction:ltr;align-items:center;border:1px solid #684d35;border-radius:22px;background:linear-gradient(145deg,#987351,#503827);box-shadow:inset 0 1px 3px #f7d1a063,0 12px 24px #49372135}
         .welcome-screen{margin:0;overflow:hidden;aspect-ratio:4/3;border:4px solid #2c261e;border-radius:17px;background:#1f2429;box-shadow:0 0 0 1px #e3c18b6e}
@@ -54,7 +54,7 @@ export async function GET(request: Request, { params }: Context) {
         .welcome-tv-controls{display:grid;justify-items:center;gap:9px}
         .welcome-tv-controls i{width:16px;height:16px;border:1px solid #2b261f;border-radius:50%;background:linear-gradient(145deg,#c8af84,#66533c);box-shadow:1px 2px 2px #251d17}
         .welcome-tv-controls span{width:17px;height:21px;border-radius:3px;background:repeating-linear-gradient(to bottom,#3d2c20 0 2px,transparent 2px 5px)}
-        @media(max-width:620px){.welcome{grid-template-columns:1fr;align-content:center;gap:28px}.welcome-tv{max-width:280px}}
+        @media(max-width:620px){.welcome{gap:12px;padding-inline:0}.welcome h1{font-size:clamp(29px,8vw,50px)}.welcome p{font-size:clamp(12px,3vw,17px);margin-top:8px}.welcome-tv{padding:7px;grid-template-columns:minmax(0,1fr) 19px;gap:5px;border-radius:14px}.welcome-screen{border-width:3px;border-radius:10px}.welcome-tv-controls{gap:5px}.welcome-tv-controls i{width:11px;height:11px}.welcome-tv-controls span{width:11px;height:14px}}
         @media(prefers-reduced-motion:no-preference){
           .welcome .welcome-symbol,.welcome h1,.welcome p,.welcome-tv{animation:welcome-reveal .8s cubic-bezier(.2,.65,.3,1) both}
           .welcome h1{animation:welcome-write 1.15s ease-out .12s both}.welcome p{animation-delay:.76s}
@@ -62,13 +62,16 @@ export async function GET(request: Request, { params }: Context) {
           @keyframes welcome-reveal{from{opacity:0;transform:translateY(9px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
         }
       </style></head>
-      <body class="welcome-page"><div class="page"><header></header><main class="welcome"><div>
-      <img class="welcome-symbol" src="/brand/romava-symbol-focus.svg" alt="" aria-hidden="true">
-      <h1>خوش اومدی</h1><p>به سفر نور، با روماوا…</p>
-      </div><figure class="welcome-tv" aria-label="تلویزیون قدیمی روماوا">
-        <div class="welcome-screen"><img src="/studio/v4-assets/theatre-hero.png" alt="صندلی روی صحنه زیر نور با پرده‌های قرمز"></div>
-        <div class="welcome-tv-controls" aria-hidden="true"><i></i><i></i><span></span></div>
-      </figure></main></div></body></html>`;
+      <body class="welcome-page"><div class="page"><header></header><main class="welcome">
+      <div class="welcome-art">
+        <img class="welcome-symbol" src="/brand/romava-symbol-focus.svg" alt="روماوا">
+        <figure class="welcome-tv" aria-label="تلویزیون قدیمی روماوا">
+          <div class="welcome-screen"><img src="/studio/v4-assets/theatre-hero.png" alt="صندلی روی صحنه زیر نور با پرده‌های قرمز"></div>
+          <div class="welcome-tv-controls" aria-hidden="true"><i></i><i></i><span></span></div>
+        </figure>
+      </div>
+      <div class="welcome-copy"><h1>خوش اومدی</h1><p>به سفر نور، با روماوا…</p></div>
+      </main></div></body></html>`;
     return new Response(clientNavigation(welcome, token, path, report.access === "demo"), { headers: htmlHeaders });
   }
   if (report.access === "demo") return new Response(null, { status: 303, headers: { ...reportHeaders, Location: "/r/preparation" } });
