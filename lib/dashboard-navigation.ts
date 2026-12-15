@@ -111,8 +111,8 @@ const clientBottomNav = (home: string, current: string, demo = false) => {
   const active = current.startsWith(home) ? home : current.startsWith(bank) ? bank : current;
   const nav = tabs(clientTabs(home), active, true, demo ? [home, "/r/meeting"] : []);
   return nav.replace(/<a href="\/r\/concerns"[^>]*>.*?<\/a>/,
-    `<button type="button" class="client-more" popovertarget="client-quick-menu" aria-label="باز کردن بانک بچه ایده‌ها"${active === bank ? ' aria-current="page"' : ""}>＋</button>`)
-    + `<div id="client-quick-menu" class="client-quick-menu" popover><a href="${bank}">${icon("idea")}<span>بانک بچه ایده‌ها</span></a></div>`;
+    `<button type="button" class="client-more" popovertarget="client-quick-menu" aria-label="باز کردن گزینه‌های ایده‌ها"${active === bank ? ' aria-current="page"' : ""}>＋</button>`)
+    + `<div id="client-quick-menu" class="client-quick-menu" popover><a href="${bank}">${icon("idea")}<span>بانک بچه ایده‌ها</span></a><a href="${bank}?new=1"><span aria-hidden="true">＋</span><span>ایده‌ی جدید</span></a></div>`;
 };
 const clientTabs = (home: string): Tab[] => [
   [home, "گزارش‌ها", "chart"],
@@ -121,11 +121,11 @@ const clientTabs = (home: string): Tab[] => [
   ["/r/meeting", "بررسی و تمدید", "renewal"],
 ];
 
-export function clientTabSpotlight(home: string, target: "monthly" | "preparation") {
-  const href = target === "monthly" ? home : "/r/preparation";
+export function clientTabSpotlight(home: string, target: "monthly" | "preparation" | "idea", demo = false) {
+  const href = target === "monthly" ? home : target === "idea" ? "/r/concerns" : "/r/preparation";
   return {
     styles: css,
-    navigation: `<div class="setup-tab-preview" inert aria-hidden="true">${clientBottomNav(home, href)}</div>`,
+    navigation: `<div class="setup-tab-preview" inert aria-hidden="true">${clientBottomNav(home, href, demo)}</div>`,
   };
 }
 export const dashboardBackIcon = icon("back");

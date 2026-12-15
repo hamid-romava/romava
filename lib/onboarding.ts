@@ -10,13 +10,14 @@ import { guideSections } from "./client-guides-content";
 import { cultureIntroduction } from "./team-culture-content";
 
 type Audience = "client" | "team";
-type SetupStep = { inputs?: string; title: string; text: string; details?: string; check: string; culture?: boolean; brandbook?: boolean; collaboration?: boolean; spotlight?: "monthly" | "preparation" };
+type SetupStep = { inputs?: string; title: string; text: string; details?: string; check: string; culture?: boolean; brandbook?: boolean; collaboration?: boolean; spotlight?: "monthly" | "preparation" | "idea" };
 
 const steps: Record<Audience, readonly SetupStep[]> = {
   client: [
     { title: "شناخت و اصول همکاری", text: "برای اینکه بیشتر با تیم و روال ما آشنا بشی، چند مورد رو برات اینجا آوردیم که خوندنش به همکاری بهتر کمک می‌کنه.", details: guideSections(), check: "شناخت و اصول همکاری رو خوندم." },
     { title: "گزارش ماهانه", text: "از «گزارش‌ها» می‌تونی گزارش کامل رو ببینی یا «گزارش ماهانه» رو بزنی و ماه موردنظرت رو انتخاب کنی.", spotlight: "monthly", check: "راهنمای دیدن گزارش ماهانه رو خوندم." },
     { title: "آمادگی ضبط", text: "قبل از روز ضبط، روی این بخش کلیک کن و چک‌لیست رو چک کن تا برای روز ضبط آماده باشی.", spotlight: "preparation", check: "راهنمای آمادگی ضبط رو خوندم." },
+    { title: "ایده‌ی جدید", text: "اگه یه ایده‌ی جدید داری، روی دکمه‌ی «+» بزن و «ایده‌ی جدید» رو انتخاب کن تا برامون ثبتش کنی.", spotlight: "idea", check: "راهنمای ثبت ایده رو خوندم." },
   ],
   team: [
     { title: "فرهنگ‌نامهٔ روماوا", text: "فرهنگ‌نامهٔ سایت رو باز کن و تا انتها بخون.", culture: true, check: "فرهنگ‌نامه رو خوندم." },
@@ -72,7 +73,7 @@ export function onboardingComplete(audience: Audience, setup?: Pick<DashboardSet
   return Boolean(setup?.password && !setup.requirePasswordChange &&
     (audience !== "client" || missingClientProfileStep(setup.clientProfile) === 3) &&
     (audience === "client" && setup.clientAccess === "demo"
-      ? (setup.demoStep ?? 0) >= 1
+      ? (setup.demoStep ?? 0) >= steps.client.filter(step => step.spotlight === "preparation" || step.spotlight === "idea").length
       : (audience === "team" ? setup.teamStep ?? 0 : setup.step) >= steps[audience].length));
 }
 
@@ -91,8 +92,8 @@ function screen(step: SetupStep, index: number, total: number, action: string, c
   <label>رمز جدید<input type="password" name="new-password" autocomplete="new-password" minlength="8" maxlength="256" required></label>
   <label>تکرار رمز جدید<input type="password" name="confirm-password" autocomplete="new-password" minlength="8" maxlength="256" required></label>` :
     step.inputs ?? `<label><input type="checkbox" name="confirmed" value="1" required${step.culture ? " disabled" : ""}>${step.check}</label>`;
-  const spotlight = step.spotlight && /^\/r\/[a-f0-9]{48}\?view=monthly$/.test(destination)
-    ? clientTabSpotlight(destination.split("?")[0], step.spotlight)
+  const spotlight = step.spotlight && audience === "client"
+    ? clientTabSpotlight(destination === "/r/preparation" ? "/r/reports" : destination.split("?")[0], step.spotlight, destination === "/r/preparation")
     : undefined;
   const guideSheet = Boolean(step.details);
   const teamReader = audience === "team" && (guideSheet || step.culture || step.brandbook);
@@ -150,6 +151,8 @@ function screen(step: SetupStep, index: number, total: number, action: string, c
     .setup-spotlight-card p{margin:6px 0 0}
     .setup-spotlight-card form{padding:0;border:0}
     .setup-tab-preview .app-tabs-floating{background:#26324a;border-color:#62708a}
+    .setup-tab-preview .client-more:not([aria-current]){opacity:.55}
+    .setup-tab-preview .client-more[aria-current]{background:#fff;outline:3px solid #9cacff;box-shadow:0 0 20px #9cacff85}
     .setup-tab-preview a:not([aria-current]){opacity:.55;color:white}
     .setup-tab-preview a[aria-current]{position:relative;background:#fff;color:#234fea;outline:3px solid #9cacff;box-shadow:0 0 20px #9cacff85}
   ` : ""}
@@ -192,7 +195,7 @@ export async function dashboardOnboarding(
     const setup = await collection.findOne({ _id: id });
     const demo = audience === "client" && setup?.clientAccess === "demo";
     if (demo) destination = "/r/preparation";
-    const flow = demo ? steps.client.filter(step => step.spotlight === "preparation") : steps[audience];
+    const flow = demo ? steps.client.filter(step => step.spotlight === "preparation" || step.spotlight === "idea") : steps[audience];
     const progressField = audience === "team" ? "teamStep" : demo ? "demoStep" : "step";
     const completed = setup?.[progressField] ?? 0;
     const needsPassword = !setup?.password || setup.requirePasswordChange === true;
