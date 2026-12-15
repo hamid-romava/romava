@@ -346,9 +346,8 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
         <span role="status"></span>
       </section><script src="/shoot-timer.js" defer></script>` : "";
     const checklistCard = `<section class="card shoot-checklist-card">
-      <style>.shoot-checklist-card form button{display:block;width:100%;box-sizing:border-box}.shoot-checklist-card h2:has(+ .shoot-checklist-subtitle){margin-bottom:2px}.shoot-checklist-card .shoot-checklist-subtitle{margin:0 0 12px;font-size:13px;font-weight:400;line-height:1.5;color:#655b50}</style>
+      <style>.shoot-checklist-card form button{display:block;width:100%;box-sizing:border-box}</style>
       <h2>${selected ? escape(selected.name || `ضبط ${format.format(shoot.recordings.indexOf(selected) + 1)}`) : title}</h2>
-      ${selected ? '<p class="shoot-checklist-subtitle">چک‌لیست پیش از ضبط</p>' : ""}
       ${selected?.actionStartedAt && !shoot.closedAt ? `<p><a href="${escape(link(shoot._id, selected.id) + "&phase=action")}">باز کردن حین ضبط</a></p>` : ""}
       <p>${progress}</p>
       ${feedback}${checklistForm}
@@ -410,7 +409,8 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
       </main>`;
     }
 
-    return `<h1><bdi dir="ltr">${escape(displayShootName(shoot))}</bdi></h1>
+    return `<h1><bdi dir="ltr">${escape(displayShootName(shoot))}</bdi>${selected ? '<span class="shoot-nav-subtitle">چک‌لیست پیش از ضبط</span>' : ""}</h1>
+      <style>.shoot-nav-subtitle{display:block;font-size:11px;font-weight:400;line-height:1.45;color:#655b50}</style>
       ${shoot.closedAt ? "<p>آفیش بسته‌شده</p>" : ""}
       <section class="shoot-progress" aria-label="پیشرفت آفیش">
         <div class="shoot-progress-label"><strong>پیشرفت آفیش</strong><span>${format.format(finished)} از ${format.format(stages.length)} مرحله تکمیل شده</span></div>
