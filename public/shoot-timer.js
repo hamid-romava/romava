@@ -3,6 +3,7 @@
   if (!timer) return;
   const duration = 60 * 60 * 1000;
   const key = "romava:shoot-timer:" + timer.dataset.recordingTimer;
+  const dial = timer.querySelector("[data-timer-dial]");
   const display = timer.querySelector("[role=timer]");
   const toggle = timer.querySelector("[data-timer-toggle]");
   const reset = timer.querySelector("[data-timer-reset]");
@@ -29,6 +30,7 @@
         save();
       }
     }
+    dial?.style.setProperty("--timer-progress", (remaining / duration * 100) + "%");
     const seconds = Math.ceil(remaining / 1000);
     const pad = value => String(value).padStart(2, "0");
     display.textContent = [Math.floor(seconds / 3600), pad(Math.floor(seconds / 60) % 60), pad(seconds % 60)].join(":");
