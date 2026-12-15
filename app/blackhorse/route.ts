@@ -1,3 +1,4 @@
+import { loginTemplate } from "@/lib/report-login";
 import { recordingRules } from "../../lib/recording-rules";
 import { cultureAddendumCards } from "../../lib/team-culture-content";
 import { dashboardSetup, teamMemberRoles } from "../../lib/dashboard-password";
@@ -34,7 +35,7 @@ function page(body: string, view = "", backLink?: readonly [string,string]) { re
 .card textarea{display:block;width:100%;font:inherit;color:inherit;border:1px solid #dce2ef;border-radius:10px;padding:12px;margin:8px 0 18px;resize:vertical}</style></head><body class="team-panel"><div class="page">${body}</div></body></html>`, view, backLink); }
 function login(request: Request, error = "") {
   const nonce = loginNonce();
-  return new Response(page(`<header><img src="${dashboardLogo}" alt="روماوا"><span>ورود تیم</span></header><form class="login" method="post" data-dashboard-login="team"><h1>ورود به داشبورد تیم</h1>${error ? `<p role="alert">${escape(error)}</p>` : ""}<input type="hidden" name="csrf" value="${nonce}"><button type="button" data-biometric-login hidden>ورود با اثر انگشت / Face ID</button><button type="button" data-password-toggle aria-expanded="false" hidden>ورود با رمز</button><button type="button" data-login-back hidden>بازگشت به روش‌های ورود</button><fieldset data-password-fields><label>نام و نام خانوادگی<input name="username" autocomplete="username" required></label><label>رمز عبور<input name="password" type="password" autocomplete="current-password"></label><button type="submit">ورود با رمز</button></fieldset><p role="status"></p></form><script src="/dashboard-passkeys.js?v=7" defer></script>`), { headers: { ...headers, "Set-Cookie": `romava_team_csrf=${nonce}; Path=/blackhorse; HttpOnly; SameSite=Strict; Max-Age=600${new URL(request.url).protocol === "https:" ? "; Secure" : ""}` } });
+  return new Response(loginTemplate(nonce, error, "team"), { headers: { ...headers, "Set-Cookie": `romava_team_csrf=${nonce}; Path=/blackhorse; HttpOnly; SameSite=Strict; Max-Age=600${new URL(request.url).protocol === "https:" ? "; Secure" : ""}` } });
 }
 const analyticsTestCookie = "romava_ga_test";
 

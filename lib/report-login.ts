@@ -1,7 +1,7 @@
 import { applyDashboardBrand } from "./dashboard-brand";
 
 // This public sign-in page deliberately contains no client report data.
-export function loginTemplate(csrfToken: string, error: boolean | "expired" = false) {
+export function loginTemplate(csrfToken: string, error: boolean | string = false, audience: "team" | "client" = "client") {
   return applyDashboardBrand(`<!doctype html>
 <html lang="fa" dir="rtl">
 <head>
@@ -43,11 +43,11 @@ export function loginTemplate(csrfToken: string, error: boolean | "expired" = fa
     <section class="login" aria-labelledby="login-title">
       <header>
         <img class="brand" src="/brand/romava-logo-focus.svg" alt="روماوا">
-        <h1 id="login-title">ورود به داشبورد</h1>
+        <h1 id="login-title">ورود به داشبورد${audience === "team" ? " تیم" : ""}</h1>
       </header>
-      <form method="post" id="login-form" data-dashboard-login="client">
+      <form method="post" id="login-form" data-dashboard-login="${audience}">
         <input type="hidden" name="csrf" value="${csrfToken}">
-        ${error ? `<p class="error" role="alert">${error === "expired" ? "فرم ورود قدیمی شده. دوباره نام کاربری و رمزت رو وارد کن." : "نام کاربری یا رمز عبور درست نیست."}</p>` : ''}
+        ${error ? `<p class="error" role="alert">${error === "expired" ? "فرم ورود قدیمی شده. دوباره نام کاربری و رمزت رو وارد کن." : typeof error === "string" ? error.replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c] ?? c)) : "نام کاربری یا رمز عبور درست نیست."}</p>` : ''}
         <button class="submit" type="button" data-biometric-login hidden>ورود با اثر انگشت / Face ID</button>
         <button type="button" data-password-toggle aria-expanded="false" hidden>ورود با رمز</button>
         <button type="button" data-login-back hidden>بازگشت به روش‌های ورود</button><fieldset data-password-fields>
