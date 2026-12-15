@@ -323,6 +323,7 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
       </section><script src="/shoot-timer.js" defer></script>` : "";
     const checklistCard = `<section class="card">
       <h2>${selected ? escape(selected.name || `ضبط ${format.format(shoot.recordings.indexOf(selected) + 1)}`) : title}</h2>
+      ${timerPanel}
       <p>${progress}</p>
       ${feedback}${checklistForm}
       ${selected && !shoot.closedAt ? `<details><summary>حذف ضبط</summary>${form("shoot-delete", `
@@ -373,7 +374,7 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
       ${status === "arrival-saved" ? '<p role="status">چک‌لیست ورود ذخیره شد.</p>' : ""}
       ${newRecording ? `<section class="card"><h2>ضبط جدید</h2>${form("shoot-recording", `${hidden("shoot", shoot._id)}${hidden("recording", newId)}
         <label>عنوان ضبط (برای «قبل و بعد» لازمه)<input name="name" maxlength="100" placeholder="مثلاً معرفی خدمات"></label>
-        <label>نوع ضبط<select name="recordingType" required><option value="interview">مصاحبه</option><option value="before-after">قبل و بعد</option></select></label><button>اضافه کردن ضبط</button>`)}<script src="/shoot-recording-form.js" defer></script></section>` : timerPanel + checklistCard}`;
+        <label>نوع ضبط<select name="recordingType" required><option value="interview">مصاحبه</option><option value="before-after">قبل و بعد</option></select></label><button>اضافه کردن ضبط</button>`)}<script src="/shoot-recording-form.js" defer></script></section>` : checklistCard}`;
   }
   const rows = await collection.find({}, { projection: { general: 0 } }).sort({ createdAt: -1, _id: -1 }).toArray();
   return `<h1>چک‌لیست آفیش</h1>
