@@ -17,7 +17,6 @@ import {
   field,
   esc,
   saveClient,
-  transcript,
 } from "@/lib/concerns";
 
 const path = "/r/concerns";
@@ -94,14 +93,12 @@ async function handle(request: Request) {
     const row = await db.entries.findOne({ _id: draft, client, done: false });
     if (!row?.prompt) return redirect(path);
     const n = row.replies.length;
-    const review = `<details${params.has("finish") || n >= 3 ? " open" : ""}><summary>جواب‌های قبلی‌ت</summary>${transcript(row)}</details>`;
     content =
       params.has("finish") || n >= 3
         ? services.length && !selected
           ? chooseService(draft)
-          : `<small>جمع‌بندی</small><h1>مخاطبت چی می‌پرسه؟</h1>${review}${final(row.replies[0], row.replies.slice(1).filter(Boolean).join("\n"), draft, row.revision)}`
-        : `<small>یه کم بیشتر بگو · اختیاری</small><h1>${esc(n === 1 ? row.prompt.first : row.prompt.second)}</h1>${review}${form(hidden("revision", row.revision) + `<textarea required name="reply" aria-label="جواب" maxlength="2000" rows="4" placeholder="${example(row.prompt.examples?.[n])}"></textarea><button name="action" value="reply">ذخیره و ادامه</button><button class="light" name="action" value="skip" formnovalidate>رد کردن این سؤال</button>`, draft)}<a href="?draft=${draft}&amp;finish=1">مستقیم برم سراغ جمع‌بندی</a>`;
-    content += `<a href="${path}">بعداً ادامه می‌دم</a>`;
+          : `<small>جمع‌بندی</small><h1>مخاطبت چی می‌پرسه؟</h1>${final(row.replies[0], row.replies.slice(1).filter(Boolean).join("\n"), draft, row.revision)}`
+        : `<small>سؤال اختیاری</small><h1>${esc(n === 1 ? row.prompt.first : row.prompt.second)}</h1>${form(hidden("revision", row.revision) + `<textarea required name="reply" aria-label="جواب" maxlength="2000" rows="4" placeholder="${example(row.prompt.examples?.[n])}"></textarea><div class="step-actions"><button class="light" name="action" value="skip" formnovalidate>رد کردن</button><button name="action" value="reply">ادامه</button></div>`, draft)}`;
   } else if (params.has("free"))
     content =
       services.length && !selected
@@ -166,7 +163,8 @@ async function handle(request: Request) {
   }
   const html = `<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>بانک بچه ایده‌ها</title>
   <style>@font-face{font-family:Yekan;src:url('/fonts/YekanBakh-Regular.ttf')}*{box-sizing:border-box}body{margin:0;font:16px/1.85 Yekan,sans-serif;background:#f8f7f3;color:#202734}.page{max-width:760px;margin:auto;padding:16px 16px 135px}
-  .ask{margin:clamp(22px,6vh,68px) auto 0;max-width:510px;overflow-wrap:anywhere}.ask small{color:#78422f;background:#f3e8df;padding:5px 13px;border-radius:20px}.ask h1{font-size:clamp(22px,4vw,29px);line-height:1.55;margin:16px 0 8px}.ask p{color:#525b62;white-space:pre-wrap;margin:6px 0 16px}.ask label{display:block;margin:12px 0}.ask textarea,.ask button{display:block;font:inherit;width:100%;padding:12px 16px;border-radius:17px;border:1px solid #dcded6;margin:8px 0 14px;resize:vertical}.ask button{background:#343e31;color:white;cursor:pointer}.ask a,.ask .light{display:block;text-align:center;padding:9px;color:#76412f;background:transparent;border:0;text-decoration:none;margin:0}.ask details{border-top:1px solid #ddd9d2;margin:16px 0;padding:12px 0}.ask summary{cursor:pointer}.ask details a{text-align:right}.ask [role=status]{color:#31593c;background:#e6eee4;padding:10px;border-radius:12px}
+  .ask{margin:clamp(22px,6vh,68px) auto 0;max-width:510px;overflow-wrap:anywhere}.ask small{color:#59645b;font-size:14px}.ask h1{font-size:clamp(22px,4vw,29px);line-height:1.55;margin:16px 0 8px}.ask p{color:#525b62;white-space:pre-wrap;margin:6px 0 16px}.ask label{display:block;margin:12px 0}.ask textarea,.ask button{display:block;font:inherit;width:100%;padding:12px 16px;border-radius:17px;border:1px solid #dcded6;margin:8px 0 14px;resize:vertical}.ask button{background:#343e31;color:white;cursor:pointer}.ask a,.ask .light{display:block;text-align:center;padding:9px;color:#515d55;background:transparent;border:0;text-decoration:none;margin:0}.ask details{border-top:1px solid #ddd9d2;margin:16px 0;padding:12px 0}.ask summary{cursor:pointer}.ask details a{text-align:right}.ask [role=status]{color:#31593c;background:#e6eee4;padding:10px;border-radius:12px}
+  .ask .step-actions{display:grid;grid-template-columns:1fr 2fr;align-items:center;gap:12px}.ask .step-actions button{margin:0;min-height:48px}
   .ask .services a{background:white;border:1px solid #deddd6;padding:14px;border-radius:15px;margin-top:12px;color:#343e31}
   .ask textarea::placeholder{font-weight:400;color:#71757b;opacity:1}
   .ask .follow,.bank .follow{border:0;padding:0;margin:16px 0;min-width:0}
