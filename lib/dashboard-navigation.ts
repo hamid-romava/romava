@@ -13,7 +13,6 @@ const paths = {
  renewal:'M4 6h16v14H4zM8 3v5m8-5v5M4 10h16m-5 4a3.2 3.2 0 1 0 .3 3m.2-5v3h-3',
  meet:'M4 5h16v12H9l-5 4zM8 9h8m-8 4h5',
  bell:'M18 8a6 6 0 0 0-12 0c0 6-3 7-3 9h18c0-2-3-3-3-9m-8 12a2 2 0 0 0 4 0',
- menu:'M4 6h16M4 12h16M4 18h16',
  back:'m14 5-7 7 7 7',
  chart:'M4 4v16h16M8 16v-4m4 4V8m4 8v-6',
  inbox:'M4 5h16v15H4zM4 13h5l2 3h2l2-3h5',
@@ -38,6 +37,7 @@ function menuRows(markup: string) {
       return open + icon(menuIcons[key] ?? "book") + "<span>" + label + "</span>" + icon("back") + close;
     });
 }
+export const dashboardMenuIcon = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
 const css=`
 .app-header{display:grid!important;grid-template-columns:minmax(60px,1fr) minmax(0,2fr) minmax(60px,1fr);align-items:center;gap:8px}
 .app-header>.app-brand,.app-header>.team-brand{grid-area:1/1;display:flex;align-items:center;gap:6px;min-width:0}
@@ -129,7 +129,7 @@ export function clientNavigation(html: string, token: string, current: string, d
   const context=isMeeting?html.match(/<p class="meeting-context" id="meeting-context">([\s\S]*?)<\/p>/):null;
   const picker=hero[1].match(/<form class="month-picker"[\s\S]*?<\/form>/)?.[0]??'';
   const title=context?.[1]??(current===home+'?view=monthly'?'گزارش ماهانه':null)??(({ '/r/collaboration':'شناخت و اصول همکاری','/r/concerns?new=1':'ایده جدید','/r/concerns':'بانک بچه ایده‌ها','/r/discovery':'پرسشنامهٔ کشف','/r/feedback':'انتقادات و پیشنهادات','/r/preparation':'آمادگی ضبط','/r/plans':'طرح‌های پیشنهادی تولید محتوا','/r/meeting':'جلسه ماهانه' } as Record<string, string>)[current]??'گزارش عملکرد');
-  const header=`<header class="topbar app-header"><div class="app-brand"><button class="app-button" type="button" popovertarget="client-drawer" aria-label="منوی بیشتر">${icon('menu')}</button><img class="dashboard-mark" src="${dashboardSymbol}" alt="روماوا"></div><p class="app-title"${isMeeting?' id="meeting-context"':''}>${title}</p>${current===home?'':parent ? back(...parent) : back(demo ? '/r/preparation' : home,'بازگشت به داشبورد')}${current.startsWith(home)?'<span id="accountName" hidden></span>':''}${picker}</header>`;
+  const header=`<header class="topbar app-header"><div class="app-brand"><button class="app-button" type="button" popovertarget="client-drawer" aria-label="منوی بیشتر">${dashboardMenuIcon}</button><img class="dashboard-mark" src="${dashboardSymbol}" alt="روماوا"></div><p class="app-title"${isMeeting?' id="meeting-context"':''}>${title}</p>${current===home?'':parent ? back(...parent) : back(demo ? '/r/preparation' : home,'بازگشت به داشبورد')}${current.startsWith(home)?'<span id="accountName" hidden></span>':''}${picker}</header>`;
   const drawerLink = (href: string, label: string) =>
     `<a class="app-link" href="${href}"${current === href ? ' aria-current="page"' : ""}>${label}</a>`;
   const drawerGroup = (title: string, items: string) =>
