@@ -96,7 +96,7 @@ body:has(.app-tabs-floating)::after {
   pointer-events: none;
 }
 body:has(.app-tabs):not(:has(.app-tabs-floating)){padding-bottom:calc(80px + env(safe-area-inset-bottom))}
-.app-drawer,.team-menu{position:fixed;inset:0 0 auto auto;width:min(360px,88vw);height:100vh;height:100dvh;max-width:none;max-height:none;box-sizing:border-box;margin:0;padding:20px;border:0;background:#fff;color:#26324a;overflow-y:auto;overscroll-behavior:contain;box-shadow:-12px 0 44px #14254433}
+.app-drawer,.team-menu{position:fixed;inset:0;width:100%;height:100vh;height:100dvh;max-width:none;max-height:none;box-sizing:border-box;margin:0;padding:calc(20px + env(safe-area-inset-top)) max(20px,calc((100% - 560px)/2)) calc(20px + env(safe-area-inset-bottom));border:0;background:#fff;color:#26324a;overflow-y:auto;overscroll-behavior:contain}
 .app-drawer:popover-open,.team-menu:popover-open{display:flex;flex-direction:column}
 .app-drawer::backdrop,.team-menu::backdrop{background:#101b32a0}
 .app-drawer-head,.team-menu-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid #e1e6ef;padding-bottom:16px;font-size:18px}
@@ -106,7 +106,7 @@ body:has(.app-tabs):not(:has(.app-tabs-floating)){padding-bottom:calc(80px + env
 .app-drawer .app-drawer-links,.team-menu .team-menu-links{display:flex;flex-direction:column;gap:10px;margin:20px 0}
 .team-menu-group{display:grid;gap:6px}.team-menu-group+.team-menu-group{border-top:1px solid #e1e6ef;padding-top:10px}.team-menu-group h2{font-size:13px;color:#526078;margin:0 0 2px}
 .app-drawer .history{margin:0}
-@media(prefers-reduced-motion:no-preference){.app-drawer:popover-open,.team-menu:popover-open{animation:dashboard-drawer-in .26s cubic-bezier(.2,.75,.25,1)}@keyframes dashboard-drawer-in{from{transform:translateX(100%)}to{transform:translateX(0)}}}
+@media(prefers-reduced-motion:no-preference){.app-drawer:popover-open,.team-menu:popover-open{animation:dashboard-drawer-in .26s cubic-bezier(.2,.75,.25,1)}@keyframes dashboard-drawer-in{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:translateX(0)}}}
 
 `;
 const tabs = (items: Tab[], current: string, floating = false, locked: string[] = []) =>`<nav class="app-tabs${floating ? " app-tabs-floating" : ""}" aria-label="منوی اصلی داشبورد">${items.map(([href,label,glyph])=>locked.includes(href)?`<a aria-disabled="true" aria-label="${label}، قفل" style="opacity:.5">${icon(glyph)}<span>${label}</span></a>`:`<a href="${href}"${href===current?' aria-current="page"':''}>${icon(glyph)}<span>${label}</span></a>`).join('')}</nav>`;
