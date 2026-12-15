@@ -76,6 +76,15 @@ async function handle(request: Request) {
     ${Object.entries(sections[step-1][1]).map(([key,label])=>`<label>${label}<textarea name="${key}" required maxlength="2000" rows="2">${escapeText(answers[key] || "")}</textarea></label>`).join("")}
     <button type="submit">${complete ? "ذخیرهٔ تغییرات" : step === sections.length ? "ثبت پرسشنامه" : "ذخیره و ادامه"}</button>
     ${complete ? `<a href="${current}">انصراف</a>` : step > 1 ? `<a href="${current}&amp;step=${step-1}">بخش قبلی</a>` : ""}</form><script src="/discovery.js" defer></script>`;
+  const reviewDraft = !complete && request.method === "GET" && !url.searchParams.has("step") &&
+    Object.values(answers).some(Boolean);
+  const draftPreview = `<section><h2>نسخهٔ ۱</h2><p>پیش‌نویس پرسشنامهٔ کشف</p>
+    <a class="edit" href="${current}&amp;step=${step}">ادامهٔ تکمیل پرسشنامه</a>
+    ${sections.map(([title, fields]) => {
+      const entries = Object.entries(fields).filter(([key]) => answers[key]);
+      return entries.length ? `<details><summary>${title}</summary><dl>${entries.map(([key, label]) =>
+        `<dt><strong>${label}</strong></dt><dd>${escapeText(answers[key])}</dd>`).join("")}</dl></details>` : "";
+    }).join("")}</section>`;
   const intro = request.method === "GET" && !["version","step","saved"].some(key=>url.searchParams.has(key));
   const html = `<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>پرسشنامهٔ کشف</title>
   <style>@font-face{font-family:Yekan;src:url('/fonts/YekanBakh-Regular.ttf')}*{box-sizing:border-box}body{margin:0;font:16px/1.8 Yekan,sans-serif;background:#f7f6f2;color:#292e25}.page{max-width:760px;margin:auto;padding:16px 16px 125px}
@@ -83,7 +92,7 @@ async function handle(request: Request) {
   .discovery h2{margin:0 0 16px;font-size:22px}.discovery progress{width:100%;height:6px;accent-color:#596449;margin:8px 0 18px}
   .discovery [hidden]{display:none}.discovery label{display:block;margin-bottom:18px;font-size:18px}.discovery textarea,.discovery button{display:block;font:inherit;width:100%;border-radius:12px;padding:10px 14px;margin-top:8px;border:1px solid #dcded6;resize:vertical}.discovery textarea{min-height:130px;font-size:16px}.discovery button[data-back]{background:transparent;color:inherit;border:0}
   .discovery button{cursor:pointer;background:#37412f;color:white}.discovery a{display:block;color:#734334;overflow-wrap:anywhere;padding:10px 0}.discovery .edit{display:flex;justify-content:space-between;border-top:1px solid #eee}.edit span{font-size:14px}
-  </style></head><body><div class="page"><header class="topbar"></header><main class="discovery">${intro ? discoveryIntro(current+"&amp;step="+step,complete,revision>0) : (step===0?versionControls(selection,csrf,path):"")+content+game}</main></div></body></html>`;
+  </style></head><body><div class="page"><header class="topbar"></header><main class="discovery">${reviewDraft ? draftPreview + game : intro ? discoveryIntro(current+"&amp;step="+step,complete,revision>0) : (step===0?versionControls(selection,csrf,path):"")+content+game}</main></div></body></html>`;
   return new Response(clientNavigation(html,report.token,path,report.access==="demo"),{headers:htmlHeaders});
 }
 

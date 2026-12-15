@@ -201,10 +201,12 @@ function oneLinerEditor(answers: Discovery["answers"]) {
 function renderTile([area,title,keys]: typeof tiles[number], data: Discovery, id: string, csrf: string, game: string, version:string) {
   const visibleKeys = keys.filter(key => !(key in legacyTopics) || data.answers[key]);
   if (!visibleKeys.length && area === "stories") return "";
-  const summary = (area === "archetype" && data.answers.archetypeProposal) || visibleKeys.slice(0,["subject","archetype","services"].includes(area) ? 1 : 2).map(key=>data.answers[key]).filter(Boolean).join(" · ");
+  const summary = (area === "archetype" && data.answers.archetypeProposal) || visibleKeys.map(key=>data.answers[key]).filter(Boolean).slice(0,["subject","archetype","services"].includes(area) ? 1 : 2).join(" · ");
+  const needsCompletion = !data.completedAt && visibleKeys.some(key => !data.answers[key]);
   const short = area === "idea" ? (data.answers.oneLiner || "مشکل مخاطب، راه‌حل برند و نتیجه رو توی یه جمله بنویس.") : summary.length > 145 ? summary.slice(0,145)+"…" : summary;
   return `<article id="tile-${area}" class="${area}" style="grid-area:${area}">
-    <h3><button type="button" class="tile-open" popovertarget="edit-${area}" aria-label="مشاهده و ویرایش ${title}">${canvasIcon(area)}${title}${canvasIcon("edit")}</button></h3>
+    <h3><button type="button" class="tile-open" popovertarget="edit-${area}" aria-label="${data.completedAt ? "مشاهده و ویرایش" : "مشاهده"} ${title}">${canvasIcon(area)}${title}${data.completedAt ? canvasIcon("edit") : ""}</button></h3>
+    ${needsCompletion ? '<span class="draft-needed">نیاز به تکمیل</span>' : ""}
     ${area === "visual" ? `<div class="visual-pair">
       ${visualSample("هویت فعلی",data.answers.color || "—")}
       ${visualSample("پیشنهاد روماوا",data.answers.visualProposal || "هنوز پیشنهادی ثبت نشده")}
@@ -212,7 +214,7 @@ function renderTile([area,title,keys]: typeof tiles[number], data: Discovery, id
       : `<p>${escapeText(short || "—")}</p>`}
     <div popover class="tile-editor" id="edit-${area}" aria-label="${title}">
       <div class="tile-heading"><strong>${title}</strong><button type="button" aria-label="بستن" popovertarget="edit-${area}" popovertargetaction="hide">×</button></div>
-      <form method="post" action="/blackhorse?view=discovery">
+      ${!data.completedAt ? visibleKeys.map(key => `<p><strong>${questions[key]}</strong><br>${data.answers[key] ? escapeText(data.answers[key]) : '<span class="draft-needed">نیاز به تکمیل</span>'}</p>`).join("") : `<form method="post" action="/blackhorse?view=discovery">
         <input type="hidden" name="action" value="discovery-save">
         <input type="hidden" name="area" value="${area}"><input type="hidden" name="version" value="${version}">
         <input type="hidden" name="client" value="${id}">
@@ -228,7 +230,7 @@ function renderTile([area,title,keys]: typeof tiles[number], data: Discovery, id
           <label><strong>هویت بصری پیشنهادی</strong>
           <textarea name="visualProposal" rows="5" maxlength="2000" placeholder="رنگ‌ها، فونت و سبک تصویر پیشنهادی بر اساس تشبیه‌ها. برای نمایش رنگ، کدش رو هم بنویس، مثلاً #667052">${escapeText(data.answers.visualProposal || "")}</textarea></label>` : ""}
         <button type="submit">ذخیرهٔ تغییرات</button>
-      </form>
+      </form>`}
     </div>
   </article>`;
 }
@@ -276,7 +278,7 @@ export async function discoveryAdmin(params: URLSearchParams, csrf: string) {
   const selected = clients.find(c => c.id === params.get("client"));
   if (!selected) return `<main class="card"><h1>پرسشنامهٔ کشف</h1>${clients.map(c => {
     const data = statuses.get(c.id);
-    return `<p><a href="${base}&amp;client=${encodeURIComponent(c.id)}">${escapeText(c.name)}</a> · ${data?.completedAt ? "مشاهدهٔ بوم‌ها" : data ? "در حال تکمیل" : "شروع نشده"}</p>`;
+    return `<p><a href="${base}&amp;client=${encodeURIComponent(c.id)}">${escapeText(c.name)}</a> · ${data?.completedAt ? "مشاهدهٔ بوم‌ها" : data ? "مشاهدهٔ بوم پیش‌نویس" : "شروع نشده"}</p>`;
   }).join("") || "هنوز کلاینتی ثبت نشده."}</main>`;
 
   const row = await db.findOne({ _id: selected.id, clientDeleted: { $ne: true } },
@@ -291,8 +293,9 @@ export async function discoveryAdmin(params: URLSearchParams, csrf: string) {
   const entries = row?.analogyToken && (board.id === "identity" || !data?.completedAt) ? await responsePage(row.analogyToken, params.get("before") || "") : [];
   const game = `    <details class="game-answers"${params.has("before")?" open":""}><summary>پاسخ‌های بازی تشبیه</summary><div class="answers">${answerTable(entries.slice(0,20), gameQuestions)}</div>
     ${entries.length > 20 ? `<a href="${clientUrl}&amp;board=identity&amp;before=${entries[19]._id}">پاسخ‌های قبلی</a>` : ""}</details>`;
-  const canvas = data?.completedAt ? `
+  const canvas = data && Object.values(data.answers).some(Boolean) ? `
     <style>
+    .draft-needed{display:inline-block;margin-block:4px;padding:2px 8px;border-radius:8px;background:#fff0d4;color:#694807;font-size:.8rem}
     .board-tabs{display:flex;gap:4px;padding:5px;border-radius:18px;background:#ebe8e1;margin:20px 0}
     .strategy .board-tabs a{flex:1;text-align:center;padding:10px 0;border-radius:14px;color:#534f47;font-weight:600;text-decoration:none;font-size:clamp(13px,3vw,16px)}
     .strategy .board-tabs a[aria-current]{background:white;color:#733e33;box-shadow:0 2px 6px #48372913}
@@ -342,13 +345,15 @@ export async function discoveryAdmin(params: URLSearchParams, csrf: string) {
     .tile-editor textarea{margin:8px 0 18px;padding:12px;border:1px solid #d5cdbf;border-radius:12px;resize:vertical;min-height:110px;field-sizing:content}
     .tile-editor button[type=submit]{background:#323c32;color:white;padding:12px;border-radius:12px;border:0;cursor:pointer}
     </style>
+    ${!data.completedAt ? "<p>نسخهٔ ۱ · پیش‌نویس</p>" : ""}
     ${versionControls(selection,csrf,rootUrl+"&amp;board="+board.id,selected.id)}
     <nav class="board-tabs" aria-label="بوم‌های کشف">${boards.map(item=>`<a href="${clientUrl}&amp;board=${item.id}"${item === board ? ' aria-current="page"' : ""}>${item.title}</a>`).join("")}</nav>
     <div class="brand-map ${board.id === "strategy" ? "strategy-board" : board.id}">${board.areas.map(area=>{
       const tile = tiles.find(item=>item[0] === area)!;
       return renderTile(tile,data,selected.id,csrf,game,version);
     }).join("")}</div>`
-    : `<p class="card">پرسشنامه هنوز کامل نشده.</p>
+    : "";
+  const draftEditor = !data?.completedAt ? `<p class="card">پرسشنامه هنوز کامل نشده.</p>
     ${params.has("draft-saved") ? '<p role="status">پیش‌نویس ذخیره شد.</p>' : ''}
     <details class="card"><summary>ثبت جواب‌های نسخهٔ اولیه</summary>
       <form method="post" action="${rootUrl}">
@@ -362,9 +367,9 @@ export async function discoveryAdmin(params: URLSearchParams, csrf: string) {
         }).join("")}</fieldset>`).join("")}
         <button type="submit">ذخیرهٔ پیش‌نویس</button>
       </form>
-    </details>${game}`;
+    </details>${game}` : "";
   return `<main class="strategy"><h1>بوم‌های کشف</h1>
     <style>.strategy .card{min-width:0;margin:12px 0;overflow-wrap:anywhere}.strategy details{padding:10px 0;border-top:1px solid #dedbd4}.strategy summary{cursor:pointer}.strategy p{white-space:pre-wrap}.strategy .answers{overflow:auto;max-height:36dvh}.game-answers table{min-width:650px}.game-answers td{white-space:pre-wrap}.game-answers{margin-bottom:16px}</style>
-    <h2>${escapeText(selected.name)}</h2>${canvas}
+    <h2>${escapeText(selected.name)}</h2>${canvas}${draftEditor}
     ${params.has("before") && data?.completedAt ? '<script src="/discovery-game.js" defer></script>' : ""}</main>`;
 }
