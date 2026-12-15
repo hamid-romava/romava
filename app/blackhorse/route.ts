@@ -295,7 +295,7 @@ export async function GET(request: Request) {
     const content=await renderBank(url.searchParams,hash(readCookie(request,"romava_team_session")+":concerns"),role==="manager");
     if(url.searchParams.has("services")&&role==="manager")return new Response(page(await teamNavigation(request,"concerns")+content,"concerns",["/blackhorse?view=client-accounts","حساب‌های کلاینت‌ها"]),{headers});
     const back=["client","manage","edit","new"].some(key=>url.searchParams.has(key));
-    return new Response(page(await teamNavigation(request,"concerns")+content,"concerns",back?["/blackhorse?view=concerns","بانک محتوای اولیه"]:undefined),{headers});
+    return new Response(page(await teamNavigation(request,"concerns")+content,"concerns",back?["/blackhorse?view=concerns","بانک بچه ایده‌ها"]:undefined),{headers});
   }
   if (role !== "manager") {
     if (!view) return new Response(null, { status: 303, headers: { ...headers, Location: "/blackhorse?view=shoots" } });
@@ -408,7 +408,7 @@ export async function GET(request: Request) {
         <button name="account" value="team:manager">ساخت لینک فعال‌سازی</button>
       </form></div></details></td></tr>`;
     const rows = members.map(member => `<tr>
-      <th scope="row">${escape(member.name)}</th><td>${escape(teamMemberRoles[member.role])}</td><td>${access}${member.role==="discovery"?"، بانک محتوای اولیه":""}</td><td>${percent.format((member.romavaPercent ?? 0) / 100)}</td>
+      <th scope="row">${escape(member.name)}</th><td>${escape(teamMemberRoles[member.role])}</td><td>${access}${member.role==="discovery"?"، بانک بچه ایده‌ها":""}</td><td>${percent.format((member.romavaPercent ?? 0) / 100)}</td>
       <td>${member.collaborationAccepted ? "موافقت کرده" : "ثبت نشده"}</td>
       <td><details class="account-actions"><summary aria-label="عملیات حساب ${escape(member.name)}">⋯</summary><div class="account-actions-list"><form method="post" action="/blackhorse/activation"><input type="hidden" name="csrf" value="${hash(readCookie(request, "romava_team_session") + ":dashboard-activation")}"><button name="account" value="${escape(member.id)}">ساخت لینک فعال‌سازی</button></form><details><summary aria-label="حذف حساب ${escape(member.name)}">حذف</summary>
         <form method="post" action="/blackhorse">

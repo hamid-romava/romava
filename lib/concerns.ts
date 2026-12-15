@@ -10,6 +10,7 @@ export type Entry = {
   revision: number;
   prompt?: Prompt;
   replies: string[];
+  extensions?: string[];
   done: boolean;
   service?: string;
   author?: string;
@@ -130,7 +131,13 @@ export async function saveClient(client: string, form: FormData) {
     const saved = await db.entries.updateOne(
       { ...filter, done: true, source: "client" },
       {
-        $set: { question, answer, service, updated: now },
+        $set: {
+          question,
+          answer,
+          service,
+          ...extensionChanges(form),
+          updated: now,
+        },
         $inc: { revision: 1 },
       },
     );
@@ -185,8 +192,8 @@ export function ideaTable(
   .ideas table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:15px}
   .ideas th,.ideas td{padding:12px 6px;text-align:right;white-space:pre-wrap;overflow-wrap:anywhere;vertical-align:top;border-bottom:1px solid #deddd6}
   .ideas th{color:#52594d;font-size:14px;background:#f6f5f0}
-  .ideas .by{width:23%}.ideas .edit{width:51px}
-  .ideas td a{color:#78422f;font-size:14px;padding:0;text-decoration:underline}
+  .ideas .by{width:23%}.ideas .edit{width:65px}
+  .ideas td:last-child a{white-space:nowrap;overflow-wrap:normal;word-break:normal;padding:5px 0}.ideas .follow{white-space:normal;margin:6px 0 0;padding:0;border:0}.ideas .follow summary{color:#714735;font-size:13px;cursor:pointer}.ideas .follow div{margin-top:8px;white-space:pre-wrap}.ideas td a{color:#78422f;font-size:14px;padding:0;text-decoration:underline}
   .ideas .by span{display:block;color:#656965;font-size:13px}
   .ideas .service{display:block;color:#6b4935;font-size:13px;margin-top:5px}.ideas nav{display:flex;justify-content:space-between}
   @media(max-width:500px){.ideas td,.ideas th{padding:10px 3px;font-size:13px}}
@@ -196,7 +203,7 @@ export function ideaTable(
     .map((r) => {
       const owner = names?.get(r.client) || "کلاینت";
       const author = r.source === "client" ? owner : r.author || "تیم";
-      return `<tr><td>${esc(r.question)}${r.service ? `<span class="service">${esc(r.service)}</span>` : ""}</td><td>${esc(r.answer)}</td>${names ? `<td class="by">${esc(author)}${r.source === "team" ? `<span>برای ${esc(owner)}</span>` : ""}</td>` : ""}<td><a href="${href(page)}&amp;edit=${r._id}">ویرایش</a></td></tr>`;
+      return `<tr><td>${esc(r.question)}${r.service ? `<span class="service">${esc(r.service)}</span>` : ""}</td><td>${esc(r.answer)}${followUps(r)}</td>${names ? `<td class="by">${esc(author)}${r.source === "team" ? `<span>برای ${esc(owner)}</span>` : ""}</td>` : ""}<td><a href="${href(page)}&amp;edit=${r._id}">ویرایش</a></td></tr>`;
     })
     .join(
       "",
@@ -223,4 +230,24 @@ export async function serviceValue(
       : "";
   const value = read(form, "service", 64);
   return list.includes(value) ? value : null;
+}
+
+export function followUps(row?: Entry, editing = false) {
+  if (!row?.prompt) return "";
+  const parts = [row.prompt.first, row.prompt.second]
+    .map((q, i) => {
+      const value = row.extensions?.[i] ?? row.replies[i + 1] ?? "";
+      return editing
+        ? field("follow" + i, esc(q), value)
+        : `<div><b>${esc(q)}</b><br>${esc(value) || "بدون پاسخ"}</div>`;
+    })
+    .join("");
+  return editing
+    ? `<fieldset class="follow"><legend>سؤال‌های پیگیری</legend>${parts}</fieldset>`
+    : `<details class="follow"><summary>سؤال‌های پیگیری</summary>${parts}</details>`;
+}
+export function extensionChanges(form: FormData) {
+  return form.has("follow0") && form.has("follow1")
+    ? { extensions: [read(form, "follow0"), read(form, "follow1")] }
+    : {};
 }

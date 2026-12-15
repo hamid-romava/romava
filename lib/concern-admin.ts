@@ -6,6 +6,8 @@ import {
   field,
   hidden,
   questions,
+  followUps,
+  extensionChanges,
   servicePicker,
   serviceValue,
   ideaTable,
@@ -70,6 +72,7 @@ export async function saveBank(
       category,
       first,
       second,
+      examples: [0, 1, 2].map((i) => read(form, "example" + i, 300)),
       active: form.has("active"),
       revision: revision + 1,
     };
@@ -92,6 +95,7 @@ export async function saveBank(
     service,
     question,
     answer,
+    ...extensionChanges(form),
     concern: read(form, "concern"),
     assumption: read(form, "assumption"),
     persona: read(form, "persona"),
@@ -133,7 +137,7 @@ export async function renderBank(
   const db = await storage();
   const layout = (
     body: string,
-  ) => `<main class="card bank"><h1>بانک محتوای اولیه</h1>
+  ) => `<main class="card bank"><h1>بانک بچه ایده‌ها</h1>
     <style>.bank{overflow-wrap:anywhere}.bank details{border-top:1px solid #deded8;padding:14px 0}.bank summary{cursor:pointer;line-height:1.9}.bank small{color:#586052}.bank p{white-space:pre-wrap}.bank label{display:block;margin:10px 0}.bank textarea{font:inherit;width:100%;display:block;padding:10px;border:1px solid #ddd;border-radius:12px}.bank a{display:block;padding:10px 0}.bank .line{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #e6e3dc}.bank .line span{white-space:nowrap}.bank .note{background:#f5f4ed;padding:14px;border-radius:16px;margin:12px 0}.bank input[type=checkbox]{width:20px;height:20px}
     .bank .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
     .bank .bar h2{margin:0;font-size:19px}
@@ -149,8 +153,11 @@ export async function renderBank(
         hidden("mode", "prompt") +
           field("category", "دسته", p?.category, true, 60) +
           field("question", "سؤال اصلی", p?.question, true, 300) +
+          field("example0", "نمونه جواب", p?.examples?.[0], false, 300) +
           field("first", "پیگیری اول", p?.first, true, 300) +
+          field("example1", "نمونه جواب", p?.examples?.[1], false, 300) +
           field("second", "پیگیری دوم", p?.second, true, 300) +
+          field("example2", "نمونه جواب", p?.examples?.[2], false, 300) +
           `<label><input type="checkbox" name="active" ${p?.active === false ? "" : "checked"}> فعال برای کلاینت‌ها</label>`,
         p?._id,
         p?.revision,
@@ -229,6 +236,7 @@ export async function renderBank(
       `<p>${esc(names.get(owner))}</p>` +
       field("question", "سؤال مخاطب", r?.question, true, 2000) +
       field("answer", "جواب متخصص", r?.answer, true, 4100) +
+      followUps(r ?? undefined, true) +
       servicePicker(services, r?.service) +
       `<details><summary>جزئیات بیشتر</summary>${field("concern", "دغدغه", r?.concern) + field("assumption", "پیش‌فرض", r?.assumption) + field("persona", "پرسونا", r?.persona)}</details>`,
     r?._id,

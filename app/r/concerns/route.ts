@@ -7,6 +7,7 @@ import {
   meetingCsrf,
 } from "@/lib/report-auth";
 import {
+  followUps,
   servicePicker,
   ideaTable,
   storage,
@@ -42,7 +43,7 @@ async function handle(request: Request) {
         ?.startsWith("application/x-www-form-urlencoded")
     )
       return error(415);
-    if (Number(request.headers.get("content-length")) > 50000)
+    if (Number(request.headers.get("content-length")) > 130000)
       return error(413);
     const form = await request.formData();
     if (form.get("csrf") !== csrf) return error(403);
@@ -65,9 +66,16 @@ async function handle(request: Request) {
       : [];
   const form = (body: string, id = uid()) =>
     `<form method="post" action="${path}">${hidden("csrf", csrf) + hidden("id", id)}${body}</form>`;
+  const selected = services.find((v) => v === params.get("service"));
+  const chooseService = (
+    id?: string,
+  ) => `<small>دسته‌ی خدمات</small><h1>این سؤال مربوط به کدوم خدمته؟</h1>
+    <div class="services">${services.map((v) => `<a href="?${id ? "draft=" + id + "&amp;finish=1" : "free=1"}&amp;service=${encodeURIComponent(v)}">${esc(v)}</a>`).join("")}</div>`;
+  const example = (value?: string) =>
+    esc(value ? "مثلاً " + value : "جوابت رو اینجا بنویس…");
   const final = (q = "", a = "", id?: string, rev = 0) =>
     form(
-      `${hidden("revision", rev)}${field("question", "سؤال از زبون مخاطب", q, true, 2000)}${field("answer", "جواب تو", a, true, 4100)}${servicePicker(services)}<button name="action" value="${id ? "finish" : "free"}">ثبت سؤال و جواب</button>`,
+      `${hidden("revision", rev)}${field("question", "سؤال از زبون مخاطب", q, true, 2000)}${field("answer", "جواب تو", a, true, 4100)}${hidden("service", selected || "")}<button name="action" value="${id ? "finish" : "free"}">ثبت سؤال و جواب</button>`,
       id,
     );
 
@@ -81,7 +89,7 @@ async function handle(request: Request) {
       source: "client",
     });
     if (!row) return redirect(path);
-    content = `<h1>ویرایش بچه ایده</h1>${form(hidden("revision", row.revision) + field("question", "سؤال مخاطب", row.question, true, 2000) + field("answer", "جواب متخصص", row.answer, true, 4100) + servicePicker(services, row.service) + '<button name="action" value="edit">ذخیره تغییرات</button>', edit)}`;
+    content = `<h1>ویرایش بچه ایده</h1>${form(hidden("revision", row.revision) + field("question", "سؤال مخاطب", row.question, true, 2000) + field("answer", "جواب متخصص", row.answer, true, 4100) + followUps(row, true) + servicePicker(services, row.service) + '<button name="action" value="edit">ذخیره تغییرات</button>', edit)}`;
   } else if (draft) {
     const row = await db.entries.findOne({ _id: draft, client, done: false });
     if (!row?.prompt) return redirect(path);
@@ -89,11 +97,16 @@ async function handle(request: Request) {
     const review = `<details${params.has("finish") || n >= 3 ? " open" : ""}><summary>جواب‌های قبلی‌ت</summary>${transcript(row)}</details>`;
     content =
       params.has("finish") || n >= 3
-        ? `<small>جمع‌بندی</small><h1>مخاطبت چی می‌پرسه؟</h1>${review}${final(row.replies[0], row.replies.slice(1).filter(Boolean).join("\n"), draft, row.revision)}`
-        : `<small>یه کم بیشتر بگو · اختیاری</small><h1>${esc(n === 1 ? row.prompt.first : row.prompt.second)}</h1>${review}${form(hidden("revision", row.revision) + `<textarea required name="reply" aria-label="جواب" maxlength="2000" rows="4" placeholder="اینجا بنویس…"></textarea><button name="action" value="reply">ذخیره و ادامه</button><button class="light" name="action" value="skip" formnovalidate>رد کردن این سؤال</button>`, draft)}<a href="?draft=${draft}&amp;finish=1">مستقیم برم سراغ جمع‌بندی</a>`;
+        ? services.length && !selected
+          ? chooseService(draft)
+          : `<small>جمع‌بندی</small><h1>مخاطبت چی می‌پرسه؟</h1>${review}${final(row.replies[0], row.replies.slice(1).filter(Boolean).join("\n"), draft, row.revision)}`
+        : `<small>یه کم بیشتر بگو · اختیاری</small><h1>${esc(n === 1 ? row.prompt.first : row.prompt.second)}</h1>${review}${form(hidden("revision", row.revision) + `<textarea required name="reply" aria-label="جواب" maxlength="2000" rows="4" placeholder="${example(row.prompt.examples?.[n])}"></textarea><button name="action" value="reply">ذخیره و ادامه</button><button class="light" name="action" value="skip" formnovalidate>رد کردن این سؤال</button>`, draft)}<a href="?draft=${draft}&amp;finish=1">مستقیم برم سراغ جمع‌بندی</a>`;
     content += `<a href="${path}">بعداً ادامه می‌دم</a>`;
   } else if (params.has("free"))
-    content = `<small>ثبت آزاد</small><h1>چی توی ذهنته؟</h1>${final()}`;
+    content =
+      services.length && !selected
+        ? chooseService()
+        : `<small>ثبت آزاد</small><h1>چی توی ذهنته؟</h1>${final()}`;
   else if (bank) {
     const prompts = (await questions(db)).filter((p) => p.active);
     const recent = await db.entries
@@ -121,8 +134,8 @@ async function handle(request: Request) {
       [...(choices.length ? passed : []), p?._id].join(","),
     );
     content = p
-      ? `<small>${esc(p.category)}</small><h1>${esc(p.question)}</h1><p>همون‌طور که یادت میاد بنویس. اسم و مشخصات کسی رو ننویس.</p>
-      ${form(hidden("prompt", p._id) + hidden("version", p.revision) + `<textarea required name="reply" aria-label="جواب" rows="4" maxlength="2000" placeholder="مثلاً یکی ازم پرسید…"></textarea><button name="action" value="begin">ذخیره و ادامه</button>`)}
+      ? `<small>${esc(p.category)}</small><h1>${esc(p.question)}</h1>
+      ${form(hidden("prompt", p._id) + hidden("version", p.revision) + `<textarea required name="reply" aria-label="جواب" rows="4" maxlength="2000" placeholder="${example(p.examples?.[0])}"></textarea><button name="action" value="begin">ذخیره و ادامه</button>`)}
       ${prompts.length > 1 ? `<a href="?skip=${skip}">↻ یه سؤال دیگه بپرس</a>` : ""}`
       : '<p>فعلاً سؤالی توی بانک نیست.</p><a href="?free=1">خودم یه چیزی ثبت کنم</a>';
   } else {
@@ -151,9 +164,12 @@ async function handle(request: Request) {
         : "");
     if (history.length || page) content += ideaTable(history, page, path);
   }
-  const html = `<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>کشف دغدغه</title>
+  const html = `<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>بانک بچه ایده‌ها</title>
   <style>@font-face{font-family:Yekan;src:url('/fonts/YekanBakh-Regular.ttf')}*{box-sizing:border-box}body{margin:0;font:16px/1.85 Yekan,sans-serif;background:#f8f7f3;color:#202734}.page{max-width:760px;margin:auto;padding:16px 16px 135px}
   .ask{margin:clamp(22px,6vh,68px) auto 0;max-width:510px;overflow-wrap:anywhere}.ask small{color:#78422f;background:#f3e8df;padding:5px 13px;border-radius:20px}.ask h1{font-size:clamp(22px,4vw,29px);line-height:1.55;margin:16px 0 8px}.ask p{color:#525b62;white-space:pre-wrap;margin:6px 0 16px}.ask label{display:block;margin:12px 0}.ask textarea,.ask button{display:block;font:inherit;width:100%;padding:12px 16px;border-radius:17px;border:1px solid #dcded6;margin:8px 0 14px;resize:vertical}.ask button{background:#343e31;color:white;cursor:pointer}.ask a,.ask .light{display:block;text-align:center;padding:9px;color:#76412f;background:transparent;border:0;text-decoration:none;margin:0}.ask details{border-top:1px solid #ddd9d2;margin:16px 0;padding:12px 0}.ask summary{cursor:pointer}.ask details a{text-align:right}.ask [role=status]{color:#31593c;background:#e6eee4;padding:10px;border-radius:12px}
+  .ask .services a{background:white;border:1px solid #deddd6;padding:14px;border-radius:15px;margin-top:12px;color:#343e31}
+  .ask textarea::placeholder{font-weight:400;color:#71757b;opacity:1}
+  .ask .follow,.bank .follow{border:0;padding:0;margin:16px 0;min-width:0}
   .ask .start{padding:1vh 0 12px;text-align:center}
   .ask .start h1{margin-bottom:26px}
   .ask .start a{background:#ffffffdb;color:#343e31;border:1px solid #343e3133;border-radius:18px;padding:15px 10px;margin:12px 0;font-size:17px}
@@ -167,9 +183,16 @@ async function handle(request: Request) {
       report.token,
       path,
       report.access === "demo",
-      edit || draft || bank || params.has("free")
-        ? [path, "بازگشت به کشف دغدغه"]
-        : undefined,
+      selected
+        ? [
+            draft
+              ? path + "?draft=" + draft + "&amp;finish=1"
+              : path + "?free=1",
+            "بازگشت به دسته‌های خدمات",
+          ]
+        : edit || draft || bank || params.has("free")
+          ? [path, "بازگشت به بانک بچه ایده‌ها"]
+          : undefined,
     ),
     { headers: htmlHeaders },
   );
