@@ -267,6 +267,8 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
     const rules = items.filter(([id]) => id === "recording-rules");
     const rulesDetails = rules.length ? `
       <style>
+        .shoot-rules-card{margin:12px 0 16px;padding:10px 14px;border:1px solid #e6c5a2;border-radius:14px;background:#fff5e7}
+        .shoot-rules-card>label{margin:0;font-weight:700}
         .shoot-rules{margin-inline-start:24px;color:#542915}
         .shoot-rules .rule-sketches{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:8px 0 10px;padding:3px 0 8px;text-align:center;font-size:13px;line-height:1.45;font-weight:600;text-wrap:balance;scrollbar-width:thin;scrollbar-color:#c28552 transparent}
         .shoot-rules .rule-sketches>span{flex:0 0 68%;scroll-snap-align:start;display:grid;justify-items:center;align-content:center;min-height:76px;padding:6px 10px;border-radius:12px;background:#ffffff60}
@@ -319,7 +321,8 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
     const checklistForm = form("shoot-save", `${hidden("shoot", shoot._id)}${hidden("recording", selected?.id ?? "")}${hidden("revision", checklist.revision)}
       ${sectionFields}${timeInput}
       ${showDraft && !selected?.name ? '<label>عنوان ضبط<input name="name" required maxlength="100"></label>' : ""}
-      ${recordingStartInput}${selected && rules.length ? `<div class="shoot-items">${renderItems(rules)}${rulesDetails}</div>` : ""}${generalRecordingFields}${checklistItems}${lostTimeInput}${noteInput}
+      ${selected && rules.length ? `<section class="shoot-items shoot-rules-card" aria-label="قوانین ضبط">${renderItems(rules)}${rulesDetails}</section>` : ""}
+      ${recordingStartInput}${generalRecordingFields}${checklistItems}${lostTimeInput}${noteInput}
       ${shoot.closedAt ? "" : `<button class="shoot-save-button">ذخیره</button>
         ${showDraft && selected && !recordingComplete(shoot, selected) ? '<button class="shoot-save-button" name="saveMode" value="draft">ذخیرهٔ قبل</button>' : ""}`}`);
     const timerPanel = selected?.actionStartedAt && !shoot.closedAt ? `
