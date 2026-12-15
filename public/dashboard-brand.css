@@ -333,10 +333,10 @@ body.team-panel .team-menu form button:hover {background:#f5dad4}
 body [data-dashboard-login] [data-password-toggle] {
   width:100%;
   padding:12px;
-  border:1px solid #d5dacd;
+  border:1px solid #d9d9db;
   border-radius:12px;
-  background:#edf0e7;
-  color:#373d30;
+  background:#efeff0;
+  color:#505057;
   font:inherit;
   cursor:pointer;
 }
