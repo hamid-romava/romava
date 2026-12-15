@@ -187,9 +187,10 @@ export function teamNavigationLayout(html: string, view: string, backLink?: read
       ["روماوا و تیم", [
         ...(!creator ? [linkTo("team-members", "حساب‌های تیم")] : []),
         team + "?view=collaboration", team + "?view=brandbook", team + "?view=culture-addendum", linkTo("recording-rules", "قوانین ضبط"),
-        onboarding, team + "?view=password",
+        onboarding,
       ]],
       ["استراتژی و تنظیمات", creator ? [] : [team + "?view=pricing", team + "?view=project-shares", team + "?view=qc"]],
+      ["اکانت", [team + "?view=password"]],
     ] as const;
     return open + groups.map(([label, hrefs]) => {
       const items = menuRows(hrefs.map(href => menuLinks.get(href) ?? "").join(""));
