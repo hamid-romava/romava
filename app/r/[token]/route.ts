@@ -66,6 +66,7 @@ export async function GET(request: Request, { params }: Context) {
       ? page.replace(/<main(?:\s[^>]*)?>/, main => main + '<p role="status" style="margin:0 0 16px;padding:10px 14px;border-radius:12px;background:#e8f6ee;color:#087452">پیامت ثبت شد.</p>')
       : page, { headers: htmlHeaders });
   };
+  if (requested === null && !query.has("view")) return dashboard(reportOverview(monthHistory, "menu"), path);
   if (requested === null && months.length) {
     const chooseMonth = query.get("view") === "monthly";
     return dashboard(reportOverview(monthHistory, chooseMonth), chooseMonth ? path + "?view=monthly" : path);

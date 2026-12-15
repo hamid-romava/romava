@@ -78,6 +78,11 @@ const css=`
   padding: 2px 4px;
   font-size: 11px;
 }
+.app-tabs .client-more{display:grid;place-items:center;justify-self:center;align-self:center;width:42px;height:42px;border:1px solid #aebdaa;border-radius:50%;background:#e2eadf;color:#182719;font:700 25px/1 system-ui;cursor:pointer}
+.app-tabs .client-more[aria-current]{background:#cad9c5}
+.client-quick-menu{position:fixed;inset:auto 0 calc(72px + env(safe-area-inset-bottom,0px));margin:0 auto;width:max-content;padding:6px;border:1px solid #d6dacd;border-radius:16px;background:#fcfcf8;color:#233323;box-shadow:0 6px 24px #17261a26}
+.client-quick-menu a{display:flex;align-items:center;gap:8px;padding:12px;color:inherit;text-decoration:none}
+.client-quick-menu::backdrop{background:transparent}
 .app-tabs-floating svg { width: 18px; height: 18px; }
 .app-tabs-floating a:focus-visible {
   outline: 2px solid #244df0;
@@ -101,18 +106,26 @@ body:has(.app-tabs):not(:has(.app-tabs-floating)){padding-bottom:calc(80px + env
 
 `;
 const tabs = (items: Tab[], current: string, floating = false, locked: string[] = []) =>`<nav class="app-tabs${floating ? " app-tabs-floating" : ""}" aria-label="منوی اصلی داشبورد">${items.map(([href,label,glyph])=>locked.includes(href)?`<a aria-disabled="true" aria-label="${label}، قفل" style="opacity:.5">${icon(glyph)}<span>${label}</span></a>`:`<a href="${href}"${href===current?' aria-current="page"':''}>${icon(glyph)}<span>${label}</span></a>`).join('')}</nav>`;
+const clientBottomNav = (home: string, current: string, demo = false) => {
+  const bank = "/r/concerns";
+  const active = current.startsWith(home) ? home : current.startsWith(bank) ? bank : current;
+  const nav = tabs(clientTabs(home), active, true, demo ? [home, "/r/meeting"] : []);
+  return nav.replace(/<a href="\/r\/concerns"[^>]*>.*?<\/a>/,
+    `<button type="button" class="client-more" popovertarget="client-quick-menu" aria-label="باز کردن بانک بچه ایده‌ها"${active === bank ? ' aria-current="page"' : ""}>＋</button>`)
+    + `<div id="client-quick-menu" class="client-quick-menu" popover><a href="${bank}">${icon("idea")}<span>بانک بچه ایده‌ها</span></a></div>`;
+};
 const clientTabs = (home: string): Tab[] => [
-  [home + "?view=monthly", "گزارش ماهانه", "chart"],
-  [home, "گزارش عملکرد", "home"],
+  [home, "گزارش‌ها", "chart"],
+  ["/r/concerns", "بانک بچه ایده‌ها", "idea"],
   ["/r/preparation", "آمادگی ضبط", "prep"],
   ["/r/meeting", "بررسی و تمدید", "renewal"],
 ];
 
 export function clientTabSpotlight(home: string, target: "monthly" | "preparation") {
-  const href = target === "monthly" ? home + "?view=monthly" : "/r/preparation";
+  const href = target === "monthly" ? home : "/r/preparation";
   return {
     styles: css,
-    navigation: `<div class="setup-tab-preview" inert aria-hidden="true">${tabs(clientTabs(home), href, true)}</div>`,
+    navigation: `<div class="setup-tab-preview" inert aria-hidden="true">${clientBottomNav(home, href)}</div>`,
   };
 }
 export const dashboardBackIcon = icon("back");
@@ -128,7 +141,7 @@ export function clientNavigation(html: string, token: string, current: string, d
   const archived=isMeeting?html.match(/<details class="history">[\s\S]*?<\/details>/)?.[0]:null;
   const context=isMeeting?html.match(/<p class="meeting-context" id="meeting-context">([\s\S]*?)<\/p>/):null;
   const picker=hero[1].match(/<form class="month-picker"[\s\S]*?<\/form>/)?.[0]??'';
-  const title=context?.[1]??(current===home+'?view=monthly'?'گزارش ماهانه':null)??(({ '/r/collaboration':'شناخت و اصول همکاری','/r/concerns?new=1':'ایده جدید','/r/concerns':'بانک بچه ایده‌ها','/r/discovery':'پرسشنامهٔ کشف','/r/feedback':'انتقادات و پیشنهادات','/r/preparation':'آمادگی ضبط','/r/plans':'طرح‌های پیشنهادی تولید محتوا','/r/meeting':'جلسه ماهانه' } as Record<string, string>)[current]??'گزارش عملکرد');
+  const title=context?.[1]??(current===home+'?view=monthly'?'گزارش ماهانه':current===home?'گزارش‌ها':null)??(({ '/r/collaboration':'شناخت و اصول همکاری','/r/concerns?new=1':'ایده جدید','/r/concerns':'بانک بچه ایده‌ها','/r/discovery':'پرسشنامهٔ کشف','/r/feedback':'انتقادات و پیشنهادات','/r/preparation':'آمادگی ضبط','/r/plans':'طرح‌های پیشنهادی تولید محتوا','/r/meeting':'جلسه ماهانه' } as Record<string, string>)[current]??'گزارش عملکرد');
   const header=`<header class="topbar app-header"><div class="app-brand"><button class="app-button" type="button" popovertarget="client-drawer" aria-label="منوی بیشتر">${dashboardMenuIcon}</button><img class="dashboard-mark" src="${dashboardSymbol}" alt="روماوا"></div><p class="app-title"${isMeeting?' id="meeting-context"':''}>${title}</p>${current===home?'':parent ? back(...parent) : back(demo ? '/r/preparation' : home,'بازگشت به داشبورد')}${current.startsWith(home)?'<span id="accountName" hidden></span>':''}${picker}</header>`;
   const drawerLink = (href: string, label: string) =>
     `<a class="app-link" href="${href}"${current === href ? ' aria-current="page"' : ""}>${label}</a>`;
@@ -158,7 +171,7 @@ export function clientNavigation(html: string, token: string, current: string, d
   html=html.replace(hero[0],()=>header);
   if(archived)html=html.replace(archived,'');
   if(context)html=html.replace(context[0],'');
-  return applyDashboardBrand(html.replace('</head>',`<style>${css}</style></head>`).replace('</body>',()=>menuRows(drawer)+tabs(clientTabs(home),current, true, demo ? [home, home + "?view=monthly", "/r/meeting"] : [])+'</body>'));
+  return applyDashboardBrand(html.replace('</head>',`<style>${css}</style></head>`).replace('</body>',()=>menuRows(drawer)+clientBottomNav(home,current,demo)+'</body>'));
 }
 
 export function teamNavigationLayout(html: string, view: string, backLink?: readonly [string,string]) {

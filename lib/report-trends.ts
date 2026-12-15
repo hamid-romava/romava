@@ -82,11 +82,18 @@ const overviewCss = `
 @media(max-width:760px){.trend-grid{grid-template-columns:1fr}.trend-card{padding:14px}}
 `;
 
-export function reportOverview(months: Month[], chooseMonth: boolean) {
+export function reportOverview(months: Month[], chooseMonth: boolean | "menu") {
   const sum = (key: "viewGainK" | "followerGain", multiplier = 1) => {
     const values = months.map(({ stats }) => stats[key]).filter(nonnegative);
     return values.length ? fa.format(values.reduce((total, value) => total + value * multiplier, 0)) : "—";
   };
+  const reportChooser = `<section class="month-setup">
+    <h1>کدوم گزارش رو می‌خوای ببینی؟</h1>
+    <div style="display:grid;gap:10px">
+      <a class="report-action" href="?view=full">گزارش کامل</a>
+      ${months.length ? '<a class="report-action" href="?view=monthly">گزارش ماهانه</a>' : '<p>هنوز گزارش ماهانه‌ای ثبت نشده.</p>'}
+    </div>
+  </section>`;
   const monthChooser = `<section class="month-setup">
     <h1>گزارش کدوم ماه رو می‌خوای؟</h1>
     <p>یه ماه انتخاب کن تا گزارشش رو ببینی.</p>
@@ -105,5 +112,5 @@ export function reportOverview(months: Month[], chooseMonth: boolean) {
     <div class="overview-total"><span>کل فالوور جدید</span><span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0112 0v2M19 6v6M16 9h6"/></svg></span><strong>${sum("followerGain")}</strong></div>
   </div>
   ${reportTrends(months)}`;
-  return `<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>گزارش عملکرد | روماوا</title><style>${overviewCss}</style></head><body><div class="page"><header class="topbar"></header><main>${chooseMonth ? monthChooser : overview}</main></div></body></html>`;
+  return `<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>گزارش عملکرد | روماوا</title><style>${overviewCss}</style></head><body><div class="page"><header class="topbar"></header><main>${chooseMonth === "menu" ? reportChooser : chooseMonth ? monthChooser : overview}</main></div></body></html>`;
 }
