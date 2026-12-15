@@ -63,7 +63,7 @@ export async function GET(request: Request, { params }: Context) {
       <img class="welcome-symbol" src="/brand/romava-symbol-focus.svg" alt="" aria-hidden="true">
       <h1>خوش اومدی</h1><p>به سفر نور، با روماوا…</p>
       </div><figure class="welcome-tv" aria-label="تلویزیون قدیمی روماوا">
-        <div class="welcome-screen"><img src="/studio/v4-assets/theatre-hero-focused.png" alt="صندلی خالی روی صحنه زیر نور"></div>
+        <div class="welcome-screen"><img src="/studio/v4-assets/theatre-hero.png" alt="صندلی روی صحنه زیر نور با پرده‌های قرمز"></div>
         <div class="welcome-tv-controls" aria-hidden="true"><i></i><i></i><span></span></div>
       </figure></main></div></body></html>`;
     return new Response(clientNavigation(welcome, token, path, report.access === "demo"), { headers: htmlHeaders });
