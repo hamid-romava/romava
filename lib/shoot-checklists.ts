@@ -249,21 +249,20 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
     const rules = items.filter(([id]) => id === "recording-rules");
     const rulesCard = rules.length ? `
       <style>
-        .shoot-rules{width:min(100%,400px);box-sizing:border-box;margin:16px auto;padding:12px 14px;border:1px solid #efae68;border-inline-start:5px solid #d8581b;border-radius:20px;background:linear-gradient(115deg,#fff7e6,#ffecd2);color:#542915}
-        .shoot-rules>label{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700;cursor:pointer;margin:0;color:#782b0c}
-        .shoot-rules>label::after{content:"";margin-inline-start:auto;width:27px;height:25px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 26'%3E%3Cpath fill='%23bb400e' d='M11 3Q14-2 17 3L27 21Q29 25 24 25H4Q-1 25 1 21Z'/%3E%3Cpath stroke='white' stroke-width='3' stroke-linecap='round' d='M14 9v6m0 5v.1'/%3E%3C/svg%3E")}
-        .shoot-rules>label input{width:21px;height:21px;accent-color:#ad430f;margin:0}
+        .shoot-rules{width:min(100%,330px);box-sizing:border-box;margin:10px auto;padding:8px 10px;border:1px solid #efae68;border-inline-start:5px solid #d8581b;border-radius:20px;background:linear-gradient(115deg,#fff7e6,#ffecd2);color:#542915}
+        .shoot-rules>label{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:700;cursor:pointer;margin:0;color:#782b0c}
+        .shoot-rules>label::after{content:"";margin-inline-start:auto;width:17px;height:16px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 26'%3E%3Cpath fill='%23bb400e' d='M11 3Q14-2 17 3L27 21Q29 25 24 25H4Q-1 25 1 21Z'/%3E%3Cpath stroke='white' stroke-width='3' stroke-linecap='round' d='M14 9v6m0 5v.1'/%3E%3C/svg%3E")}
+        .shoot-rules>label input{width:16px;height:16px;accent-color:#ad430f;margin:0}
         .shoot-rules .rule-sketches{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:8px 0 10px;padding:3px 0 8px;text-align:center;font-size:13px;line-height:1.45;font-weight:600;text-wrap:balance;scrollbar-width:thin;scrollbar-color:#c28552 transparent}
         .shoot-rules .rule-sketches>span{flex:0 0 68%;scroll-snap-align:start;display:grid;justify-items:center;align-content:center;min-height:76px;padding:6px 10px;border-radius:12px;background:#ffffff60}
         .shoot-rules .rule-sketches svg{display:block;width:44px;height:44px;margin:0 auto 3px}
         .shoot-rules .rule-sketches:focus-visible{outline:2px solid #863408;outline-offset:2px}
-        .shoot-rules summary{cursor:pointer;color:#863408;font-size:14px;padding-top:10px;border-top:1px solid #dfb489}
+        .shoot-rules summary{cursor:pointer;color:#863408;font-size:12px;padding-top:3px}
         .shoot-rules .recording-rules{margin:0 auto}
       </style>
       <div class="shoot-rules">
         ${renderItems(rules)}
-        ${rulesReminder}
-        <details><summary>مرور چهار قانون</summary>${recordingRules}</details>
+        <details><summary>مرور قوانین</summary>${rulesReminder}${recordingRules}</details>
       </div>` : "";
     const checklistItems = equipmentStep ? renderEquipment(incomingEquipment)
       : departure ? `<div class="shoot-items">${renderItems(items.filter(([id]) => !id.startsWith("equipment-out-")))}</div>${renderEquipment(outgoingEquipment)}`
@@ -309,11 +308,11 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
         ${showDraft && selected && !recordingComplete(shoot, selected) ? '<button name="saveMode" value="draft">ذخیرهٔ پیش‌نویس</button>' : ""}`}`);
     const timerPanel = selected && !shoot.closedAt ? `
       <style>
-        .shoot-timer{position:sticky;top:calc(8px + env(safe-area-inset-top,0px));z-index:20;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px 18px;margin:14px 0;padding:12px 16px;border:1px solid #4a382e;border-radius:22px;background:#27201c;color:#fff6eb;box-shadow:0 6px 18px #35281430}
-        .shoot-timer-dial{--timer-progress:100%;display:grid;place-items:center;width:clamp(104px,25vw,132px);aspect-ratio:1;border-radius:50%;padding:4px;background:conic-gradient(#ffb25e var(--timer-progress),#5a4739 0)}
+        .shoot-timer{position:sticky;top:calc(8px + env(safe-area-inset-top,0px));z-index:20;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 12px;margin:10px 0;padding:6px 10px;border:1px solid #4a382e;border-radius:16px;background:#27201c;color:#fff6eb;box-shadow:0 6px 18px #35281430}
+        .shoot-timer-dial{--timer-progress:100%;display:grid;place-items:center;width:clamp(76px,20vw,88px);aspect-ratio:1;border-radius:50%;padding:2px;background:conic-gradient(#ffb25e var(--timer-progress),#5a4739 0)}
         .shoot-timer-face{display:grid;place-content:center;text-align:center;width:100%;height:100%;border-radius:50%;background:#27201c}
-        .shoot-timer-face small{font-size:12px;color:#dacbbd}
-        .shoot-timer [role=timer]{display:block;color:inherit;font:500 clamp(23px,5vw,32px)/1.1 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+        .shoot-timer-face small{font-size:10px;color:#dacbbd}
+        .shoot-timer [role=timer]{display:block;color:inherit;font:500 clamp(18px,4.5vw,22px)/1.1 system-ui,sans-serif;font-variant-numeric:tabular-nums}
         .shoot-timer [data-timer-controls]{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
         .shoot-timer [data-timer-controls] button{width:auto;min-height:40px;margin:0;padding:6px 13px;border:0;border-radius:999px;background:#49392f;color:#fff6eb}
         .shoot-timer [data-timer-controls] [data-timer-toggle]{background:#ffb25e;color:#2b1c11;font-weight:700}
