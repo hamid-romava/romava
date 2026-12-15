@@ -32,7 +32,7 @@ const drawings = [
     <path d="M8 52h31m5 0h6M10 15H2l5-5m-5 5 5 5" stroke="#c44920"/>`),
 ];
 const cues = ["چونه کم", "زره تن", "توی دایره‌ت بمون", "بیکار شدی دور شو!"];
-export const rulesReminder = `<div class="rule-sketches">${drawings.map((svg,i)=>`<span>${svg}${cues[i]}</span>`).join("")}</div>`;
+export const rulesReminder = `<div class="rule-sketches" tabindex="0" role="region" aria-label="مرور اسلایدهای قوانین ضبط">${drawings.map((svg,i)=>`<span>${svg}${cues[i]}</span>`).join("")}</div>`;
 
 export const recordingRules = `
 <style>
