@@ -352,3 +352,13 @@ body :is(.app-drawer,.team-menu) .team-menu-group + .team-menu-group {
   padding-top: 0;
 }
 body .team-menu .team-menu-group + .team-menu-group {margin-top:16px}
+body [data-dashboard-login] [data-login-back] {
+  width:fit-content;
+  min-height:40px;
+  padding:4px 0;
+  border:0;
+  background:transparent;
+  color:#505057;
+  font:inherit;
+  cursor:pointer;
+}

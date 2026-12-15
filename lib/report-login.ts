@@ -50,7 +50,7 @@ export function loginTemplate(csrfToken: string, error: boolean | "expired" = fa
         ${error ? `<p class="error" role="alert">${error === "expired" ? "فرم ورود قدیمی شده. دوباره نام کاربری و رمزت رو وارد کن." : "نام کاربری یا رمز عبور درست نیست."}</p>` : ''}
         <button class="submit" type="button" data-biometric-login hidden>ورود با اثر انگشت / Face ID</button>
         <button type="button" data-password-toggle aria-expanded="false" hidden>ورود با رمز</button>
-        <fieldset data-password-fields>
+        <button type="button" data-login-back hidden>بازگشت به روش‌های ورود</button><fieldset data-password-fields>
         <div>
           <label for="username">نام و نام خانوادگی</label>
           <input id="username" name="username" autocomplete="username" placeholder="اسم و فامیلت به فارسی" required maxlength="100" spellcheck="false" autocapitalize="none">
@@ -87,7 +87,7 @@ export function loginTemplate(csrfToken: string, error: boolean | "expired" = fa
       submit.textContent = 'ورود با رمز';
     });
   </script>
-<script src="/dashboard-passkeys.js?v=6" defer></script>
+<script src="/dashboard-passkeys.js?v=7" defer></script>
 </body>
 </html>`);
 }

@@ -68,7 +68,10 @@
   if (loginPassword) {
     const passwordFields = form.querySelector("[data-password-fields]");
     const toggle = form.querySelector("[data-password-toggle]");
+    const back = form.querySelector("[data-login-back]");
     const showPassword = (show) => {
+      button.hidden = toggle.hidden = show;
+      back.hidden = !show;
       passwordFields.hidden = passwordFields.disabled = !show;
       toggle.setAttribute("aria-expanded", String(show));
     };
@@ -76,8 +79,12 @@
     loginPassword.required = true;
     showPassword(Boolean(form.querySelector("[role=alert]")));
     toggle.addEventListener("click", () => {
-      showPassword(passwordFields.hidden);
-      if (!passwordFields.hidden) form.elements.username.focus();
+      showPassword(true);
+      form.elements.username.focus();
+    });
+    back.addEventListener("click", () => {
+      showPassword(false);
+      toggle.focus();
     });
     button.addEventListener("click", startDeviceLogin);
   } else {
