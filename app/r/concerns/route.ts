@@ -135,6 +135,18 @@ async function handle(request: Request) {
       ${form(hidden("prompt", p._id) + hidden("version", p.revision) + `<textarea required name="reply" aria-label="جواب" rows="4" maxlength="2000" placeholder="${example(p.examples?.[0])}"></textarea><button name="action" value="begin">ذخیره و ادامه</button>`)}
       ${prompts.length > 1 ? `<a href="?skip=${skip}">↻ یه سؤال دیگه بپرس</a>` : ""}`
       : '<p>فعلاً سؤالی توی بانک نیست.</p><a href="?free=1">خودم یه چیزی ثبت کنم</a>';
+  } else if (params.has("new")) {
+    const pending = await db.entries
+      .find({ client, done: false })
+      .sort({ updated: -1 })
+      .toArray();
+    content =
+      `<section class="start"><h1>چطور شروع کنیم؟</h1>
+        <a href="?bank=1">از بانک سؤال‌ها استفاده کنم</a>
+        <a href="?free=1">خودم یه چیزی ثبت کنم</a></section>` +
+      (pending.length
+        ? `<details><summary>نیمه‌کاره‌ها</summary>${pending.map((r) => `<a href="?draft=${r._id}">${esc(r.replies[0].slice(0, 75))} ←</a>`).join("")}</details>`
+        : "");
   } else {
     const page = Math.min(
       100000,
@@ -146,28 +158,20 @@ async function handle(request: Request) {
       .skip(page * 20)
       .limit(21)
       .toArray();
-    const pending = await db.entries
-      .find({ client, done: false })
-      .sort({ updated: -1 })
-      .toArray();
     content =
       (params.has("edited") ? '<p role="status">تغییرات ذخیره شد.</p>' : "") +
       (params.has("saved") ? '<p role="status">سؤال و جوابت ثبت شد.</p>' : "") +
-      `<section class="start"><h1>چطور شروع کنیم؟</h1>
-        <a href="?bank=1">از بانک سؤال‌ها استفاده کنم</a>
-        <a href="?free=1">خودم یه چیزی ثبت کنم</a></section>` +
-      (pending.length
-        ? `<details><summary>نیمه‌کاره‌ها</summary>${pending.map((r) => `<a href="?draft=${r._id}">${esc(r.replies[0].slice(0, 75))} ←</a>`).join("")}</details>`
-        : "");
-    if (history.length || page) content += ideaTable(history, page, path);
+      '<a class="new-idea" href="?new=1">＋ ایده جدید</a>' +
+      ideaTable(history, page, path);
   }
-  const html = `<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>بانک بچه ایده‌ها</title>
+  const html = `<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${params.has("new") ? "ایده جدید" : "بانک بچه ایده‌ها"}</title>
   <style>@font-face{font-family:Yekan;src:url('/fonts/YekanBakh-Regular.ttf')}*{box-sizing:border-box}body{margin:0;font:16px/1.85 Yekan,sans-serif;background:#f8f7f3;color:#202734}.page{max-width:760px;margin:auto;padding:16px 16px 135px}
   .ask{margin:clamp(22px,6vh,68px) auto 0;max-width:510px;overflow-wrap:anywhere}.ask small{color:#59645b;font-size:14px}.ask h1{font-size:clamp(22px,4vw,29px);line-height:1.55;margin:16px 0 8px}.ask p{color:#525b62;white-space:pre-wrap;margin:6px 0 16px}.ask label{display:block;margin:12px 0}.ask textarea,.ask button{display:block;font:inherit;width:100%;padding:12px 16px;border-radius:17px;border:1px solid #dcded6;margin:8px 0 14px;resize:vertical}.ask button{background:#343e31;color:white;cursor:pointer}.ask a,.ask .light{display:block;text-align:center;padding:9px;color:#515d55;background:transparent;border:0;text-decoration:none;margin:0}.ask details{border-top:1px solid #ddd9d2;margin:16px 0;padding:12px 0}.ask summary{cursor:pointer}.ask details a{text-align:right}.ask [role=status]{color:#31593c;background:#e6eee4;padding:10px;border-radius:12px}
   .ask .step-actions{display:grid;grid-template-columns:1fr 2fr;align-items:center;gap:12px}.ask .step-actions button{margin:0;min-height:48px}
   .ask .services a{background:white;border:1px solid #deddd6;padding:14px;border-radius:15px;margin-top:12px;color:#343e31}
   .ask textarea::placeholder{font-weight:400;color:#71757b;opacity:1}
   .ask .follow,.bank .follow{border:0;padding:0;margin:16px 0;min-width:0}
+  .ask .new-idea{width:fit-content;background:#343e31;color:white;border-radius:15px;padding:10px 20px;margin:0 0 20px auto}.ask:has(.ideas){max-width:720px;margin-top:22px}
   .ask .start{padding:1vh 0 12px;text-align:center}
   .ask .start h1{margin-bottom:26px}
   .ask .start a{background:#ffffffdb;color:#343e31;border:1px solid #343e3133;border-radius:18px;padding:15px 10px;margin:12px 0;font-size:17px}
@@ -179,7 +183,7 @@ async function handle(request: Request) {
     clientNavigation(
       html,
       report.token,
-      path,
+      params.has("new") ? path + "?new=1" : path,
       report.access === "demo",
       selected
         ? [
@@ -188,9 +192,11 @@ async function handle(request: Request) {
               : path + "?free=1",
             "بازگشت به دسته‌های خدمات",
           ]
-        : edit || draft || bank || params.has("free")
-          ? [path, "بازگشت به بانک بچه ایده‌ها"]
-          : undefined,
+        : draft || bank || params.has("free")
+          ? [path + "?new=1", "بازگشت به شروع ایده جدید"]
+          : edit || params.has("new")
+            ? [path, "بازگشت به بانک بچه ایده‌ها"]
+            : undefined,
     ),
     { headers: htmlHeaders },
   );
