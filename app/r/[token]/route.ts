@@ -37,14 +37,16 @@ export async function GET(request: Request, { params }: Context) {
       <style>
         @font-face{font-family:Yekan;src:url('/fonts/YekanBakh-Regular.ttf');font-display:swap}
         @font-face{font-family:Yekan;src:url('/fonts/YekanBakh-Bold.ttf');font-weight:700;font-display:swap}
+        @font-face{font-family:WelcomeNastaliq;src:url('/fonts/NotoNastaliqUrdu.ttf') format('truetype');font-weight:400 700;font-display:swap}
         *{box-sizing:border-box}
         body.welcome-page{margin:0;font:16px Yekan,sans-serif;background:
           radial-gradient(ellipse at 42% 42%,#fff5db 0%,transparent 55%),
           radial-gradient(ellipse at 85% 85%,#d1d6bd 0%,transparent 55%),#e9ddc9}
         .page{width:min(100%,760px);margin:auto;padding:16px}
         .welcome{display:grid;grid-template-columns:1fr 1fr;gap:clamp(20px,5vw,48px);place-items:center;min-height:max(320px,calc(100svh - 172px));padding:24px 12px;text-align:center;color:#34382b}
+        .welcome-page .app-header img.dashboard-mark{display:none}
         .welcome .welcome-symbol{width:clamp(34px,7vw,54px);height:auto;margin:0 auto 18px;display:block}
-        .welcome h1{margin:0;font-size:clamp(46px,8vw,82px);font-weight:700;line-height:1.2;background:none}
+        .welcome h1{margin:0;padding:0 .12em .2em;font:500 clamp(43px,8vw,76px)/1.85 WelcomeNastaliq,Yekan,sans-serif;background:none}
         .welcome p{margin:16px 0 0;font-size:clamp(17px,4vw,25px);color:#655340}
         .welcome-tv{width:100%;max-width:330px;margin:0;padding:13px;display:grid;grid-template-columns:minmax(0,1fr) 31px;gap:9px;direction:ltr;align-items:center;border:1px solid #684d35;border-radius:22px;background:linear-gradient(145deg,#987351,#503827);box-shadow:inset 0 1px 3px #f7d1a063,0 12px 24px #49372135}
         .welcome-screen{margin:0;overflow:hidden;aspect-ratio:4/3;border:4px solid #2c261e;border-radius:17px;background:#1f2429;box-shadow:0 0 0 1px #e3c18b6e}
@@ -55,7 +57,8 @@ export async function GET(request: Request, { params }: Context) {
         @media(max-width:620px){.welcome{grid-template-columns:1fr;align-content:center;gap:28px}.welcome-tv{max-width:280px}}
         @media(prefers-reduced-motion:no-preference){
           .welcome .welcome-symbol,.welcome h1,.welcome p,.welcome-tv{animation:welcome-reveal .8s cubic-bezier(.2,.65,.3,1) both}
-          .welcome h1{animation-delay:.1s}.welcome p{animation-delay:.28s}
+          .welcome h1{animation:welcome-write 1.15s ease-out .12s both}.welcome p{animation-delay:.76s}
+          @keyframes welcome-write{from{clip-path:inset(0 0 0 100%);opacity:.2}to{clip-path:inset(0);opacity:1}}
           @keyframes welcome-reveal{from{opacity:0;transform:translateY(9px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
         }
       </style></head>
