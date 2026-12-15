@@ -346,9 +346,9 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
         <span role="status"></span>
       </section><script src="/shoot-timer.js" defer></script>` : "";
     const checklistCard = `<section class="card shoot-checklist-card">
-      <style>.shoot-checklist-card form button{display:block;width:100%;box-sizing:border-box}</style>
+      <style>.shoot-checklist-card form button{display:block;width:100%;box-sizing:border-box}.shoot-checklist-card h2:has(+ .shoot-checklist-subtitle){margin-bottom:2px}.shoot-checklist-card .shoot-checklist-subtitle{margin:0 0 12px;font-size:13px;font-weight:400;line-height:1.5;color:#655b50}</style>
       <h2>${selected ? escape(selected.name || `ضبط ${format.format(shoot.recordings.indexOf(selected) + 1)}`) : title}</h2>
-      ${selected ? "<h3>چک‌لیست پیش از ضبط</h3>" : ""}
+      ${selected ? '<p class="shoot-checklist-subtitle">چک‌لیست پیش از ضبط</p>' : ""}
       ${selected?.actionStartedAt && !shoot.closedAt ? `<p><a href="${escape(link(shoot._id, selected.id) + "&phase=action")}">باز کردن حین ضبط</a></p>` : ""}
       <p>${progress}</p>
       ${feedback}${checklistForm}
