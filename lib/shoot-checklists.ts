@@ -306,6 +306,20 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
       ${recordingStartInput}${timerCheckbox}${rulesCard}${generalRecordingFields}${checklistItems}${lostTimeInput}${noteInput}
       ${shoot.closedAt ? "" : `<button>ذخیرهٔ چک‌لیست</button>
         ${showDraft && selected && !recordingComplete(shoot, selected) ? '<button name="saveMode" value="draft">ذخیرهٔ پیش‌نویس</button>' : ""}`}`);
+    const timerPanel = selected && !shoot.closedAt ? `
+      <style>
+        .shoot-timer{position:sticky;top:calc(8px + env(safe-area-inset-top,0px));z-index:20;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin:14px 0;padding:10px 16px;border:1px solid #d4cbb9;border-radius:18px;background:#fbf6eb;box-shadow:0 4px 14px #35281420}
+        .shoot-timer [role=timer]{display:block;color:#332519;font-size:clamp(34px,8vw,54px);font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+        .shoot-timer [data-timer-controls]{display:flex;gap:8px}
+        .shoot-timer button{width:auto;margin:0;padding:8px 12px}
+        .shoot-timer[data-expired] [role=timer]{color:#a12820}
+        .shoot-timer [role=status]:empty{display:none}
+      </style>
+      <section class="shoot-timer" aria-label="تایمر یک‌ساعتهٔ ضبط" data-recording-timer="${escape(shoot._id + ":" + selected.id)}">
+        <div><strong>تایمر ضبط</strong><time role="timer" aria-live="off" dir="ltr">1:00:00</time></div>
+        <div data-timer-controls><button type="button" data-timer-toggle>شروع</button><button type="button" data-timer-reset disabled>از اول</button></div>
+        <span role="status"></span>
+      </section><script src="/shoot-timer.js" defer></script>` : "";
     const checklistCard = `<section class="card">
       <h2>${selected ? escape(selected.name || `ضبط ${format.format(shoot.recordings.indexOf(selected) + 1)}`) : title}</h2>
       <p>${progress}</p>
@@ -358,7 +372,7 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
       ${status === "arrival-saved" ? '<p role="status">چک‌لیست ورود ذخیره شد.</p>' : ""}
       ${newRecording ? `<section class="card"><h2>ضبط جدید</h2>${form("shoot-recording", `${hidden("shoot", shoot._id)}${hidden("recording", newId)}
         <label>عنوان ضبط (برای «قبل و بعد» لازمه)<input name="name" maxlength="100" placeholder="مثلاً معرفی خدمات"></label>
-        <label>نوع ضبط<select name="recordingType" required><option value="interview">مصاحبه</option><option value="before-after">قبل و بعد</option></select></label><button>اضافه کردن ضبط</button>`)}<script src="/shoot-recording-form.js" defer></script></section>` : checklistCard}`;
+        <label>نوع ضبط<select name="recordingType" required><option value="interview">مصاحبه</option><option value="before-after">قبل و بعد</option></select></label><button>اضافه کردن ضبط</button>`)}<script src="/shoot-recording-form.js" defer></script></section>` : timerPanel + checklistCard}`;
   }
   const rows = await collection.find({}, { projection: { general: 0 } }).sort({ createdAt: -1, _id: -1 }).toArray();
   return `<h1>چک‌لیست آفیش</h1>
