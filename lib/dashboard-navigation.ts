@@ -78,8 +78,11 @@ const css=`
   padding: 2px 4px;
   font-size: 11px;
 }
-.app-tabs .client-more{display:grid;place-items:center;justify-self:center;align-self:center;width:42px;height:42px;border:1px solid #aebdaa;border-radius:50%;background:#e2eadf;color:#182719;font:700 25px/1 system-ui;cursor:pointer}
-.app-tabs .client-more[aria-current]{background:#cad9c5}
+.client-dock .client-more{display:grid;place-items:center;justify-self:center;align-self:center;width:42px;height:42px;border:1px solid #aebdaa;border-radius:50%;background:#e2eadf;color:#182719;font:700 25px/1 system-ui;cursor:pointer}
+.client-dock .client-more[aria-current]{background:#cad9c5}
+.client-dock{position:fixed;inset:auto 0 calc(12px + env(safe-area-inset-bottom,0px));z-index:30;display:flex;align-items:center;gap:8px;width:min(calc(100% - 28px),408px);margin-inline:auto}
+body .client-dock .app-tabs.app-tabs-floating{position:relative;inset:auto;flex:1;min-width:0;width:auto;margin:0}
+.client-dock .client-more{flex:none}
 .client-quick-menu{position:fixed;inset:auto 0 calc(72px + env(safe-area-inset-bottom,0px));margin:0 auto;width:max-content;padding:6px;border:1px solid #d6dacd;border-radius:16px;background:#fcfcf8;color:#233323;box-shadow:0 6px 24px #17261a26}
 .client-quick-menu a{display:flex;align-items:center;gap:8px;padding:12px;color:inherit;text-decoration:none}
 .client-quick-menu::backdrop{background:transparent}
@@ -110,13 +113,12 @@ const clientBottomNav = (home: string, current: string, demo = false) => {
   const bank = "/r/concerns";
   const active = current.startsWith(home) ? home : current.startsWith(bank) ? bank : current;
   const nav = tabs(clientTabs(home), active, true, demo ? [home, "/r/meeting"] : []);
-  return nav.replace(/<a href="\/r\/concerns"[^>]*>.*?<\/a>/,
-    `<button type="button" class="client-more" popovertarget="client-quick-menu" aria-label="باز کردن گزینه‌های ایده‌ها"${active === bank ? ' aria-current="page"' : ""}>＋</button>`)
+  return `<div class="client-dock">${nav}
+    <button type="button" class="client-more" popovertarget="client-quick-menu" aria-label="باز کردن گزینه‌های ایده‌ها"${active === bank ? ' aria-current="page"' : ""}>＋</button></div>`
     + `<div id="client-quick-menu" class="client-quick-menu" popover><a href="${bank}">${icon("idea")}<span>بانک بچه ایده‌ها</span></a><a href="${bank}?new=1"><span aria-hidden="true">＋</span><span>ایده‌ی جدید</span></a></div>`;
 };
 const clientTabs = (home: string): Tab[] => [
   [home, "گزارش‌ها", "chart"],
-  ["/r/concerns", "بانک بچه ایده‌ها", "idea"],
   ["/r/preparation", "آمادگی ضبط", "prep"],
   ["/r/meeting", "بررسی و تمدید", "renewal"],
 ];
