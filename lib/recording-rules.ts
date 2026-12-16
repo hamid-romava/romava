@@ -34,15 +34,16 @@ const drawings = [
 const cues = ["چونه کم", "زره تن", "توی دایره‌ت بمون", "بیکار شدی دور شو!"];
 export const rulesReminder = `<div class="rule-sketches" tabindex="0" role="region" aria-label="مرور اسلایدهای قوانین ضبط">${drawings.map((svg,i)=>`<span>${svg}${cues[i]}</span>`).join("")}</div>`;
 
-export const recordingRules = `
-<style>
+export const illustratedRulesStyles = `<style>
 .recording-rules{max-width:660px;margin:18px auto;text-align:right;line-height:1.9}
 .recording-rules article{padding:20px 2px;border-bottom:1px solid #827b682e}
 .recording-rules article:last-child{border:0}
 .recording-rules h2{display:flex;align-items:center;gap:12px;margin:0 0 10px;font-size:19px;line-height:1.6}
 .recording-rules h2 svg{width:58px;flex:none}
 .recording-rules article p{margin:8px 0;font-size:16px;line-height:1.95;text-align:right}
-</style>
+</style>`;
+
+export const recordingRules = `${illustratedRulesStyles}
 <div class="recording-rules">
 <article>
   <h2>${drawings[0]}پرچونگی ممنوع!</h2>

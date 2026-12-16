@@ -262,7 +262,7 @@ async function cultureAddendum(request: Request) {
       <div class="culture-sheet-bar"><strong id="culture-sheet-title">فرهنگ‌نامه</strong><form method="dialog"><button class="app-button" type="submit" aria-label="بستن فرهنگ‌نامه" autofocus>×</button></form></div>
       <iframe id="culture-frame" title="فرهنگ‌نامه روماوا"></iframe>
     </dialog><script src="/team-culture-sheet.js" defer></script>
-    ${cultureAddendumCards}`, "culture-addendum"), { headers: { ...headers, "Content-Security-Policy": headers["Content-Security-Policy"] + "; frame-src 'self'" } });
+    <main class="card">${cultureAddendumCards}</main>`, "culture-addendum"), { headers: { ...headers, "Content-Security-Policy": headers["Content-Security-Policy"] + "; frame-src 'self'" } });
 }
 
 export async function GET(request: Request) {
