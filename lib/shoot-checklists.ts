@@ -95,9 +95,9 @@ const captureItems = [...beforeItems, ...afterItems];
 const actionGroups = [
   { title: "نازک‌کاری", items: [
     ["quantify", "اگه قید کیفی هست، کمی‌اش کن. مثلاً کم چقدر کمه؟"],
-    ["story", "اگه داستانه، ایضاح"],
+    ["story", "اگه داستانه، وضوح"],
     ["spoken", "محاوره‌ای"],
-    ["persian", "فارسی"],
+    ["persian", "فارسی و ساده"],
     ["visual", "تصویردار"],
     ["specific", "غیرشعاری"],
   ] },
