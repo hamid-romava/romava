@@ -6,6 +6,7 @@ export const cultureAddendumCards = `<article class="card"><h2>رازدار زر
   <article class="card"><h2>حواس‌جمع</h2>
     <p>وقتی سیستم رو باز می‌کنیم، اولین کارمون اینه که تسک‌هامون رو توی کلیک‌آپ چک کنیم.</p>
     <p>قبل از اینکه یه تسک رو Done کنیم، حواسمون هست همهٔ موارد چک‌لیستش انجام شده باشه. همین که کار تموم شد، توی کلیک‌آپ هم Done می‌زنیم.</p>
+    <p>تا تسک‌های اون روز رو انجام ندیم و توی کلیک‌آپ Done نزنیم، پامون رو بیرون نمی‌ذاریم :))</p>
   </article>`;
 
 export const cultureIntroduction = `<p><a href="/culture" target="_blank" rel="noopener">فرهنگ‌نامه روماوا ↗</a></p>${cultureAddendumCards}`;
