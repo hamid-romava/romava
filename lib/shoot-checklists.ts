@@ -322,13 +322,25 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
         : "";
     const beforeAfter = selected?.type === "before-after";
     const showDraft = beforeAfter && items.some(([id]) => id === "mark-camera-chair");
+    const finishButton = `<footer class="shoot-hold-footer">
+      <style>.shoot-hold-footer button{display:block;width:100%;touch-action:pan-y;user-select:none;-webkit-touch-callout:none}.shoot-hold-footer button[data-holding]{background:linear-gradient(to left,#804239 var(--hold-progress,0%),#522820 0);color:#fff}.shoot-hold-footer p{margin:6px 0 0;text-align:center;font-size:12px}</style>
+      <button type="button" class="shoot-save-button" data-hold-finish aria-describedby="shoot-hold-hint" disabled>اتمام ضبط</button>
+      <p id="shoot-hold-hint">برای اتمام ضبط، دکمه رو نگه دار.</p>
+    </footer>`;
+    const holdScript = '<script src="/shoot-hold-finish.js" defer></script>';
+    const preRecordingButton = shoot.closedAt || selected?.actionFinishedAt ? ""
+      : selected?.actionStartedAt
+        ? canDelete
+          ? beforeAfter && selected.actionChecked ? '<button class="shoot-save-button">ذخیرهٔ بعد</button>' : ""
+          : finishButton
+        : `<button class="shoot-save-button">${departure ? "به پایان آمد این آفیش" : selected ? "شروع ضبط" : "ذخیره"}</button>`;
     const checklistForm = form("shoot-save", `${hidden("shoot", shoot._id)}${hidden("recording", selected?.id ?? "")}${hidden("revision", checklist.revision)}
       ${sectionFields}${timeInput}
       ${showDraft && !selected?.name ? '<label>عنوان ضبط<input name="name" required maxlength="100"></label>' : ""}
       ${rules.length ? `<section class="shoot-items shoot-rules-card" aria-label="قوانین ضبط">${renderItems(rules)}${rulesDetails}</section>` : ""}
       ${generalRecordingFields}${checklistItems}${lostTimeInput}${noteInput}
       <p>${progress}</p>
-      ${shoot.closedAt ? "" : `<button class="shoot-save-button">${departure ? "به پایان آمد این آفیش" : selected ? (selected.actionStartedAt ? "اتمام ضبط" : "شروع ضبط") : "ذخیره"}</button>`}`);
+      ${preRecordingButton}`) + (preRecordingButton === finishButton ? holdScript : "");
     const timerPanel = canDelete && selected?.actionStartedAt && !selected.actionFinishedAt && !shoot.closedAt ? `
       <style>
         .shoot-timer{position:sticky;top:calc(8px + env(safe-area-inset-top,0px));z-index:20;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;justify-items:center;gap:4px 8px;margin:10px 0;padding:6px 10px;border:1px solid #ffffff26;border-radius:16px;background:rgba(0,0,0,.82);color:#fff;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 4px 14px #3528141a}
@@ -413,8 +425,8 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
           </div>
           ${actionGroups.map((group, index) => `<fieldset id="action-panel-${index}" data-action-panel="${index}"><legend class="sr-only">${group.title}</legend>${group.items.map(([id, label]) =>
             `<label${id === "concision" ? ' class="action-nested"' : ""}><input type="checkbox" name="checked" value="${id}"${selected.actionChecked?.includes(id) ? " checked" : ""}> <span>${id === "quantify" ? label.replace("کمی‌اش کن", "<strong>کمی‌اش کن</strong>") : label}</span></label>`).join("")}</fieldset>`).join("")}
-          <footer><button type="button" class="shoot-save-button" data-hold-finish aria-describedby="shoot-hold-hint" disabled>اتمام ضبط</button><p id="shoot-hold-hint">برای اتمام ضبط، دکمه رو نگه دار.</p></footer>`)}
-      </main><script src="/shoot-hold-finish.js" defer></script>`;
+          ${finishButton}`)}
+      </main>${holdScript}`;
     }
 
     const stageTitle = selected ? `ضبط ${format.format(shoot.recordings.indexOf(selected) + 1)} - پیشا Action` : newRecording ? "ضبط جدید" : title;
@@ -525,6 +537,10 @@ export async function changeShootChecklist(action: string, form: FormData, manag
     const index = current.recordings.findIndex(row => row.id === recording);
     if (index < 0) return null;
     const row = current.recordings[index];
+    if (row.actionFinishedAt) return link(shoot, recording);
+    if (manager && row.actionStartedAt && !(row.type === "before-after" && row.actionChecked)) {
+      return link(shoot, recording) + "&phase=action";
+    }
     const items = applicableRecordingItems(current, row);
     const now = new Date();
     const startTime = row.actionStartedAt && row.startTime ? row.startTime : shootClock.format(now);
