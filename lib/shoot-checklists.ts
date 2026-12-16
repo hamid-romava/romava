@@ -323,9 +323,11 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
     const beforeAfter = selected?.type === "before-after";
     const showDraft = beforeAfter && items.some(([id]) => id === "mark-camera-chair");
     const finishButton = `<footer class="shoot-hold-footer">
-      <style>.shoot-hold-footer button{display:block;width:100%;touch-action:pan-y;user-select:none;-webkit-touch-callout:none}.shoot-hold-footer button[data-holding]{background:linear-gradient(to left,#804239 var(--hold-progress,0%),#522820 0);color:#fff}.shoot-hold-footer p{margin:6px 0 0;text-align:center;font-size:12px}</style>
-      <button type="button" class="shoot-save-button" data-hold-finish aria-describedby="shoot-hold-hint" disabled>اتمام ضبط</button>
-      <p id="shoot-hold-hint">برای اتمام ضبط، دکمه رو نگه دار.</p>
+      <style>
+        .shoot-hold-footer button.shoot-save-button{display:block;width:100%;background:#e5e7eb;color:#243041;touch-action:pan-y;user-select:none;-webkit-touch-callout:none}
+        .shoot-hold-footer button.shoot-save-button[data-holding]{background:linear-gradient(to left,#aeb6c2 var(--hold-progress,0%),#e5e7eb 0)}
+      </style>
+      <button type="button" class="shoot-save-button" data-hold-finish aria-label="اتمام ضبط، دکمه رو نگه دار" disabled>اتمام ضبط</button>
     </footer>`;
     const holdScript = '<script src="/shoot-hold-finish.js" defer></script>';
     const preRecordingButton = shoot.closedAt || selected?.actionFinishedAt ? ""
@@ -415,8 +417,6 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
         .shoot-action form{display:flex;flex:1;flex-direction:column}
         .shoot-action footer{margin-block-start:auto;padding-block:20px 8px}
         .shoot-action footer button{display:block;width:100%;box-sizing:border-box;touch-action:pan-y;user-select:none;-webkit-touch-callout:none}
-        .shoot-action footer button[data-holding]{background:linear-gradient(to left,#804239 var(--hold-progress,0%),#522820 0);color:#fff}
-        .shoot-action footer p{margin:6px 0 0;text-align:center;font-size:12px}
       </style><main class="shoot-action" aria-labelledby="shoot-action-title">
         <div class="shoot-action-header"><a href="${escape(actionUrl)}" aria-label="برگشت به مراحل ضبط">‹</a><h1 id="shoot-action-title">چک‌لیست حین ضبط</h1>
           <svg class="shoot-action-clapper" role="img" aria-label="ضبط شروع شده" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
