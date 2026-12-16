@@ -165,8 +165,12 @@ body.team-panel :is(h1, h2) { line-height: 1.45; }
 body.team-panel h1 { font-size: clamp(24px, 4vw, 32px); }
 
 body.team-panel .app-tabs {
-  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-  width: min(calc(100% - 32px), 438px);
+  position: relative;
+  inset: auto;
+  box-sizing: border-box;
+  width: min(100%, 438px);
+  margin: 0;
+  pointer-events: auto;
   padding: 5px;
   border: 1px solid #fff;
   border-radius: 999px;
@@ -180,15 +184,17 @@ html:has(body.team-panel),
 body.team-panel {
   overflow-x: clip;
 }
-body.team-panel > .app-tabs {
+body.team-panel > .team-dock {
   --team-dock-gutter: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
   position: fixed;
+  inset: auto 0 calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 30;
+  display: grid;
+  justify-items: center;
+  grid-template-columns: minmax(0, 1fr);
   box-sizing: border-box;
-  left: max(var(--team-dock-gutter), calc((100% - 438px) / 2));
-  right: max(var(--team-dock-gutter), calc((100% - 438px) / 2));
-  width: auto;
-  max-width: none;
-  margin: 0;
+  padding-inline: var(--team-dock-gutter);
+  pointer-events: none;
 }
 body.team-panel > .page {
   width: min(100%, 900px);
@@ -205,7 +211,7 @@ body.team-panel .shoot-progress .shoot-stages {
 body.team-panel .shoot-checklist-card label {
   overflow-wrap: anywhere;
 }
-body.team-panel > .app-tabs > a {
+body.team-panel .team-dock .app-tabs > a {
   min-inline-size: 0;
 }
 

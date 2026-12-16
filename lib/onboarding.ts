@@ -117,7 +117,7 @@ function screen(step: SetupStep, index: number, total: number, action: string, c
   button{min-height:46px;border:0;border-radius:11px;background:#2855f5;color:#fff;font:inherit;cursor:pointer}button:disabled{opacity:.45;cursor:default}
   #dashboard-install button{padding:0 14px;margin-top:10px}
   #dashboard-install[data-first-step] button{width:100%}
-  body>main.setup-collaboration{width:min(100%,850px);height:100dvh;min-height:0;display:flex;flex-direction:column;padding:8px 12px max(8px,env(safe-area-inset-bottom));gap:6px}
+  body>main.setup-collaboration{width:min(100%,850px);height:100vh;height:100svh;min-height:0;display:flex;flex-direction:column;padding:8px 12px max(8px,env(safe-area-inset-bottom));gap:6px}
   .setup-collaboration>header{display:flex;align-items:center;justify-content:space-between;margin:0;flex:none}
   .setup-collaboration>header h1{font-size:18px}
   .setup-collaboration>header small{margin:0}

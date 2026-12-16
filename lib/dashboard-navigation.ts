@@ -224,5 +224,5 @@ export function teamNavigationLayout(html: string, view: string, backLink?: read
   const notificationButton = creator ? "" : `<button id="team-notification-toggle" class="app-button" type="button" popovertarget="team-notifications" aria-label="نوتیفیکیشن‌ها">${icon('bell')}<span class="team-notification-count" id="team-notification-count" hidden></span></button>`;
   html=html.replace('</header>',()=>`<div class="team-header-actions">${notificationButton}${backLink ? back(...backLink) : ''}</div></header>`);
   const notifications = creator ? '' : '<section class="team-notifications" id="team-notifications" popover aria-labelledby="team-notification-title"><h2 id="team-notification-title">نوتیفیکیشن‌ها</h2><p id="team-notification-status" role="status">در حال دریافت…</p><ul id="team-notification-list"></ul></section><script src="/team-notifications.js" defer></script>';
-  return applyDashboardBrand(html.replace('</head>',`<style>${css}</style></head>`).replace('</body>',()=>notifications+tabs(bottomTabs,active?team+'?view='+active:team)+'</body>'));
+  return applyDashboardBrand(html.replace('</head>',`<style>${css}</style></head>`).replace('</body>',()=>`${notifications}<div class="team-dock">${tabs(bottomTabs,active?team+'?view='+active:team)}</div>`+'</body>'));
 }

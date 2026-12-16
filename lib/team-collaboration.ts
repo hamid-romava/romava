@@ -63,7 +63,7 @@ export function teamCollaboration(plans: Parameters<typeof projectCalculator>[0]
   .collaboration-section{padding:clamp(24px,5vw,56px) clamp(12px,3vw,32px);border-bottom:1px solid var(--line)}
   .collaboration-section h2{font-size:clamp(1.55rem,3.8vw,2.6rem);margin-bottom:12px}
   .collaboration-section > p{max-width:70ch}
-  .collaboration-wizard{height:min(640px,calc(100dvh - 160px));min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;border:1px solid var(--line);border-radius:24px;background:#fff}
+  .collaboration-wizard{height:clamp(240px,calc(100vh - 180px),640px);height:clamp(240px,calc(100svh - 180px - env(safe-area-inset-bottom,0px)),640px);min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;border:1px solid var(--line);border-radius:24px;background:#fff}
   .collaboration-wizard > header,.collaboration-step-actions{padding:10px clamp(12px,4vw,28px);margin:0}
   .collaboration-wizard > header{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
   .collaboration-wizard > header .collaboration-step-count{white-space:nowrap;margin:0}
