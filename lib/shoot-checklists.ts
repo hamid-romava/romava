@@ -396,7 +396,13 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
         .shoot-action form:has(#action-tab-1:checked) [data-action-panel="0"]{display:none}
 .shoot-action fieldset{margin:12px 0;padding:10px 14px;border:1px solid #dacdb9;border-radius:14px;background:#fffaf1}
         .shoot-action label{display:flex;align-items:center;gap:8px;padding:6px 0}.shoot-action label input{width:auto;margin:0}
-        .shoot-action .action-nested{padding-inline-start:24px}.shoot-action footer{display:block}.shoot-action footer button{display:block;width:100%;box-sizing:border-box}
+        .shoot-action .action-nested{padding-inline-start:24px}
+        .shoot-action{display:flex;flex-direction:column}
+        .shoot-action form{display:flex;flex:1;flex-direction:column}
+        .shoot-action footer{margin-block-start:auto;padding-block:20px 8px}
+        .shoot-action footer button{display:block;width:100%;box-sizing:border-box;touch-action:pan-y;user-select:none;-webkit-touch-callout:none}
+        .shoot-action footer button[data-holding]{background:linear-gradient(to left,#804239 var(--hold-progress,0%),#522820 0);color:#fff}
+        .shoot-action footer p{margin:6px 0 0;text-align:center;font-size:12px}
       </style><main class="shoot-action" aria-labelledby="shoot-action-title">
         <div class="shoot-action-header"><a href="${escape(actionUrl)}" aria-label="برگشت به مراحل ضبط">‹</a><h1 id="shoot-action-title">چک‌لیست حین ضبط</h1></div>
         ${timerPanel}
@@ -407,8 +413,8 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
           </div>
           ${actionGroups.map((group, index) => `<fieldset id="action-panel-${index}" data-action-panel="${index}"><legend class="sr-only">${group.title}</legend>${group.items.map(([id, label]) =>
             `<label${id === "concision" ? ' class="action-nested"' : ""}><input type="checkbox" name="checked" value="${id}"${selected.actionChecked?.includes(id) ? " checked" : ""}> <span>${id === "quantify" ? label.replace("کمی‌اش کن", "<strong>کمی‌اش کن</strong>") : label}</span></label>`).join("")}</fieldset>`).join("")}
-          <footer><button type="submit" class="shoot-save-button">اتمام ضبط</button></footer>`)}
-      </main>`;
+          <footer><button type="button" class="shoot-save-button" data-hold-finish aria-describedby="shoot-hold-hint" disabled>اتمام ضبط</button><p id="shoot-hold-hint">برای اتمام ضبط، دکمه رو نگه دار.</p></footer>`)}
+      </main><script src="/shoot-hold-finish.js" defer></script>`;
     }
 
     const stageTitle = selected ? `ضبط ${format.format(shoot.recordings.indexOf(selected) + 1)} - پیشا Action` : newRecording ? "ضبط جدید" : title;

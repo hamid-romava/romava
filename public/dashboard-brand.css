@@ -175,6 +175,25 @@ body.team-panel .app-tabs {
   box-shadow: 0 7px 24px #0f143321;
 }
 
+/* Keep the installed mobile dashboard dock centered within the viewport. */
+html:has(body.team-panel),
+body.team-panel {
+  overflow-x: clip;
+}
+body.team-panel > .app-tabs {
+  box-sizing: border-box;
+  inset-inline: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  width: auto;
+  max-width: 438px;
+  margin-inline: auto;
+}
+body.team-panel :is(.shoot-progress, .shoot-stages, .shoot-checklist-card, .shoot-checklist-card fieldset) {
+  min-inline-size: 0;
+}
+body.team-panel > .app-tabs > a {
+  min-inline-size: 0;
+}
+
 body.team-panel .app-tabs a {
   min-height: 46px;
   border-radius: 999px;
