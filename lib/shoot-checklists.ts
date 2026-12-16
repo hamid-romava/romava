@@ -350,7 +350,7 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
         .shoot-timer-face{display:grid;place-content:center;text-align:center;width:100%;height:100%;border-radius:50%;background:#101010;color:#fff}
         .shoot-timer [role=timer]{display:block;color:inherit;font:500 clamp(18px,4.5vw,22px)/1.1 system-ui,sans-serif;font-variant-numeric:tabular-nums}
         .shoot-timer button{width:100%;min-height:40px;margin:0;padding:6px 13px;border:0;border-radius:999px;background:#efe8dcc9;color:#292624}
-        .shoot-timer [data-timer-toggle]{background:#ffb25e;color:#2b1c11;font-weight:700}
+        .shoot-timer [data-timer-toggle]{background:#e8dfd1;color:#342b25;font-weight:600}
         .shoot-timer button:disabled{opacity:.45}
         .shoot-timer button:focus-visible{outline:2px solid #664327;outline-offset:2px}
         .shoot-timer[data-expired] [role=timer]{color:#ffb6a9}
@@ -402,19 +402,19 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
         .shoot-action-header h1{margin:0;text-align:center;font-size:18px;background:none}
         .shoot-action-header a{display:grid;place-items:center;min-height:36px;font-size:22px;color:inherit;text-decoration:none}
         .shoot-action-clapper{justify-self:center;color:#804239}
-        .shoot-action-reminder{margin:0;padding:12px 14px;border:1px solid #dacdb9;border-radius:14px;background:#f4ebdc;font-weight:600}
+        .shoot-action-reminder{margin:0;padding:12px 14px;border:1px solid #d9b79e;border-inline-start:4px solid #804239;border-radius:14px;background:#f6e8d9;color:#3d271f;font-weight:700}
         .shoot-action-reminder li{display:flex;align-items:center;gap:10px}
         .shoot-action-reminder li+li{margin-block-start:8px}
         .shoot-action-reminder svg{flex:none;color:#804239}
         .shoot-action .shoot-timer{top:58px}
         .shoot-action-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:#ede6d9}
         .shoot-action-tabs label{justify-content:center;border-radius:10px;cursor:pointer}
-        .shoot-action-tabs label:has(input:checked){background:#fffaf1;color:#304d3f;font-weight:700}
+        .shoot-action-tabs label:has(input:checked){background:#fff;color:#402822;font-weight:700;box-shadow:0 1px 5px #39251b15}
         .shoot-action-tabs label:has(input:focus-visible){outline:2px solid #527260}
         .shoot-action form:has(#action-tab-0:checked) [data-action-panel="1"],
         .shoot-action form:has(#action-tab-1:checked) [data-action-panel="0"]{display:none}
-.shoot-action fieldset{margin:12px 0;padding:10px 14px;border:1px solid #dacdb9;border-radius:14px;background:#fffaf1}
-        .shoot-action label{display:flex;align-items:center;gap:8px;padding:6px 0}.shoot-action label input{width:auto;margin:0}
+        .shoot-action fieldset{min-inline-size:0;margin:12px 0;padding:10px 14px;border:1px solid #d5c9b9;border-radius:14px;background:#fffdf9;box-shadow:0 3px 12px #39251b0d}
+        .shoot-action label{display:flex;align-items:center;gap:8px;padding:8px 0}.shoot-action label input{width:auto;margin:0}
         .shoot-action .action-nested{padding-inline-start:24px}
         .shoot-action{display:flex;flex-direction:column}
         .shoot-action form{display:flex;flex:1;flex-direction:column}
