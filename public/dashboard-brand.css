@@ -181,14 +181,29 @@ body.team-panel {
   overflow-x: clip;
 }
 body.team-panel > .app-tabs {
+  --team-dock-gutter: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  position: fixed;
   box-sizing: border-box;
-  inset-inline: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  left: max(var(--team-dock-gutter), calc((100% - 438px) / 2));
+  right: max(var(--team-dock-gutter), calc((100% - 438px) / 2));
   width: auto;
-  max-width: 438px;
-  margin-inline: auto;
+  max-width: none;
+  margin: 0;
+}
+body.team-panel > .page {
+  width: min(100%, 900px);
+  min-width: 0;
 }
 body.team-panel :is(.shoot-progress, .shoot-stages, .shoot-checklist-card, .shoot-checklist-card fieldset) {
   min-inline-size: 0;
+  max-inline-size: 100%;
+}
+body.team-panel .shoot-progress .shoot-stages {
+  width: 100%;
+  overscroll-behavior-x: contain;
+}
+body.team-panel .shoot-checklist-card label {
+  overflow-wrap: anywhere;
 }
 body.team-panel > .app-tabs > a {
   min-inline-size: 0;
