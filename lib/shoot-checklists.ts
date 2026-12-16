@@ -403,6 +403,9 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
         .shoot-action-header a{display:grid;place-items:center;min-height:36px;font-size:22px;color:inherit;text-decoration:none}
         .shoot-action-clapper{justify-self:center;color:#804239}
         .shoot-action-reminder{margin:0;padding:12px 14px;border:1px solid #dacdb9;border-radius:14px;background:#f4ebdc;font-weight:600}
+        .shoot-action-reminder li{display:flex;align-items:center;gap:10px}
+        .shoot-action-reminder li+li{margin-block-start:8px}
+        .shoot-action-reminder svg{flex:none;color:#804239}
         .shoot-action .shoot-timer{top:58px}
         .shoot-action-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:#ede6d9}
         .shoot-action-tabs label{justify-content:center;border-radius:10px;cursor:pointer}
@@ -432,7 +435,16 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
           </div>
           ${actionGroups.map((group, index) => `<fieldset id="action-panel-${index}" data-action-panel="${index}"><legend class="sr-only">${group.title}</legend>${group.items.map(([id, label]) =>
             `<label${id === "concision" ? ' class="action-nested"' : ""}><input type="checkbox" name="checked" value="${id}"${selected.actionChecked?.includes(id) ? " checked" : ""}> <span>${id === "quantify" ? label.replace("کمی‌اش کن", "<strong>کمی‌اش کن</strong>") : label}</span></label>`).join("")}</fieldset>`).join("")}
-          <p class="shoot-action-reminder">حواست به <bdi dir="ltr">eye contact</bdi> و ری‌اکشن باشه.</p>
+          <ul class="shoot-action-reminder">
+            <li>
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg>
+              <span>حواست به <bdi dir="ltr">eye contact</bdi> باشه.</span>
+            </li>
+            <li>
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 14a4.5 4.5 0 0 0 8 0M9 10h.01M15 10h.01"/></svg>
+              <span>حواست به ری‌اکشن باشه.</span>
+            </li>
+          </ul>
           ${finishButton}`)}
       </main>${holdScript}`;
     }
