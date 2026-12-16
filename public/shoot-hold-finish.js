@@ -2,6 +2,7 @@
   const button = document.querySelector("[data-hold-finish]");
   if (!button?.form) return;
   const form = button.form;
+  const requiredReview = form.querySelector("[data-hold-required]");
   const duration = 1500;
   let frame = 0;
   let input = null;
@@ -16,7 +17,7 @@
   }
 
   function start(source) {
-    if (input !== null || confirmed) return;
+    if (input !== null || confirmed || button.disabled) return;
     input = source;
     button.setAttribute("data-holding", "");
     const startTime = performance.now();
@@ -62,7 +63,13 @@
   window.addEventListener("blur", cancel);
   document.addEventListener("visibilitychange", cancel);
   form.addEventListener("submit", event => {
-    if (!confirmed) event.preventDefault();
+    if (!confirmed || (requiredReview && !requiredReview.checked)) event.preventDefault();
   });
-  button.disabled = false;
+  function updateAvailability() {
+    button.disabled = confirmed || Boolean(requiredReview && !requiredReview.checked);
+    if (button.disabled) cancel();
+  }
+
+  requiredReview?.addEventListener("change", updateAvailability);
+  updateAvailability();
 })();

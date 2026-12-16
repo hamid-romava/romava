@@ -92,23 +92,26 @@ const setupItems = [
 const beforeDraftItems = [...setupItems, ...beforePreparationItems, ...beforeItems];
 const captureItems = [...beforeItems, ...afterItems];
 
+const blockReviewId = "blocks-reviewed";
+
 const actionGroups = [
   { title: "نازک‌کاری", items: [
-    ["quantify", "اگه قید کیفی هست، کمی‌اش کن. مثلاً کم چقدر کمه؟"],
-    ["story", "اگه داستانه، وضوح"],
-    ["spoken", "محاوره‌ای"],
-    ["persian", "فارسی و ساده"],
-    ["visual", "تصویردار"],
-    ["specific", "غیرشعاری"],
+    ["quantify", "اگه قید کیفیه", "کمی‌اش کن"],
+    ["story", "اگه داستانه", "وضوح"],
+    ["spoken", "اگه رسمیه", "محاوره‌ای"],
+    ["persian", "اگه پیچیده‌ست", "فارسی و ساده"],
+    ["visual", "اگه گنگه", "تصویردار"],
+    ["specific", "اگه شعاریه", "غیرشعاری"],
+    ["concision", "اگه تودوئه", "فکت ایجاز"],
   ] },
   { title: "بلوک‌سازی", items: [
     ["example", "یه مثال براش می‌زنین؟"],
-    ["if", "اگه …"],
-    ["summary", "جمع‌بندی (پس، تهش چی؟)"],
-    ["concision", "توی تودو، فکت ایجاز"],
-    ["why", "چون و چرا"],
-    ["bridge", "جمله‌های پل"],
-    ["connections", "مثال تو جاهای دیگه؟ #اتصال"],
+    ["connections", "مثال تو جاهای دیگه # اتصال"],
+    ["if", "اگه‌های مختلف"],
+    ["why", "چون و چرایی"],
+    ["bridge", "جمله‌های پل بلوک‌ها"],
+    ["summary", "جمع‌بندی"],
+    [blockReviewId, "بلوک‌سازی رو کامل چک کردم"],
   ] },
 ] as const;
 
@@ -415,7 +418,13 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
         .shoot-action form:has(#action-tab-1:checked) [data-action-panel="0"]{display:none}
         .shoot-action fieldset{min-inline-size:0;margin:12px 0;padding:10px 14px;border:1px solid #d5c9b9;border-radius:14px;background:#fffdf9;box-shadow:0 3px 12px #39251b0d}
         .shoot-action label{display:flex;align-items:center;gap:8px;padding:8px 0}.shoot-action label input{width:auto;margin:0}
-        .shoot-action .action-nested{padding-inline-start:24px}
+        .shoot-action label.action-cue{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);gap:clamp(4px,1.4vw,8px);padding:4px 0;cursor:pointer}
+        .action-cue-condition,.action-cue-fix{align-self:stretch;display:grid;align-content:center;padding:6px clamp(4px,1.8vw,10px);border-radius:8px;line-height:1.55;overflow-wrap:anywhere}
+        .action-cue-condition{background:#f9e8e4;color:#79372d}
+        .action-cue-fix{background:#e8efe5;color:#32462f;font-weight:700}
+        .action-cue-arrow{color:#665747}
+        .shoot-action label.action-review{margin-block-start:6px;border-block-start:1px solid #d5c9b9;font-weight:700}
+        .shoot-action button[data-hold-finish]:disabled{opacity:.55;cursor:not-allowed}
         .shoot-action{display:flex;flex-direction:column}
         .shoot-action form{display:flex;flex:1;flex-direction:column}
         .shoot-action footer{margin-block-start:auto;padding-block:20px 8px}
@@ -428,13 +437,15 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
           </svg>
         </div>
         ${timerPanel}
-        ${status === "action-saved" ? '<p role="status">چک‌لیست حین ضبط ذخیره شد.</p>' : status === "conflict" ? '<p role="alert">چک‌لیست تغییر کرده. دوباره ذخیره کن.</p>' : ""}
+        ${status === "action-saved" ? '<p role="status">چک‌لیست حین ضبط ذخیره شد.</p>' : status === "conflict" ? '<p role="alert">چک‌لیست تغییر کرده. دوباره ذخیره کن.</p>' : status === "blocks-required" ? '<p role="alert">اول تیک «بلوک‌سازی رو کامل چک کردم» رو بزن.</p>' : ""}
         ${form("shoot-action-save", `${hidden("shoot", shoot._id)}${hidden("recording", selected.id)}${hidden("revision", selected.revision)}
           <div class="shoot-action-tabs" role="group" aria-label="بخش‌های چک‌لیست حین ضبط">
             ${actionGroups.map((group, index) => `<label><input class="sr-only" type="radio" name="actionTab" id="action-tab-${index}" value="${index}"${index === 0 ? " checked" : ""} aria-controls="action-panel-${index}"> ${group.title}</label>`).join("")}
           </div>
-          ${actionGroups.map((group, index) => `<fieldset id="action-panel-${index}" data-action-panel="${index}"><legend class="sr-only">${group.title}</legend>${group.items.map(([id, label]) =>
-            `<label${id === "concision" ? ' class="action-nested"' : ""}><input type="checkbox" name="checked" value="${id}"${selected.actionChecked?.includes(id) ? " checked" : ""}> <span>${id === "quantify" ? label.replace("کمی‌اش کن", "<strong>کمی‌اش کن</strong>") : label}</span></label>`).join("")}</fieldset>`).join("")}
+          ${actionGroups.map((group, index) => `<fieldset id="action-panel-${index}" data-action-panel="${index}"><legend class="sr-only">${group.title}</legend>${group.items.map(([id, label, fix]) =>
+            `<label${fix ? ' class="action-cue"' : id === blockReviewId ? ' class="action-review"' : ""}><input type="checkbox" name="checked" value="${id}"${id === blockReviewId ? " data-hold-required" : ""}${selected.actionChecked?.includes(id) ? " checked" : ""}>${fix
+              ? `<span class="action-cue-condition">${label}</span><span class="action-cue-arrow" aria-hidden="true">←</span><strong class="action-cue-fix">${fix}</strong>`
+              : `<span>${label}</span>`}</label>`).join("")}</fieldset>`).join("")}
           <ul class="shoot-action-reminder">
             <li>
               <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg>
@@ -537,6 +548,7 @@ export async function changeShootChecklist(action: string, form: FormData, manag
   const requested = new Set(form.getAll("checked"));
   if (action === "shoot-action-save") {
     if (!manager || !recording) return null;
+    if (!requested.has(blockReviewId)) return link(shoot, recording) + "&phase=action&status=blocks-required";
     const current = await (await shoots()).findOne({ _id: shoot });
     const row = current?.recordings.find(item => item.id === recording);
     if (!current || !row?.actionStartedAt || row.actionFinishedAt || current.closedAt) return null;
