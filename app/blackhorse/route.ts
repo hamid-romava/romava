@@ -575,10 +575,10 @@ export async function POST(request: Request) {
   }
   if (typeof action === "string" && action.startsWith("shoot-")) {
     const csrf = hash(readCookie(request, "romava_team_session") + ":shoot-checklists");
-    if (!roleForSetup || form.get("csrf") !== csrf || (action === "shoot-remove" && roleForSetup !== "manager")) return new Response("Forbidden", { status: 403, headers });
+    if (!roleForSetup || form.get("csrf") !== csrf || (["shoot-remove", "shoot-action-save"].includes(action) && roleForSetup !== "manager")) return new Response("Forbidden", { status: 403, headers });
     try {
       const { changeShootChecklist } = await import("@/lib/shoot-checklists");
-      const location = await changeShootChecklist(action, form);
+      const location = await changeShootChecklist(action, form, roleForSetup === "manager");
       if (location) return new Response(null, { status: 303, headers: { ...headers, Location: location } });
       return new Response(page(await teamNavigation(request, "shoots") + '<p role="alert">اطلاعات فرم رو چک کن.</p>', "shoots", ["/blackhorse?view=shoots","برگشت به آفیش‌ها"]), { status: 400, headers });
     } catch {
