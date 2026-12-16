@@ -278,7 +278,7 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
         .shoot-rules-card{margin:12px 0 16px;padding:10px 14px;border:1px solid #e6c5a2;border-radius:14px;background:#fff5e7}
         .shoot-rules-card>label{margin:0;font-weight:700}
         .shoot-rules{margin-inline-start:24px;color:#542915}
-        .shoot-rules .rule-sketches{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:8px 0 10px;padding:3px 0 8px;text-align:center;font-size:13px;line-height:1.45;font-weight:600;text-wrap:balance;scrollbar-width:thin;scrollbar-color:#c28552 transparent}
+        .shoot-rules .rule-sketches{display:flex;gap:8px;inline-size:100%;contain:inline-size;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;margin:8px 0 10px;padding:3px 0 8px;text-align:center;font-size:13px;line-height:1.45;font-weight:600;text-wrap:balance;scrollbar-width:thin;scrollbar-color:#c28552 transparent}
         .shoot-rules .rule-sketches>span{flex:0 0 68%;scroll-snap-align:start;display:grid;justify-items:center;align-content:center;min-height:76px;padding:6px 10px;border-radius:12px;background:#ffffff60}
         .shoot-rules .rule-sketches svg{display:block;width:44px;height:44px;margin:0 auto 3px}
         .shoot-rules .rule-sketches:focus-visible{outline:2px solid #863408;outline-offset:2px}
@@ -451,7 +451,7 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
 
     const stageTitle = selected ? `ضبط ${format.format(shoot.recordings.indexOf(selected) + 1)} - پیشا Action` : newRecording ? "ضبط جدید" : title;
     return `<h1><bdi dir="ltr">${escape(displayShootName(shoot))}</bdi><span class="shoot-nav-subtitle">${escape(stageTitle)}</span></h1>
-      <style>.shoot-nav-subtitle{display:block;font-size:11px;font-weight:400;line-height:1.45;color:#655b50}.shoot-progress .shoot-stages{display:flex;flex-wrap:nowrap;gap:6px;max-width:100%;overflow-x:auto;padding-block:4px 8px;overscroll-behavior-inline:contain}.shoot-stages>*{flex:0 0 auto;white-space:nowrap}</style>
+      <style>.shoot-nav-subtitle{display:block;font-size:11px;font-weight:400;line-height:1.45;color:#655b50}.shoot-progress .shoot-stages{display:flex;flex-wrap:nowrap;gap:6px;inline-size:100%;contain:inline-size;overflow-x:auto;padding-block:4px 8px;overscroll-behavior-inline:contain}.shoot-stages>*{flex:0 0 auto;max-inline-size:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}</style>
       ${shoot.closedAt ? "<p>آفیش بسته‌شده</p>" : ""}
       <section class="shoot-progress" aria-label="پیشرفت آفیش">
         <div class="shoot-progress-label"><strong>پیشرفت آفیش</strong><span>${format.format(finished)} از ${format.format(stages.length)} مرحله تکمیل شده</span></div>
