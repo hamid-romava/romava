@@ -399,6 +399,8 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
         .shoot-action-header{position:sticky;top:0;z-index:21;display:grid;grid-template-columns:40px 1fr 40px;align-items:center;min-height:50px;padding:4px 8px;border:1px solid #fff9;border-radius:18px;background:#f8f5edeb;backdrop-filter:blur(14px)}
         .shoot-action-header h1{margin:0;text-align:center;font-size:18px;background:none}
         .shoot-action-header a{display:grid;place-items:center;min-height:36px;font-size:22px;color:inherit;text-decoration:none}
+        .shoot-action-clapper{justify-self:center;color:#804239}
+        .shoot-action-reminder{margin:0;padding:12px 14px;border:1px solid #dacdb9;border-radius:14px;background:#f4ebdc;font-weight:600}
         .shoot-action .shoot-timer{top:58px}
         .shoot-action-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:#ede6d9}
         .shoot-action-tabs label{justify-content:center;border-radius:10px;cursor:pointer}
@@ -416,7 +418,12 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
         .shoot-action footer button[data-holding]{background:linear-gradient(to left,#804239 var(--hold-progress,0%),#522820 0);color:#fff}
         .shoot-action footer p{margin:6px 0 0;text-align:center;font-size:12px}
       </style><main class="shoot-action" aria-labelledby="shoot-action-title">
-        <div class="shoot-action-header"><a href="${escape(actionUrl)}" aria-label="برگشت به مراحل ضبط">‹</a><h1 id="shoot-action-title">چک‌لیست حین ضبط</h1></div>
+        <div class="shoot-action-header"><a href="${escape(actionUrl)}" aria-label="برگشت به مراحل ضبط">‹</a><h1 id="shoot-action-title">چک‌لیست حین ضبط</h1>
+          <svg class="shoot-action-clapper" role="img" aria-label="ضبط شروع شده" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="5" width="18" height="15" rx="2"/>
+            <path d="M3 10h18M7 5l3 5m3-5 3 5m3-5 2 3M7 15h10"/>
+          </svg>
+        </div>
         ${timerPanel}
         ${status === "action-saved" ? '<p role="status">چک‌لیست حین ضبط ذخیره شد.</p>' : status === "conflict" ? '<p role="alert">چک‌لیست تغییر کرده. دوباره ذخیره کن.</p>' : ""}
         ${form("shoot-action-save", `${hidden("shoot", shoot._id)}${hidden("recording", selected.id)}${hidden("revision", selected.revision)}
@@ -425,6 +432,7 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
           </div>
           ${actionGroups.map((group, index) => `<fieldset id="action-panel-${index}" data-action-panel="${index}"><legend class="sr-only">${group.title}</legend>${group.items.map(([id, label]) =>
             `<label${id === "concision" ? ' class="action-nested"' : ""}><input type="checkbox" name="checked" value="${id}"${selected.actionChecked?.includes(id) ? " checked" : ""}> <span>${id === "quantify" ? label.replace("کمی‌اش کن", "<strong>کمی‌اش کن</strong>") : label}</span></label>`).join("")}</fieldset>`).join("")}
+          <p class="shoot-action-reminder">حواست به <bdi dir="ltr">eye contact</bdi> و ری‌اکشن باشه.</p>
           ${finishButton}`)}
       </main>${holdScript}`;
     }
