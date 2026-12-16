@@ -153,7 +153,7 @@ export function clientNavigation(html: string, token: string, current: string, d
   const drawerGroup = (title: string, items: string) =>
     `<section class="team-menu-group" aria-label="${title}"><h2>${title}</h2>${items}</section>`;
   const start = drawerGroup("شروع مسیر", [
-    demo ? "" : drawerLink("/r/collaboration", "شناخت و اصول همکاری"),
+    drawerLink("/r/collaboration", "شناخت و اصول همکاری"),
     drawerLink("/r/discovery", "پرسشنامهٔ کشف"),
     drawerLink("/r/onboarding?view=replay", "مرور دوبارهٔ آنبوردینگ"),
   ].join(""));
