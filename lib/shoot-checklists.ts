@@ -345,11 +345,11 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
       ${preRecordingButton}`) + (preRecordingButton === finishButton ? holdScript : "");
     const timerPanel = canDelete && selected?.actionStartedAt && !selected.actionFinishedAt && !shoot.closedAt ? `
       <style>
-        .shoot-timer{position:sticky;top:calc(8px + env(safe-area-inset-top,0px));z-index:20;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;justify-items:center;gap:4px 8px;margin:10px 0;padding:6px 10px;border:1px solid #ffffff26;border-radius:16px;background:rgba(0,0,0,.82);color:#fff;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 4px 14px #3528141a}
-        .shoot-timer-dial{--timer-progress:100%;display:grid;place-items:center;width:clamp(76px,20vw,88px);aspect-ratio:1;border-radius:50%;padding:2px;background:conic-gradient(#ffb268 var(--timer-progress),#ffffff38 0)}
-        .shoot-timer-face{display:grid;place-content:center;text-align:center;width:100%;height:100%;border-radius:50%;background:#101010}
+        .shoot-timer{position:sticky;top:calc(8px + env(safe-area-inset-top,0px));z-index:20;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;justify-items:center;gap:4px 8px;margin:10px 0;padding:6px 10px;border:1px solid #fff9;border-radius:16px;background:#fff9;color:#292624;backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px) saturate(1.2);box-shadow:inset 0 1px 0 #fff, inset 0 -1px 0 #71634c24, 0 4px 14px #3528141a}
+        .shoot-timer-dial{--timer-progress:100%;display:grid;place-items:center;width:clamp(76px,20vw,88px);aspect-ratio:1;border-radius:50%;padding:2px;background:conic-gradient(#ffb268 var(--timer-progress),#82715c45 0)}
+        .shoot-timer-face{display:grid;place-content:center;text-align:center;width:100%;height:100%;border-radius:50%;background:#101010;color:#fff}
         .shoot-timer [role=timer]{display:block;color:inherit;font:500 clamp(18px,4.5vw,22px)/1.1 system-ui,sans-serif;font-variant-numeric:tabular-nums}
-        .shoot-timer button{width:100%;min-height:40px;margin:0;padding:6px 13px;border:0;border-radius:999px;background:#ffffff20;color:#fff}
+        .shoot-timer button{width:100%;min-height:40px;margin:0;padding:6px 13px;border:0;border-radius:999px;background:#efe8dcc9;color:#292624}
         .shoot-timer [data-timer-toggle]{background:#ffb25e;color:#2b1c11;font-weight:700}
         .shoot-timer button:disabled{opacity:.45}
         .shoot-timer button:focus-visible{outline:2px solid #664327;outline-offset:2px}
