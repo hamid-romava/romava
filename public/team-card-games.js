@@ -303,8 +303,8 @@
       if (i === round) segment.className = "current";
       track.append(segment);
     }
-    const active = players[turn % 2];
-    get("[data-game-turn]").textContent = "نوبت " + active.name + " · " + format.format(Math.floor(turn / 2) + 1) + " از " + format.format(rounds);
+    get(".game-scoreboard").setAttribute("aria-label", "نوبت " + players[turn % 2].name);
+    get("[data-game-turn]").textContent = "دور " + format.format(round + 1) + " از " + format.format(rounds);
     cardView.style.setProperty("--deck", current.deck.color);
     front.replaceChildren(...[...current.deck.front.children].map(child => child.cloneNode(true)));
     front.hidden = false;
