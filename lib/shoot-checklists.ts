@@ -137,6 +137,7 @@ const equipmentComplete = (shoot: Shoot) => allChecked(equipmentItems, shoot.gen
 const arrivalComplete = (shoot: Shoot) => (!shoot.equipmentRequired || equipmentComplete(shoot)) &&
   Boolean(shoot.general.arrivalTime) && allChecked(applicableArrivalItems(shoot), shoot.general.checked);
 const microphoneCharge = "microphone-tx-charge";
+const microphoneHeadItem = ["microphone-head-clear", "آزاد بودن سری مایک"] as const;
 const previousRecordingItems = recordingItems.filter(([id]) => id !== microphoneCharge && id !== ambientLightItem[0]);
 const includeAmbientLights = (row: Recording) => !row.revision || row.checked.includes(ambientLightItem[0]);
 const recordingTypeItems = (shoot: Shoot, row: Recording) => {
@@ -150,7 +151,11 @@ const recordingTypeItems = (shoot: Shoot, row: Recording) => {
   }
   const needsCharge = row.checked.includes(microphoneCharge)
     || (!shoot.closedAt && !allChecked(previousRecordingItems, row.checked));
-  const interviewItems = includeNotionScript ? [...recordingItems, notionScriptItem] : recordingItems;
+  const needsMicrophoneHead = row.checked.includes(microphoneHeadItem[0])
+    || (!shoot.closedAt && !row.actionStartedAt && !allChecked(previousRecordingItems, row.checked));
+  const interviewItems = recordingItems.flatMap((item): ReadonlyArray<readonly [string, string]> =>
+    item[0] === microphoneCharge && needsMicrophoneHead ? [item, microphoneHeadItem] : [item]);
+  if (includeNotionScript) interviewItems.push(notionScriptItem);
   return interviewItems.filter(([id]) =>
     (id !== "osta-level" || !shoot.closedAt || row.checked.includes(id))
     && (id !== microphoneCharge || needsCharge)
@@ -447,6 +452,10 @@ export async function renderShootChecklists(url: URL, { escape, csrf, newId, can
               ? `<span class="action-cue-condition">${label}</span><span class="action-cue-arrow" aria-hidden="true">←</span><strong class="action-cue-fix">${fix}</strong>`
               : `<span>${label}</span>`}</label>`).join("")}</fieldset>`).join("")}
           <ul class="shoot-action-reminder">
+            <li>
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H10l-5 4v-4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"/><path d="m9 8 6 6m0-6-6 6"/></svg>
+              <span>نپرررر وسط حرف!</span>
+            </li>
             <li>
               <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg>
               <span>حواست به <bdi dir="ltr">eye contact</bdi> باشه.</span>
