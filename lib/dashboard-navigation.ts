@@ -81,11 +81,11 @@ const css=`
 }
 .client-dock .client-more{display:grid;place-items:center;justify-self:center;align-self:center;width:42px;height:42px;border:1px solid #aebdaa;border-radius:50%;background:#e2eadf;color:#182719;font:700 25px/1 system-ui;cursor:pointer}
 .client-dock .client-more[aria-current]{background:#cad9c5}
-.client-dock,.client-quick-menu{--dock-inset:max(24px,calc((100% - 388px)/2))}
+.client-dock,.client-quick-menu{--dock-inset:max(clamp(30px,calc(20vw - 34px),44px),calc((100% - 344px)/2))}
 .client-dock{position:fixed;inset:auto 0 calc(12px + env(safe-area-inset-bottom,0px));z-index:30;display:flex;align-items:center;gap:8px;width:calc(100% - 2 * var(--dock-inset));margin-inline:auto}
 body .client-dock .app-tabs.app-tabs-floating{position:relative;inset:auto;flex:1;min-width:0;width:auto;margin:0}
 .client-dock .client-more{flex:none}
-@media(max-width:350px){.client-dock .app-tabs-floating a{padding-inline:0;font-size:10px}}
+@media(max-width:375px){.client-dock .app-tabs-floating a{padding-inline:0;font-size:10px}}
 .client-quick-menu{position:fixed;inset:auto auto calc(72px + env(safe-area-inset-bottom,0px)) var(--dock-inset);margin:0;width:max-content;padding:6px;border:1px solid #d6dacd;border-radius:16px;background:#fcfcf8;color:#233323;box-shadow:0 6px 24px #17261a26}
 .client-quick-menu a{display:flex;align-items:center;gap:8px;padding:12px;border-radius:11px;color:inherit;text-decoration:none}
 .client-quick-menu .quick-primary{background:#374831;color:#fff;font-weight:700}
