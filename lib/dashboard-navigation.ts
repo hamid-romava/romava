@@ -85,6 +85,8 @@ const css=`
 .client-dock{position:fixed;inset:auto 0 calc(12px + env(safe-area-inset-bottom,0px));z-index:30;display:flex;align-items:center;gap:8px;width:calc(100% - 2 * var(--dock-inset));margin-inline:auto}
 body .client-dock .app-tabs.app-tabs-floating{position:relative;inset:auto;flex:1;min-width:0;width:auto;margin:0}
 .client-dock .client-more{flex:none}
+.client-dock::before{content:"";position:absolute;inset:0 calc(-1 * var(--dock-inset)) calc(-12px - env(safe-area-inset-bottom,0px));z-index:-1;pointer-events:none;background:linear-gradient(to top,rgb(0 0 0 / 55%),rgb(0 0 0 / 34%) 44%,transparent);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);-webkit-mask-image:linear-gradient(to top,black 78%,transparent);mask-image:linear-gradient(to top,black 78%,transparent)}
+body .client-dock > :is(.app-tabs.app-tabs-floating,.client-more){box-shadow:0 3px 5px -2px rgb(25 32 28 / 16%),0 8px 15px -5px rgb(25 32 28 / 24%)}
 @media(max-width:375px){.client-dock .app-tabs-floating a{padding-inline:0;font-size:10px}}
 .client-quick-menu{position:fixed;inset:auto auto calc(72px + env(safe-area-inset-bottom,0px)) var(--dock-inset);margin:0;width:max-content;padding:6px;border:1px solid #d6dacd;border-radius:16px;background:#fcfcf8;color:#233323;box-shadow:0 6px 24px #17261a26}
 .client-quick-menu a{display:flex;align-items:center;gap:8px;padding:12px;border-radius:11px;color:inherit;text-decoration:none}
