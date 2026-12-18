@@ -134,6 +134,7 @@ export const memberDashboardSections = {
   brandbook: "برندبوک",
   "recording-rules": "قوانین ضبط",
   "culture-addendum": "متمم فرهنگ‌نامه",
+  "card-games": "بازی‌های کارتی",
   password: "تغییر رمز",
   shoots: "چک‌لیست آفیش",
   "onboarding-options": "آنبوردینگ",

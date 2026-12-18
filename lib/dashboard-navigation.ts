@@ -3,6 +3,7 @@ import { applyDashboardBrand, dashboardLogo, dashboardSymbol } from "./dashboard
 export { dashboardLogo };
 
 const paths = {
+ cards:'M8 4h12v15H8zM4 7v15h12M14 8l3 3-3 3-3-3z',
  lock:'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4m-4 4v2',
  people:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-4M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8',
  book:'M4 4h15v16H4zm4 0v16m3-12h5m-5 4h5',
@@ -27,7 +28,7 @@ const menuIcons: Record<string, Icon> = {
   "/r/onboarding?view=replay": "renewal", "/r/onboarding?view=password": "lock",
   concerns: "idea", "client-accounts": "people", discovery: "prep", feedback: "meet",
   "team-members": "people", collaboration: "people", brandbook: "book",
-  "culture-addendum": "book", "recording-rules": "shoot", "onboarding-options": "renewal",
+  "culture-addendum": "book", "recording-rules": "shoot", "card-games": "cards", "onboarding-options": "renewal",
   password: "lock", pricing: "chart", "project-shares": "chart", qc: "prep",
 };
 function menuRows(markup: string) {
@@ -205,7 +206,7 @@ export function teamNavigationLayout(html: string, view: string, backLink?: read
       ["روماوا و تیم", [
         ...(!creator ? [linkTo("team-members", "حساب‌های تیم")] : []),
         team + "?view=collaboration", team + "?view=brandbook", team + "?view=culture-addendum", linkTo("recording-rules", "قوانین ضبط"),
-        onboarding,
+        linkTo("card-games", "بازی‌های کارتی"), onboarding,
       ]],
       ["استراتژی و تنظیمات", creator ? [] : [team + "?view=pricing", team + "?view=project-shares", team + "?view=qc"]],
       ["اکانت", [team + "?view=password"]],

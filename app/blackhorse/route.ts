@@ -1,4 +1,5 @@
 import { loginTemplate } from "@/lib/report-login";
+import { teamCardGames } from "../../lib/team-card-games";
 import { recordingRules } from "../../lib/recording-rules";
 import { cultureAddendumCards } from "../../lib/team-culture-content";
 import { dashboardSetup, teamMemberRoles } from "../../lib/dashboard-password";
@@ -37,7 +38,7 @@ function login(request: Request, error = "") {
 }
 const analyticsTestCookie = "romava_ga_test";
 
-async function teamNavigation(request: Request, active: "meetings" | "requests" | "analytics" | "qc" | "shoots" | "pricing" | "feedback" | "culture-addendum" | "recording-rules" | "project-shares" | "collaboration" | "client-accounts" | "concerns" | "discovery" | "team-members" | "onboarding-options") {
+async function teamNavigation(request: Request, active: "meetings" | "requests" | "analytics" | "qc" | "shoots" | "pricing" | "feedback" | "culture-addendum" | "recording-rules" | "project-shares" | "collaboration" | "client-accounts" | "concerns" | "discovery" | "team-members" | "onboarding-options" | "card-games") {
   const menuRole = await teamRole(request);
   return `<header>
     <div class="team-brand"${menuRole==="discovery" ? ' data-can-discover="true"' : ""}${menuRole !== "manager" ? ' data-team-role="creator"' : ""}>
@@ -476,6 +477,9 @@ export async function GET(request: Request) {
     } catch {
       return new Response(page(navigation + '<p class="notice" role="alert">قیمت طرح‌ها فعلاً در دسترس نیست. دوباره تلاش کن.</p>', view), { status: 503, headers });
     }
+  }
+  if (view === "card-games") {
+    return new Response(page(await teamNavigation(request, view) + teamCardGames(), view), { headers });
   }
   if (view === "recording-rules") {
     const navigation = await teamNavigation(request, view);
