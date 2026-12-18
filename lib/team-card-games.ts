@@ -16,7 +16,7 @@ const decks = [
     ],
   },
   {
-    id: "simple", name: "راه‌راه؟ نه، ساده!", skill: "ساده‌سازی", color: "#79372D",
+    id: "simple", name: "لپ کلام", skill: "ساده‌سازی", color: "#79372D",
     criterion: "معنی اصلی رو با کلمه‌های آشنا رسوند؟",
     cards: [
       "«آدمی مخفی‌ست در زیر زبان» رو طوری بگو که یه بچهٔ ده‌ساله بفهمه.",
@@ -84,9 +84,66 @@ const decks = [
     criterion: "برای قاب‌های آبی یه سرنخ مشترک پیدا کنین.",
     cards: Array.from({ length: 10 }, (_, i) => "نقشه " + (i + 1)),
   },
+  {
+    id:"turn", name:"رودست", skill:"آخرش ورق رو برگردون", color:"#973724",
+    criterion:"با یه جمله برداشت اولمون رو عوض کرد؟ سرنخِ پایان توی خود داستان بود؟",
+    cards:[
+      "هر روز جلوی مدرسه منتظر می‌ایستاد. همهٔ بچه‌ها که می‌رفتن، تازه در ماشین رو باز می‌کرد. آخرش رو بگو.",
+      "عروس گفت «تا اون نیاد، بله نمی‌گم.» همه برگشتن سمت در. کی اومد؟",
+      "با دسته‌گل رفت دم خونهٔ همسر سابقش. شوهر جدیدش در رو باز کرد و بغلش کرد. چرا؟",
+      "گفت «این آخرین شبیه که توی این خونه می‌خوابیم.» بچه‌ها از خوشحالی جیغ کشیدن. ادامه بده.",
+      "قاضی عکس رو دید، عینکش رو برداشت و گفت «این که خودمم!» ادامه بده.",
+      "هر شب ساعت ده، همسایه سه بار به دیوار می‌زد. شبی که نزد، زنگ زدم اورژانس. چرا؟",
+      "مشتری بعد از اولین قاشق گفت «می‌شه آشپز رو صدا کنین؟» آشپز با ترس اومد. مشتری چی گفت؟",
+      "بابام بالاخره بعد از سی سال بهم گفت «از فردا دیگه نیا مغازه.» بعد کلید رو گذاشت توی دستم. چرا؟",
+      "وقتی سارق عکس روی یخچال رو دید، هرچی برداشته بود سر جاش گذاشت. چی دید؟",
+      "تماشاچی‌ها برای آخرین نفر مسابقه بیشتر از نفر اول دست زدن. چرا؟"
+    ]
+  },
+  {
+    id:"contrast",name:"تضاد",skill:"لانگ دیستنس خوبه!",color:"#27504b",
+    criterion:"یه نگاه مخالف یا راه سوم گفت که بشه ازش دفاع کرد؟",
+    cards:[
+      "دیت اول رو پسر باید حساب کنه.",
+      "رابطهٔ راه دور آخر و عاقبت نداره.",
+      "برای اینکه پیجت رشد کنه باید هر روز پست بذاری.",
+      "هرچی عروسی شلوغ‌تر باشه بیشتر خوش می‌گذره.",
+      "آدم اگه دوستت داشته باشه خودش می‌فهمه چی می‌خوای.",
+      "اونی که تا دیروقت شرکت می‌مونه بیشتر از بقیه کار می‌کنه.",
+      "هرچی دوربین گرون‌تر باشه، فیلم بهتر می‌شه.",
+      "با رفیقت شریک نشو، رفاقتتون خراب می‌شه.",
+      "مشتری همیشه حق داره.",
+      "تو مصاحبهٔ کاری نباید از نقطه‌ضعفت حرف بزنی."
+    ]
+  },
 ] as const;
+export const gameDeckIds:string[]=decks.map(deck=>deck.id);
 
 const examples: Record<string, string[]> = {
+  turn:[
+    "مدیر مدرسه سوار شد و گفت «بابا جان، من الان خودم دوتا نوه دارم، بذار تنها برم خونه!»",
+    "مترجم زبان اشاره رسید. عروس می‌خواست مامانش هم بله‌ش رو بشنوه.",
+    "گل رو داد دست داماد و گفت «مرسی که قبول کردی بابای دخترم باشی، وقتی من مأموریت دریام.»",
+    "پدر پرده رو کنار زد و خونهٔ درختی‌ای رو نشون داد که بالاخره آماده شده بود.",
+    "عکاس گفت «حالا که مطمئن شدین عکس مال خودتونه، می‌شه هزینهٔ آتلیه رو بدین؟»",
+    "قرارمون این بود که اگه حالش خوبه، لازم نیست هر شب برم فشارش رو بگیرم.",
+    "«مامان، قرار بود بازنشسته شی! اینجا هم پیدات کردم.»",
+    "گفت «تابلو رو عوض کردم. حالا مغازه مال توئه، منم فردا میام شاگردی.»",
+    "توی عکس بچگی خودش، همون جای خالی دندون جلوش بود. بالاخره خونهٔ مادرش رو پیدا کرده بود.",
+    "وسط راه ایستاده بود تا بند کفش رقیب نابیناش رو ببنده."
+  ],
+  contrast:[
+    "دیت اول رو هرکی اون یکی رو دعوت کرده حساب کنه.",
+    "لانگ دیستنس خوبه، چون مجبورت می‌کنه از روزت حرف بزنی. قبلاً کنار هم فقط فیلم می‌دیدیم.",
+    "اگه یه روز پست نذارم و بشینم سؤال‌های دایرکت رو بخونم، شاید پست فردام بیشتر به درد مردم بخوره.",
+    "من عروسی کوچیک می‌خوام که بتونم با همهٔ مهمونام برقصم.",
+    "حتی اونی که دوستم داره نمی‌دونه الان دلم می‌خواد بغلم کنه یا تنها باشم.",
+    "شاید اونی که ساعت پنج می‌ره، همون کار رو توی نصف زمان تموم کرده.",
+    "گاهی با گوشی یه لحظه رو می‌گیری که تا دوربین رو از کیف دربیاری تموم شده.",
+    "من با رفیقم شریک می‌شم، چون قبلاً دیدم وقتی اختلاف داریم چطوری حلش می‌کنه.",
+    "مشتری می‌دونه کجای کارش درد می‌کنه، ولی ممکنه راه‌حل رو اشتباه انتخاب کرده باشه.",
+    "گفتن اینکه کجا کمک لازم دارم، از قبول کردن کاری که بلد نیستم حرفه‌ای‌تره."
+  ],
   proverb: [
     "جوجه رو آخر پاییز می‌شمرن. هنوز دوتا بازی مونده، جام رو سفارش نده!",
     "آشپز که دو تا شد، آش یا شور می‌شه یا بی‌نمک. هر دو ادمین همون پست رو منتشر کردن.",
@@ -115,8 +172,35 @@ function artwork(index: number) {
   return `<span class="game-art" aria-hidden="true" style="background-position:${index % 3 * 50}% ${Math.floor(index / 3) * 100}%"></span>`;
 }
 
-export function teamCardGames() {
-  return `<style>
+type Lobby = {me:string;players:{id:string;name:string;points:number}[];recent:{time:string;players:{name:string;score:number}[]}[]};
+function art(id:string,index:number) {
+  if(id==="analogy") return analogyArt;
+  if(id==="picture") return pictureArt;
+  if(id==="turn"||id==="contrast") return `<span class="game-art" aria-hidden="true" style="background:url(/game-turn.webp) ${id==="turn"?"left":"right"} center/200% 100% no-repeat"></span>`;
+  return artwork(index);
+}
+
+export function teamCardGames(lobby:Lobby,csrf:string) {
+  const esc=(s:string)=>s.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+  const num=(n:number)=>n.toLocaleString("fa-IR");
+  const me=lobby.players.find(p=>p.id===lobby.me);
+  const options=lobby.players.filter(p=>p.id!==lobby.me).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");
+  return `<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>بازی‌های کارتی روماوا</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>
+    @font-face{font-family:Yekan;src:url(/fonts/YekanBakh-Regular.ttf);font-display:swap}
+    *{box-sizing:border-box}
+    body{margin:0;background:#f3f0e9;color:#30261d;font:14px/1.85 Yekan,sans-serif;min-height:100dvh;padding:max(8px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
+    input,select,button{font:inherit;border:1px solid #d9cfc3;border-radius:12px;padding:10px;color:inherit}
+    input,select{width:100%;background:white;margin:5px 0 8px;min-height:46px}
+    button,summary{cursor:pointer}
+    a,summary{color:#643127}
+    .game-tools,.score-line{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .game-tools{margin-bottom:10px}
+    .game-tools a{text-decoration:none;padding:6px}
+    .game-history{padding:10px 14px;margin:0 0 16px;background:#fffaf1;border-radius:16px}
+    .score-line{border-bottom:1px solid #ece3d6;padding:6px 0}
+    .game-history time{color:#746558;font-size:12px}
+    .game-deck-face{height:100%}
+
     .team-games{max-width:620px;margin:0 auto;padding:16px 0 24px;color:#2b211c}
     .team-games [hidden]{display:none!important}
     .team-games h2{font-size:21px;margin:0 0 14px;color:#2b211c}
@@ -192,22 +276,27 @@ export function teamCardGames() {
     .game-result p{color:#665747}.game-result button{margin-top:12px}
     @keyframes game-reveal{from{transform:rotateY(65deg);opacity:.4}to{transform:rotateY(0);opacity:1}}
     @media(prefers-reduced-motion:reduce){.game-card,.game-card-back:not([hidden]){animation:none}.game-deck-face,.game-time-track>span{transition:none}}
-  </style>
-  <h1>بازی‌های کارتی</h1>
+  </style></head><body>
   <main class="team-games" id="team-card-games">
-    <form data-game-setup>
+    <form data-game-setup data-token="${esc(csrf)}">
+      <div class="game-tools"><a href="#history" data-history-open>امتیازها و تاریخچه</a><a href="/blackhorse" aria-label="برگشت به داشبورد">داشبورد ‹</a></div>
+      <details class="game-history" id="history" hidden open><summary>جدول امتیازها</summary>
+      ${lobby.players.map((p,i)=>`<div class="score-line"><span>${num(i+1)} · ${esc(p.name)}</span><b>${num(p.points)} امتیاز</b></div>`).join("")}
+      <h3>بازی‌های اخیر تیم</h3>
+      ${lobby.recent.map(m=>`<div class="score-line"><span>${m.players.map(p=>esc(p.name)+" "+num(p.score)).join(" ـ ")}</span><time>${esc(m.time)}</time></div>`).join("")||"هنوز بازی‌ای ثبت نشده."}
+      </details>
       <h2 class="game-board-title">نوبتِ حرف توئه!</h2>
       <p class="game-caption">هر دور، یه مهارت و دو سؤال متفاوت. زمان هر دو نفر برابره و نفر مقابل داوره. توی «تخیل و تلفظ!» با هم امتیاز می‌گیرین.</p>
       <h2>با کدوم دسته‌ها بازی کنیم؟</h2>
       <div class="game-decks">${decks.map((deck, index) => `
         <label class="game-deck" style="--deck:${deck.color}">
           <input type="checkbox" name="deck" value="${deck.id}" checked>
-          <span class="game-deck-face"><span class="game-deck-mark" aria-hidden="true">✓</span>${deck.id === "picture" ? pictureArt : deck.id === "analogy" ? analogyArt : artwork(index)}<strong>${deck.name}</strong><small>${deck.skill}</small></span>
+          <span class="game-deck-face"><span class="game-deck-mark" aria-hidden="true">✓</span>${art(deck.id,index)}<strong>${deck.name}</strong><small>${deck.skill}</small></span>
         </label>`).join("")}</div>
       <div class="game-setup-fields">
-        <label>بازیکن اول<input name="player1" maxlength="40" placeholder="اسم بازیکن اول" required></label>
-        <label>بازیکن دوم<input name="player2" maxlength="40" placeholder="اسم بازیکن دوم" required></label>
-        <label>تعداد دور<input name="rounds" type="number" min="1" max="30" value="5" required inputmode="numeric"></label>
+        <label>بازیکن اول<input name="player1" readonly value="${esc(me?.name??"")}"></label>
+        <label>بازیکن دوم<select name="player2" required><option value="">${options?"هم‌بازی‌ت رو انتخاب کن":"هم‌بازی موجود نیست"}</option>${options}</select></label>
+        <label>تعداد دور<input name="rounds" type="number" min="1" max="40" value="5" required inputmode="numeric"></label>
         <label>زمان هر نفر (ثانیه)<input name="seconds" type="number" min="5" max="120" value="20" required inputmode="numeric"></label>
       </div>
       <p class="game-caption" data-game-capacity role="status"></p>
@@ -238,6 +327,7 @@ export function teamCardGames() {
         </div>
       </div></div>
       <button type="button" class="game-primary" data-game-reveal>کارت رو برگردون</button>
+      <button type="button" class="game-primary" data-early hidden>جواب دادم</button>
       <section class="game-judge" data-game-judge hidden>
         <div data-game-example hidden><strong>یه جواب نمونه</strong><div></div></div>
         <p data-game-verdict></p>
@@ -246,8 +336,10 @@ export function teamCardGames() {
     </section>
     <section class="game-result" data-game-result hidden>
       ${artwork(5)}<h2 data-game-winner></h2><p data-game-final-score></p>
+      <p data-save-status role="status"></p>
+      <button type="button" data-retry hidden>تلاش دوباره</button>
       <button type="button" class="game-primary" data-game-restart>بازی دوباره</button>
     </section>
-    ${decks.map((deck, index) => `<template data-deck-id="${deck.id}" data-name="${deck.name}" data-color="${deck.color}" data-criterion="${deck.criterion}"><div data-deck-front>${deck.id === "picture" ? pictureArt : deck.id === "analogy" ? analogyArt : artwork(index)}<strong>${deck.name}</strong><small>${deck.skill}</small></div><ul>${deck.cards.map((card, i) => renderCard(card, deck.id, i)).join("")}</ul></template>`).join("")}
-  </main><script src="/team-card-games.js?v=7" defer></script>`;
+    ${decks.map((deck, index) => `<template data-deck-id="${deck.id}" data-name="${deck.name}" data-color="${deck.color}" data-criterion="${deck.criterion}"><div data-deck-front>${art(deck.id,index)}<strong>${deck.name}</strong><small>${deck.skill}</small></div><ul>${deck.cards.map((card, i) => renderCard(card, deck.id, i)).join("")}</ul></template>`).join("")}
+  </main><script src="/team-card-games.js?v=8" defer></script></body></html>`;
 }

@@ -29,6 +29,44 @@
   let timer = null;
   let deadline = 0;
 
+  const early = get("[data-early]");
+  const retry = get("[data-retry]");
+  const restart = get("[data-game-restart]");
+  const status = get("[data-save-status]");
+  let matchId;
+  get("[data-history-open]").addEventListener("click", event => {
+    event.preventDefault();
+    const history = get("#history");
+    history.hidden = !history.hidden;
+    history.open = true;
+  });
+  async function saveResult() {
+    restart.disabled = retry.hidden = true;
+    status.textContent = "در حال ثبت امتیاز…";
+    const payload = new URLSearchParams({action:"game-score",csrf:setup.dataset.token,match:matchId,
+      opponent:setup.elements.player2.value,shared:String(shared)});
+    players.forEach(player=>payload.append("points",String(player.score)));
+    cards.forEach((card,i)=>{if(i%2===0) payload.append("category",card.deck.id)});
+    try {
+      if (location.protocol === "file:") {
+        status.textContent = "پیش‌نمایش آفلاین · نتیجه برای تیم ثبت نمی‌شه.";
+      } else {
+        const response = await fetch("/blackhorse?view=card-games",{method:"POST",body:payload,redirect:"error",signal:AbortSignal.timeout(15000)});
+        if (response.status !== 204) throw Error();
+        status.textContent = "امتیازها توی تاریخچه ثبت شد.";
+      }
+      restart.disabled = false;
+    } catch {
+      retry.hidden = false;
+      status.textContent = "ثبت نشد. دوباره تلاش کن یا بازی جدید رو بدون ثبت این نتیجه شروع کن.";
+      restart.disabled = false;
+    }
+  }
+  retry.addEventListener("click",saveResult);
+  early.addEventListener("click",()=>{
+    if (phase === "answer") startJudging();
+  });
+
   function selectedDecks() {
     const selected = new Set(new FormData(setup).getAll("deck"));
     return decks.filter(deck => selected.has(deck.id));
@@ -250,7 +288,7 @@
       const winner = first.score === second.score ? null : first.score > second.score ? first : second;
       get("[data-game-winner]").textContent = pictureCount === cards.length ? "با هم " + format.format(shared) + " از " + format.format(pictureCount) + " قاب رو بردین!" : winner ? winner.name + " برنده شد!" : "مساوی شد!";
       get("[data-game-final-score]").textContent = players.map(player => player.name + " · " + format.format(player.score + shared) + " از " + format.format(rounds + pictureCount / 2)).join(" | ");
-      get("[data-game-restart]").focus();
+      saveResult();
       return;
     }
     phase = "ready";
@@ -290,6 +328,12 @@
     get("[data-game-progress]").style.width = Math.min(100, remaining / (seconds * 1000) * 100) + "%";
     if (remaining > 0) return;
     clearTimer();
+    startJudging();
+  }
+
+  function startJudging() {
+    clearTimer();
+    early.hidden = true;
     phase = "judge";
     get("[data-game-verdict]").textContent = players[1 - turn % 2].name + "، جوابش قبول بود؟";
     const sample = get("[data-game-example]");
@@ -308,7 +352,7 @@
     event.preventDefault();
     if (!setup.reportValidity()) return;
     const first = setup.elements.player1.value.trim();
-    const second = setup.elements.player2.value.trim();
+    const second = setup.elements.player2.selectedOptions[0].textContent;
     if (!first || !second || first === second) {
       const field = !first ? setup.elements.player1 : setup.elements.player2;
       field.setCustomValidity("برای هر بازیکن یه اسم متفاوت بنویس.");
@@ -321,6 +365,7 @@
     if (!Number.isInteger(rounds) || rounds < 1) return;
     cards = deal(selectedDecks(), rounds);
     if (cards.length !== rounds * 2) return;
+    matchId = crypto.randomUUID();
     players = [{ name: first, score: 0 }, { name: second, score: 0 }];
     pictureCount = cards.filter(card => card.deck.id === "picture").length;
     shared = 0;
@@ -345,6 +390,7 @@
     get("[data-game-prompt]").textContent = current.prompt;
     front.hidden = true;
     back.hidden = false;
+    early.hidden = false;
     reveal.hidden = true;
     deadline = Date.now() + seconds * 1000;
     tick();
@@ -362,6 +408,7 @@
 
   get("[data-game-restart]").addEventListener("click", () => {
     clearTimer();
+    if (location.protocol !== "file:") return location.reload();
     phase = "setup";
     result.hidden = true;
     setup.hidden = false;

@@ -1,4 +1,5 @@
 import { loginTemplate } from "@/lib/report-login";
+import { gameLobby, saveGame } from "../../lib/team-game-history";
 import { teamCardGames } from "../../lib/team-card-games";
 import { recordingRules } from "../../lib/recording-rules";
 import { cultureAddendumCards } from "../../lib/team-culture-content";
@@ -479,7 +480,13 @@ export async function GET(request: Request) {
     }
   }
   if (view === "card-games") {
-    return new Response(page(await teamNavigation(request, view) + teamCardGames(), view), { headers });
+    if (!account) return login(request);
+    try {
+      const lobby = await gameLobby(account.id);
+      return new Response(teamCardGames(lobby, hash(readCookie(request,"romava_team_session")+":card-games")), {headers:{...headers,"Cache-Control":"private, no-store"}});
+    } catch {
+      return new Response("فعلاً دسترسی به حساب‌های بازی ممکن نیست.", {status:503,headers});
+    }
   }
   if (view === "recording-rules") {
     const navigation = await teamNavigation(request, view);
@@ -528,6 +535,12 @@ export async function POST(request: Request) {
   if (account && action && action !== "logout") {
     const setup = await requireOnboarding("team", account.id);
     if (setup) return setup;
+  }
+  if (action === "game-score") {
+    if (!account || form.get("csrf") !== hash(readCookie(request,"romava_team_session")+":card-games")) return new Response(null,{status:403});
+    try {
+      return new Response(null,{status:await saveGame(account.id,form) ? 204 : 400});
+    } catch { return new Response(null,{status:503}); }
   }
   if (action === "concern-save") {
     if ((roleForSetup!=="manager" && roleForSetup!=="discovery") || form.get("csrf")!==hash(readCookie(request,"romava_team_session")+":concerns"))
