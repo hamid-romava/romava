@@ -323,14 +323,6 @@
     updateScores();
     const current = cards[turn];
     const round = Math.floor(turn / 2);
-    const track = get(".game-round-track");
-    track.replaceChildren();
-    for (let i = 0; i < rounds; i++) {
-      const segment = document.createElement("span");
-      if (i < round) segment.className = "past";
-      if (i === round) segment.className = "current";
-      track.append(segment);
-    }
     if (current.deck.id === "picture") showRoles("سرنخ بده", "حدس می‌زنه");
     else showRoles("جواب بده", "داوره");
     get("[data-game-turn]").textContent = "دور " + format.format(round + 1) + " از " + format.format(rounds);
@@ -419,7 +411,9 @@
     get("[data-game-kind]").textContent = current.deck.name + (current.kind ? " · " + current.kind + " رو نگه دار" : "");
     get("[data-game-prompt]").textContent = current.prompt;
     front.hidden = true;
+    get("[data-game-example]").hidden = true;
     back.hidden = false;
+    get(".game-copy").scrollTop = 0;
     early.hidden = false;
     reveal.hidden = true;
     deadline = Date.now() + seconds * 1000;

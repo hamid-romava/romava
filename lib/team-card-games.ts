@@ -220,20 +220,13 @@ export function teamCardGames(lobby:Lobby,csrf:string) {
     .team-games .game-board-title{font-size:32px;text-align:center;margin:0;line-height:1.4}
     .team-games .game-caption{margin:4px auto 12px;text-align:center;color:#635344;line-height:1.7}
     .game-card-front{background:#fbf0e5;color:var(--deck);box-shadow:inset 0 0 0 7px #fbf0e5,inset 0 0 0 8px var(--deck);border-radius:24px}
-    .game-card-front .game-art{width:min(100%,calc(var(--screen) - 322px));max-width:330px}
     .game-result .game-art{margin:auto}
     .game-card-back .game-criterion{margin:0;color:#534637;font-size:14px}
-    .game-card-back:not([hidden]){animation:game-reveal .3s ease-out}
-    .game-round-track{display:flex;gap:4px;margin:0 auto 14px;justify-content:center}
-    .game-round-track span{flex:1;max-width:44px;height:5px;background:#d6ccbe;border-radius:5px}
-    .game-round-track .past{background:#3f4939}
-    .game-round-track .current{background:#bd6947}
     .team-games button:disabled{opacity:.45}
     @media(max-width:480px){.game-deck{width:calc(50% - 6px)}.game-deck .game-art{width:82px}.game-deck strong{font-size:18px}}
     .game-setup-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
     .game-setup-fields label{min-width:0}.game-setup-fields input{margin:5px 0 8px}
     .team-games button.game-primary{display:block;width:100%;min-height:48px;border-radius:14px;background:#3f4939;color:#fff;font-weight:700}
-    .game-turn{text-align:center;font-size:13px;color:#665747;margin:0 0 8px}
     [data-pictures]{max-width:360px;margin:auto;text-align:center;overflow-wrap:anywhere}
     [data-picture-clock]{font-size:22px;color:#79372d;font-weight:bold}
     [data-tiles]{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
@@ -253,16 +246,29 @@ export function teamCardGames(lobby:Lobby,csrf:string) {
     .game-stack{position:relative;max-width:360px;margin:0 auto 16px;perspective:900px}
     .game-stack:before,.game-stack:after{content:"";position:absolute;inset:8px 8px -5px;border:1px solid #c3b094;border-radius:25px;background:#e9ddc3;z-index:-1}
     .game-stack:after{inset:10px 13px -10px;z-index:-2}
-    .game-card{display:grid;min-height:clamp(240px,43vh,340px);border:1px solid #d6c3a8;border-radius:25px;background:var(--deck,#3f4939);color:#fff;overflow:hidden;box-shadow:0 12px 30px #2b211c20;animation:game-reveal .35s ease-out}
+    .game-card{display:grid;height:clamp(290px,min(57dvh,calc(var(--screen) - 226px)),446px);grid-template-rows:minmax(0,1fr);border:1px solid #d6c3a8;border-radius:25px;background:var(--deck,#3f4939);color:#fff;overflow:hidden;box-shadow:0 12px 30px #2b211c20;animation:game-reveal .35s ease-out}
     .game-card-front,.game-card-back{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center}
     .game-card-front strong{font-size:30px}
     .game-card-front small{font-size:14px;color:#574638}
-    .game-card-back{background:#fff9ee;color:#2b211c}
+    .game-card-front,.game-card-back{min-height:0;min-width:0;box-shadow:inset 0 0 0 7px #fbf0e5,inset 0 0 0 8px var(--deck);border-radius:24px}
+    .game-card-front .game-art{height:min(100cqw,100cqh - 92px);width:auto;max-width:100%;flex:none}
+    .game-card-front{container-type:size}
+    .game-card-back{display:grid;grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr) auto auto;background:#fbf0e5;color:#2b211c;gap:6px;padding:19px 21px 20px}
+    .game-copy{max-height:100%;overflow:auto;overscroll-behavior:contain}
+    .game-card-back .game-criterion{margin-top:12px;line-height:1.65}
+    .game-card-back:has([data-game-example]:not([hidden])) .game-prompt{font-size:16px;line-height:1.55}
+    .game-card-back [data-game-example]{padding:8px 0 0;margin-top:10px;border-top:1px solid #dac9b5;background:none;border-radius:0;line-height:1.55}
+    .game-card-back [data-game-example] strong{font-size:12px;color:var(--deck)}
+    @media(max-height:710px){
+      .game-card-back:has([data-game-example]:not([hidden])) .game-criterion{display:none}
+      .game-card-back .game-criterion{margin-top:6px}
+      .game-card-back{padding:15px 17px 17px;gap:4px}
+    }
     .game-card-back .game-prompt{font-size:clamp(18px,4.7vw,24px);font-weight:700;line-height:1.7;margin:0;color:#2b211c}
-    .game-card-back .game-card-kind{font-size:13px;color:#79372d;margin:0}
-    .game-card-back .game-time{font:600 36px/1.2 Yekan,sans-serif;color:#79372d}
-    .game-time-track{height:5px;width:100%;background:#e9ddc3;border-radius:10px;overflow:hidden}
-    .game-time-track>span{display:block;height:100%;background:#79372d;width:100%;transition:width .15s linear}
+    .game-card-back .game-card-kind{font-size:12px;color:#89796b;margin:0;font-weight:400;line-height:1.5}
+    .game-card-back .game-time{font:30px/1.1 GameTitle,Yekan,sans-serif;color:var(--deck)}
+    .game-time-track{height:4px;width:100%;background:#e9ddc3;border-radius:10px;overflow:hidden}
+    .game-time-track>span{display:block;height:100%;background:var(--deck);width:100%;transition:width .15s linear}
     [data-game-example]{background:#f7eddf;color:#382c21;border-radius:16px;padding:12px;line-height:1.9}.game-judge{text-align:center}.game-judge p{color:#2b211c;font-weight:700}
     .game-decisions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
     .game-decisions button{min-height:48px;background:#e8eee5;color:#32462f;font-weight:700}
@@ -270,46 +276,47 @@ export function teamCardGames(lobby:Lobby,csrf:string) {
     .game-result{text-align:center;padding:32px 12px;background:#fff9ee;border-radius:20px;border:1px solid #d6c3a8}
     .game-result h2{font-size:27px;overflow-wrap:anywhere}
     .game-result p{color:#665747}.game-result button{margin-top:12px}
-    @keyframes game-reveal{from{transform:rotateY(65deg);opacity:.4}to{transform:rotateY(0);opacity:1}}
+    @keyframes game-reveal{from{opacity:.4}to{transform:rotateY(0);opacity:1}}
     @media(prefers-reduced-motion:reduce){.game-card,.game-card-back:not([hidden]){animation:none}.game-deck-face,.game-time-track>span{transition:none}}
     body{--top:max(10px,env(safe-area-inset-top));--bottom:max(12px,env(safe-area-inset-bottom));padding:var(--top) 14px var(--bottom)}
     .team-games{padding:0;--screen:calc(100dvh - var(--top) - var(--bottom))}
     [data-game-play]{display:flex;flex-direction:column;min-height:var(--screen);max-width:440px;margin:auto}
-    .game-scoreboard{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px;margin:0 auto 6px;width:100%;max-width:370px}
+    .game-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 2px 0}
+    .game-turn{white-space:nowrap;color:#7b6d61;font-size:13px}
+    .game-scoreboard{display:grid;grid-template-columns:minmax(0,auto) auto minmax(0,auto);align-items:center;gap:7px;min-width:0}
     .game-score{display:flex;align-items:center;gap:10px;min-width:0;justify-content:flex-end;line-height:1.4}
     .game-score:last-child{flex-direction:row-reverse}
     [data-player-name]{padding-bottom:3px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;color:#65594e}
     [data-active=true] [data-player-name]{font-weight:700;color:#352c22;box-shadow:0 2px #ae492b;padding-bottom:3px}
     .game-score strong{font:22px/30px GameTitle,Yekan,sans-serif;color:#30291f;text-align:center;min-width:1ch}
     .game-scoreboard>b{color:#957c65}
-    .game-round-track{margin:0 auto 4px;width:100%;max-width:240px}
-    .game-round-track span{height:3px}
-    .game-roles{text-align:center;line-height:1.55;margin:0 0 8px;overflow-wrap:anywhere}
+    .game-roles{text-align:center;line-height:1.55;margin:clamp(16px,4dvh,42px) 0 12px;overflow-wrap:anywhere}
     .game-roles strong{font-size:18px;color:#803522}
     .game-roles span{font-size:14px;color:#55483a}
-    .game-roles span:not(:empty):before{content:" · ";margin-inline:4px}
-    .game-turn{margin:0 0 6px;font-size:12px;line-height:1.5}
+    .game-roles span:not(:empty){display:block;margin-top:3px}
+    @media(max-height:730px){
+      .game-heading{margin-top:0}
+      .game-roles{margin:12px 0 8px}
+      .game-roles span:not(:empty){display:inline}
+      .game-roles span:not(:empty):before{content:" · ";margin:0 5px}
+    }
     .game-stack{width:100%;margin:auto;flex:none}
     [data-game-play]>button,[data-game-judge]{margin-top:20px}
     [data-game-play]:has(.game-judge:not([hidden])) :is(.game-time,.game-time-track){display:none}
-    [data-game-play]:has(.game-judge:not([hidden])) .game-card{min-height:min(34dvh,290px)}
     .game-judge p{margin:6px 0}
-    .game-card-back{gap:8px;padding:18px}
     .game-criterion{line-height:1.6}
     [data-pictures]{width:100%;max-width:420px;display:flex;flex-direction:column;flex:1;justify-content:center;margin:0 auto;gap:6px}
     [data-picture-clock]{line-height:1.2}
     .picture-controls{display:flex;align-items:center;gap:8px;width:100%}
     [data-clue-size]{width:36%;margin:0;min-height:48px}
-    [data-tiles]{width:min(100%,max(196px,calc((var(--screen) - 267px)*.8)));margin:auto;gap:6px}
+    [data-tiles]{width:min(100%,max(196px,calc((var(--screen) - 323px)*.8)));margin:auto;gap:6px}
     [data-tiles] button:is(.target,.rival,.dark,.red,.picked,.miss):is(:before,:after){width:18px;line-height:18px;font-size:12px}
     @media(max-height:710px){
-      .game-card-back{gap:6px;padding:12px}
       .game-card-back .game-prompt{font-size:17px;line-height:1.5}
       [data-game-example]{padding:7px;font-size:13px;line-height:1.6}
       .game-result{padding:12px}
       .game-result .game-art{max-width:92px}
-      [data-game-play]:has([data-pictures]:not([hidden])) :is(.game-turn,.game-round-track){display:none}
-      [data-tiles]{width:min(100%,max(196px,calc((var(--screen) - 243px)*.8)))}
+      [data-tiles]{width:min(100%,max(196px,calc((var(--screen) - 255px)*.8)))}
       [data-picture-note]{line-height:1.5;font-size:13px}
     }
     @media(max-width:650px){
@@ -335,9 +342,6 @@ export function teamCardGames(lobby:Lobby,csrf:string) {
       .game-deck strong{padding-top:4px;font-size:14px}
     }
     .game-stack{max-width:min(330px,48dvh)}
-    .game-card{min-height:min(56dvh,446px)}
-    [data-game-play]:has(.game-judge:not([hidden])) .game-stack{max-width:min(310px,55dvh)}
-    [data-game-play]:has(.game-judge:not([hidden])) .game-card{min-height:clamp(208px,calc(var(--screen) - 352px),385px)}
     .game-card-front strong{font-size:clamp(22px,6.8vw,29px)}
     .game-decks{grid-template-columns:repeat(4,minmax(0,1fr));display:grid;gap:12px 7px}
     .game-deck{width:100%}
@@ -353,7 +357,6 @@ export function teamCardGames(lobby:Lobby,csrf:string) {
     @media(max-height:650px){
       .game-decks{margin:5px 0 10px;gap:8px 5px}
       .game-stack{max-width:min(290px,100%)}
-      .game-card{min-height:min(54dvh,320px)}
       .game-roles strong{font-size:16px}
       .game-roles span{font-size:13px}
       .game-roles{margin-bottom:4px}
@@ -379,7 +382,6 @@ export function teamCardGames(lobby:Lobby,csrf:string) {
       .game-deck small{display:none}
       .game-deck-face{padding:10px 4px 5px}
       .deck-browse{margin:0}
-      .game-card-front .game-art{width:min(100%,calc(var(--screen) - 300px))}
     }
   </style></head><body>
   <main class="team-games" id="team-card-games">
@@ -409,14 +411,12 @@ export function teamCardGames(lobby:Lobby,csrf:string) {
       <button class="game-primary" type="submit">شروع بازی</button>
     </form>
     <section data-game-play hidden>
-      <div class="game-scoreboard">
+      <div class="game-heading"><span class="game-turn" data-game-turn></span><div class="game-scoreboard">
         <div class="game-score" data-score-player="0"><span data-player-name></span><strong data-player-score>۰</strong></div>
         <b aria-hidden="true">–</b>
         <div class="game-score" data-score-player="1"><span data-player-name></span><strong data-player-score>۰</strong></div>
       </div>
-      <div class="game-round-track" aria-hidden="true"></div>
-      <p class="game-turn" data-game-turn></p>
-      <div class="game-roles" aria-live="polite" aria-atomic="true"><strong data-now></strong><span data-other></span></div>
+      </div><div class="game-roles" aria-live="polite" aria-atomic="true"><strong data-now></strong><span data-other></span></div>
       <section data-pictures hidden>
         <strong data-picture-clock></strong>
         <div data-picture-note aria-live="polite"></div>
@@ -428,8 +428,9 @@ export function teamCardGames(lobby:Lobby,csrf:string) {
         <div class="game-card-front" data-game-front></div>
         <div class="game-card-back" data-game-back hidden>
           <p class="game-card-kind" data-game-kind></p>
-          <p class="game-prompt" data-game-prompt></p>
+          <div class="game-copy"><p class="game-prompt" data-game-prompt></p>
           <p class="game-criterion" data-criterion></p>
+          <div data-game-example hidden><strong>یه جواب نمونه</strong><div></div></div></div>
           <span class="game-time" data-game-time role="timer" aria-live="off" dir="ltr">۲۰</span>
           <div class="game-time-track" aria-hidden="true"><span data-game-progress></span></div>
         </div>
@@ -437,7 +438,6 @@ export function teamCardGames(lobby:Lobby,csrf:string) {
       <button type="button" class="game-primary" data-game-reveal>کارت رو برگردون</button>
       <button type="button" class="game-primary" data-early hidden>جواب دادم</button>
       <section class="game-judge" data-game-judge hidden>
-        <div data-game-example hidden><strong>یه جواب نمونه</strong><div></div></div>
         <p data-game-verdict></p>
         <div class="game-decisions"><button type="button" data-point="1">قبوله ✓</button><button type="button" data-point="0">قبول نیست ×</button></div>
       </section>
@@ -449,5 +449,5 @@ export function teamCardGames(lobby:Lobby,csrf:string) {
       <button type="button" class="game-primary" data-game-restart>بازی دوباره</button>
     </section>
     ${decks.map((deck, index) => `<template data-deck-id="${deck.id}" data-name="${deck.name}" data-color="${deck.color}" data-criterion="${deck.criterion}"><div data-deck-front>${art(deck.id,index)}<strong>${deck.name}</strong><small>${deck.skill}</small></div><ul>${deck.cards.map((card, i) => renderCard(card, deck.id, i)).join("")}</ul></template>`).join("")}
-  </main><script src="/team-card-games.js?v=11" defer></script></body></html>`;
+  </main><script src="/team-card-games.js?v=12" defer></script></body></html>`;
 }
