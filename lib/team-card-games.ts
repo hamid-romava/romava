@@ -397,7 +397,7 @@ export function teamCardGames(lobby:Lobby,csrf:string) {
       <h2>با کدوم دسته‌ها بازی کنیم؟</h2>
       <div class="game-decks">${decks.map((deck, index) => `
         <label class="game-deck" style="--deck:${deck.color}">
-          <input type="checkbox" name="deck" value="${deck.id}" checked>
+          <input type="checkbox" name="deck" value="${deck.id}" autocomplete="off">
           <span class="game-deck-face"><span class="game-deck-mark" aria-hidden="true">✓</span>${art(deck.id,index)}<strong>${deck.name}</strong><small>${deck.skill}</small></span>
         </label>`).join("")}</div>
       <div class="deck-browse"><button type="button" data-browse="-1" aria-label="دسته‌های قبلی">→</button><span data-deck-count></span><button type="button" data-browse="1" aria-label="دسته‌های بعدی">←</button></div>
@@ -408,7 +408,7 @@ export function teamCardGames(lobby:Lobby,csrf:string) {
         <label>زمان هر نفر (ثانیه)<input name="seconds" type="number" min="5" max="120" value="20" required inputmode="numeric"></label>
       </div>
       <p class="game-caption" data-game-capacity role="status"></p>
-      <button class="game-primary" type="submit">شروع بازی</button>
+      <button class="game-primary" type="submit" disabled>شروع بازی</button>
     </form>
     <section data-game-play hidden>
       <div class="game-heading"><span class="game-turn" data-game-turn></span><div class="game-scoreboard">

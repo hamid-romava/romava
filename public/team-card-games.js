@@ -432,6 +432,7 @@
 
   get("[data-game-restart]").addEventListener("click", () => {
     clearTimer();
+    for (const box of setup.querySelectorAll("[name=deck]")) box.checked = false;
     if (location.protocol !== "file:") return location.reload();
     phase = "setup";
     result.hidden = true;
