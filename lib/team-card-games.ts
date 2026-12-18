@@ -278,13 +278,16 @@ export function teamCardGames(lobby:Lobby,csrf:string) {
     .game-scoreboard{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px;margin:0 auto 6px;width:100%;max-width:370px}
     .game-score{display:flex;align-items:center;gap:10px;min-width:0;justify-content:flex-end;line-height:1.4}
     .game-score:last-child{flex-direction:row-reverse}
-    [data-player-name]{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;color:#65594e}
-    [data-active=true] [data-player-name]{font-weight:700;color:#352c22}
-    [data-active=true] [data-player-name]:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#ae492b;margin-left:5px;vertical-align:middle}
+    [data-player-name]{padding-bottom:3px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;color:#65594e}
+    [data-active=true] [data-player-name]{font-weight:700;color:#352c22;box-shadow:0 2px #ae492b;padding-bottom:3px}
     .game-score strong{font:22px/30px GameTitle,Yekan,sans-serif;color:#30291f;text-align:center;min-width:1ch}
     .game-scoreboard>b{color:#957c65}
     .game-round-track{margin:0 auto 4px;width:100%;max-width:240px}
     .game-round-track span{height:3px}
+    .game-roles{text-align:center;line-height:1.55;margin:0 0 8px;overflow-wrap:anywhere}
+    .game-roles strong{font-size:18px;color:#803522}
+    .game-roles span{font-size:14px;color:#55483a}
+    .game-roles span:not(:empty):before{content:" · ";margin-inline:4px}
     .game-turn{margin:0 0 6px;font-size:12px;line-height:1.5}
     .game-stack{width:100%;margin:auto;flex:none}
     [data-game-play]>button,[data-game-judge]{margin-top:20px}
@@ -297,7 +300,7 @@ export function teamCardGames(lobby:Lobby,csrf:string) {
     [data-picture-clock]{line-height:1.2}
     .picture-controls{display:flex;align-items:center;gap:8px;width:100%}
     [data-clue-size]{width:36%;margin:0;min-height:48px}
-    [data-tiles]{width:min(100%,max(196px,calc((var(--screen) - 227px)*.8)));margin:auto;gap:6px}
+    [data-tiles]{width:min(100%,max(196px,calc((var(--screen) - 267px)*.8)));margin:auto;gap:6px}
     [data-tiles] button:is(.target,.rival,.dark,.red,.picked,.miss):is(:before,:after){width:18px;line-height:18px;font-size:12px}
     @media(max-height:710px){
       .game-card-back{gap:6px;padding:12px}
@@ -306,7 +309,7 @@ export function teamCardGames(lobby:Lobby,csrf:string) {
       .game-result{padding:12px}
       .game-result .game-art{max-width:92px}
       [data-game-play]:has([data-pictures]:not([hidden])) :is(.game-turn,.game-round-track){display:none}
-      [data-tiles]{width:min(100%,max(196px,calc((var(--screen) - 203px)*.8)))}
+      [data-tiles]{width:min(100%,max(196px,calc((var(--screen) - 243px)*.8)))}
       [data-picture-note]{line-height:1.5;font-size:13px}
     }
     @media(max-width:650px){
@@ -330,6 +333,31 @@ export function teamCardGames(lobby:Lobby,csrf:string) {
       .game-setup-fields{font-size:12px;line-height:1.4}
       .game-tools a{padding:2px}
       .game-deck strong{padding-top:4px;font-size:14px}
+    }
+    .game-stack{max-width:min(330px,48dvh)}
+    .game-card{min-height:min(56dvh,446px)}
+    [data-game-play]:has(.game-judge:not([hidden])) .game-stack{max-width:min(310px,55dvh)}
+    [data-game-play]:has(.game-judge:not([hidden])) .game-card{min-height:clamp(208px,calc(var(--screen) - 352px),385px)}
+    .game-card-front strong{font-size:clamp(22px,6.8vw,29px)}
+    .game-decks{grid-template-columns:repeat(4,minmax(0,1fr));display:grid;gap:12px 7px}
+    .game-deck{width:100%}
+    .game-deck-face{flex-direction:column;justify-content:center;gap:6px;min-height:180px}
+    @media(max-width:650px){
+      .game-deck-face{min-height:clamp(102px,19dvh,167px);padding:13px 2px 4px;gap:3px}
+      .game-deck .game-art{width:min(95%,10dvh)}
+      .game-deck strong{font-size:clamp(13px,3.8vw,18px);line-height:1.25;padding:0;min-height:2.5em;display:grid;align-content:center}
+      .game-deck-mark{inset:3px auto auto 3px}
+      .game-decks{margin:12px 0 18px}
+      .game-deck-face{border-radius:12px}
+    }
+    @media(max-height:650px){
+      .game-decks{margin:5px 0 10px;gap:8px 5px}
+      .game-stack{max-width:min(290px,100%)}
+      .game-card{min-height:min(54dvh,320px)}
+      .game-roles strong{font-size:16px}
+      .game-roles span{font-size:13px}
+      .game-roles{margin-bottom:4px}
+      .game-deck-face{min-height:100px}
     }
   </style></head><body>
   <main class="team-games" id="team-card-games">
@@ -365,6 +393,7 @@ export function teamCardGames(lobby:Lobby,csrf:string) {
       </div>
       <div class="game-round-track" aria-hidden="true"></div>
       <p class="game-turn" data-game-turn></p>
+      <div class="game-roles" aria-live="polite" aria-atomic="true"><strong data-now></strong><span data-other></span></div>
       <section data-pictures hidden>
         <strong data-picture-clock></strong>
         <div data-picture-note aria-live="polite"></div>
@@ -387,7 +416,7 @@ export function teamCardGames(lobby:Lobby,csrf:string) {
       <section class="game-judge" data-game-judge hidden>
         <div data-game-example hidden><strong>یه جواب نمونه</strong><div></div></div>
         <p data-game-verdict></p>
-        <div class="game-decisions"><button type="button" data-point="1">جواب داد ✓</button><button type="button" data-point="0">جواب نداد ×</button></div>
+        <div class="game-decisions"><button type="button" data-point="1">قبوله ✓</button><button type="button" data-point="0">قبول نیست ×</button></div>
       </section>
     </section>
     <section class="game-result" data-game-result hidden>
@@ -397,5 +426,5 @@ export function teamCardGames(lobby:Lobby,csrf:string) {
       <button type="button" class="game-primary" data-game-restart>بازی دوباره</button>
     </section>
     ${decks.map((deck, index) => `<template data-deck-id="${deck.id}" data-name="${deck.name}" data-color="${deck.color}" data-criterion="${deck.criterion}"><div data-deck-front>${art(deck.id,index)}<strong>${deck.name}</strong><small>${deck.skill}</small></div><ul>${deck.cards.map((card, i) => renderCard(card, deck.id, i)).join("")}</ul></template>`).join("")}
-  </main><script src="/team-card-games.js?v=9" defer></script></body></html>`;
+  </main><script src="/team-card-games.js?v=10" defer></script></body></html>`;
 }

@@ -110,7 +110,7 @@
   function updateScores() {
     for (const [index, player] of players.entries()) {
       const score = get('[data-score-player="' + index + '"]');
-      score.dataset.active = String(index === turn % 2);
+
       score.querySelector("[data-player-name]").textContent = player.name;
       score.querySelector("[data-player-score]").textContent = format.format(player.score + shared);
     }
@@ -132,7 +132,16 @@
   const countInput = get("[data-clue-size]");
   let tiles, targets, dark, found, misses, clues, left, shared, pictureCount;
   const speaker = () => players[turn % 2].name;
-  const listener = () => players[1 - turn % 2].name;
+
+
+  function showRoles(task, otherTask, swap = false) {
+    const current = swap ? 1 - turn % 2 : turn % 2;
+    for (const i of [0, 1]) {
+      get('[data-score-player="' + i + '"]').dataset.active = String(Boolean(task) && current === i);
+    }
+    get("[data-now]").textContent = task ? players[current].name + "، " + task : "";
+    get("[data-other]").textContent = otherTask ? players[1-current].name + " " + otherTask : "";
+  }
 
   function paintTiles() {
     grid.replaceChildren();
@@ -197,16 +206,17 @@
     clues = 7;
     get(".game-stack").hidden = true;
     board.hidden = false;
-    passPhone("toClue", speaker(), "۸ قاب آبی رو قبل از تکمیل ۷ قاب قرمز پیدا کنین. رقیب بعد هر نوبت یه قاب می‌گیره. سیاه یعنی باخت.");
+    passPhone("toClue", "۸ قاب آبی رو قبل از تکمیل ۷ قاب قرمز پیدا کنین. رقیب بعد هر نوبت یه قاب می‌گیره. سیاه یعنی باخت.");
   }
 
-  function passPhone(step, name, message) {
+  function passPhone(step, message) {
     clearTimer();
     phase = step;
+    showRoles("گوشی رو بگیر", "", step === "toGuess");
     grid.hidden = countInput.hidden = true;
     grid.replaceChildren();
     clock.textContent = "";
-    note.textContent = message + " گوشی رو بده به " + name + " و صفحه رو نگاه نکن.";
+    note.textContent = message + (step === "toClue" ? " فقط سرنخ‌دهنده نقشه رو ببینه." : "");
     if (step === "toClue") {
       action.disabled = true;
       loaded.then(ok => {
@@ -218,7 +228,7 @@
   }
 
   function showGuess() {
-    note.textContent = listener() + "، " + (left === 1 ? "یه حدس اضافه داری. می‌تونی همین‌جا تموم کنی." : format.format(left-1) + " حدس و یکی اضافه داری. هر انتخاب قطعیه.");
+    note.textContent = (left === 1 ? "یه حدس اضافه داری. می‌تونی همین‌جا تموم کنی." : format.format(left-1) + " حدس و یکی اضافه داری. هر انتخاب قطعیه.");
     action.textContent = "پایان حدس";
     paintTiles();
   }
@@ -230,9 +240,10 @@
     }
     clues = rivals.length - red.size;
     if (!lost && clues && found.size < targets.length) {
-      return passPhone("toClue", speaker(), message + " " + format.format(clues) + " قاب تا برد رقیب مونده.");
+      return passPhone("toClue", message + " " + format.format(clues) + " قاب تا برد رقیب مونده.");
     }
     phase = "summary";
+    showRoles("", "");
     countInput.hidden = grid.hidden = true;
     grid.replaceChildren();
     clock.textContent = "";
@@ -245,21 +256,23 @@
   action.addEventListener("click", () => {
     if (phase === "toClue") {
       phase = "clue";
+      showRoles("سرنخ بده", "حدس می‌زنه");
       countInput.replaceChildren();
       for (let i = 1; i <= targets.length - found.size; i++) {
         countInput.add(new Option(format.format(i) + " تصویر", String(i)));
       }
       grid.hidden = countInput.hidden = false;
-      note.textContent = speaker() + "، برای ★های آبی یه کلمه بگو. قرمز مال رقیبه، سیاه یعنی باخت. باقی‌مونده‌ٔ شما " + format.format(8-found.size) + " و رقیب " + format.format(clues);
+      note.textContent = "برای ★های آبی یه کلمه بگو. قرمز مال رقیبه، سیاه یعنی باخت. باقی‌مونده‌ٔ شما " + format.format(8-found.size) + " و رقیب " + format.format(clues);
       action.textContent = "سرنخ رو گفتم";
       paintTiles();
       startClock();
     } else if (phase === "clue") {
       if (Date.now() >= deadline) return finishClue("زمان تموم شد.");
       left = Number(countInput.value) + 1;
-      passPhone("toGuess", listener(), "سرنخ برای " + format.format(left-1) + " تصویره.");
+      passPhone("toGuess", "سرنخ برای " + format.format(left-1) + " تصویره.");
     } else if (phase === "toGuess") {
       phase = "guess";
+      showRoles("حدس بزن", "سرنخ داده", true);
       grid.hidden = false;
       showGuess();
       startClock();
@@ -303,7 +316,8 @@
       if (i === round) segment.className = "current";
       track.append(segment);
     }
-    get(".game-scoreboard").setAttribute("aria-label", "نوبت " + players[turn % 2].name);
+    if (current.deck.id === "picture") showRoles("سرنخ بده", "حدس می‌زنه");
+    else showRoles("جواب بده", "داوره");
     get("[data-game-turn]").textContent = "دور " + format.format(round + 1) + " از " + format.format(rounds);
     cardView.style.setProperty("--deck", current.deck.color);
     front.replaceChildren(...[...current.deck.front.children].map(child => child.cloneNode(true)));
@@ -335,7 +349,8 @@
     clearTimer();
     early.hidden = true;
     phase = "judge";
-    get("[data-game-verdict]").textContent = players[1 - turn % 2].name + "، جوابش قبول بود؟";
+    showRoles("داوری کن", "", true);
+    get("[data-game-verdict]").textContent = "جواب " + speaker() + " قبول بود؟";
     const sample = get("[data-game-example]");
     sample.hidden = !cards[turn].example;
     sample.querySelector("div").textContent = cards[turn].example || "";
