@@ -72,7 +72,22 @@
     return decks.filter(deck => selected.has(deck.id));
   }
 
+  const rail = get(".game-decks");
+  function syncRail() {
+    const offset = Math.abs(rail.scrollLeft);
+    get('[data-browse="-1"]').disabled = offset < 2;
+    get('[data-browse="1"]').disabled = offset + rail.clientWidth >= rail.scrollWidth - 2;
+  }
+  rail.addEventListener("scroll", syncRail, {passive:true});
+  new ResizeObserver(syncRail).observe(rail);
+  for (const arrow of setup.querySelectorAll("[data-browse]")) {
+    arrow.addEventListener("click", () => {
+      const step = rail.children[0].getBoundingClientRect().width + 12;
+      rail.scrollBy({left:-2*step*Number(arrow.dataset.browse), behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"instant":"smooth"});
+    });
+  }
   function updateCapacity() {
+    get("[data-deck-count]").textContent = format.format(selectedDecks().length) + " از " + format.format(decks.length) + " دسته انتخاب شده";
     const count = selectedDecks().reduce((sum, deck) => sum + deck.cards.length, 0);
     const max = selectedDecks().reduce((sum, deck) => sum + Math.floor(deck.cards.length / 2), 0);
     roundsInput.max = String(max);

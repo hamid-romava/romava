@@ -220,7 +220,7 @@ export function teamCardGames(lobby:Lobby,csrf:string) {
     .team-games .game-board-title{font-size:32px;text-align:center;margin:0;line-height:1.4}
     .team-games .game-caption{margin:4px auto 12px;text-align:center;color:#635344;line-height:1.7}
     .game-card-front{background:#fbf0e5;color:var(--deck);box-shadow:inset 0 0 0 7px #fbf0e5,inset 0 0 0 8px var(--deck);border-radius:24px}
-    .game-card-front .game-art{width:clamp(100px,19svh,165px);max-width:none}
+    .game-card-front .game-art{width:min(100%,calc(var(--screen) - 322px));max-width:330px}
     .game-result .game-art{margin:auto}
     .game-card-back .game-criterion{margin:0;color:#534637;font-size:14px}
     .game-card-back:not([hidden]){animation:game-reveal .3s ease-out}
@@ -359,6 +359,28 @@ export function teamCardGames(lobby:Lobby,csrf:string) {
       .game-roles{margin-bottom:4px}
       .game-deck-face{min-height:100px}
     }
+    .game-card-front{padding:22px 15px;gap:6px}
+    .game-card-front strong{line-height:1.4}
+    .game-card-front small{line-height:1.5}
+    .deck-browse{display:none}
+    @media(max-width:650px){
+      .game-decks{display:flex;flex-wrap:nowrap;justify-content:flex-start;gap:12px;padding:6px 4px 10px;margin:4px 0;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:4px;scrollbar-width:none}
+      .game-decks::-webkit-scrollbar{display:none}
+      .game-deck{flex:0 0 min(46%,24dvh);scroll-snap-align:start}
+      .game-deck-face{min-height:0;justify-content:center;padding:16px 4px 10px;gap:5px;box-shadow:0 3px #dfc9ac,0 5px #ab8e6e}
+      .game-deck .game-art{width:100%;max-width:none}
+      .game-deck strong{min-height:0;font-size:clamp(16px,4.8vw,23px);padding:0}
+      .game-deck small{display:block;line-height:1.5;font-size:12px}
+      .game-deck-mark{width:20px;height:20px;inset:5px auto auto 5px}
+      .deck-browse{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px;color:#5c4837;font-size:13px}
+      .deck-browse button{width:42px;height:38px;padding:0;background:transparent;border:0;font-size:25px;line-height:1}
+    }
+    @media(max-height:650px){
+      .game-deck small{display:none}
+      .game-deck-face{padding:10px 4px 5px}
+      .deck-browse{margin:0}
+      .game-card-front .game-art{width:min(100%,calc(var(--screen) - 300px))}
+    }
   </style></head><body>
   <main class="team-games" id="team-card-games">
     <form data-game-setup data-token="${esc(csrf)}">
@@ -376,6 +398,7 @@ export function teamCardGames(lobby:Lobby,csrf:string) {
           <input type="checkbox" name="deck" value="${deck.id}" checked>
           <span class="game-deck-face"><span class="game-deck-mark" aria-hidden="true">✓</span>${art(deck.id,index)}<strong>${deck.name}</strong><small>${deck.skill}</small></span>
         </label>`).join("")}</div>
+      <div class="deck-browse"><button type="button" data-browse="-1" aria-label="دسته‌های قبلی">→</button><span data-deck-count></span><button type="button" data-browse="1" aria-label="دسته‌های بعدی">←</button></div>
       <div class="game-setup-fields">
         <label>بازیکن اول<input name="player1" readonly value="${esc(me?.name??"")}"></label>
         <label>بازیکن دوم<select name="player2" required><option value="">${options?"انتخاب کن":"هم‌بازی موجود نیست"}</option>${options}</select></label>
@@ -426,5 +449,5 @@ export function teamCardGames(lobby:Lobby,csrf:string) {
       <button type="button" class="game-primary" data-game-restart>بازی دوباره</button>
     </section>
     ${decks.map((deck, index) => `<template data-deck-id="${deck.id}" data-name="${deck.name}" data-color="${deck.color}" data-criterion="${deck.criterion}"><div data-deck-front>${art(deck.id,index)}<strong>${deck.name}</strong><small>${deck.skill}</small></div><ul>${deck.cards.map((card, i) => renderCard(card, deck.id, i)).join("")}</ul></template>`).join("")}
-  </main><script src="/team-card-games.js?v=10" defer></script></body></html>`;
+  </main><script src="/team-card-games.js?v=11" defer></script></body></html>`;
 }
